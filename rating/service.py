@@ -417,6 +417,18 @@ class RatingService:
             return _initial_snapshot(player_id, pool_id)
         return self._snapshot_of(player_id, pool_id, row)
 
+    def last_inactivity_days(self, player_id: str, pool_id: str) -> float | None:
+        """Days of RD inflation applied before the player's latest rated game.
+
+        Returns ``None`` when the player has no rated game in the pool. This is
+        the gap recorded on the most recent event, not live time since the last
+        game: an idle period does not create an event.
+        """
+        if self.store.get_pool(pool_id) is None:
+            raise UnknownPool(f"pool {pool_id} is not registered")
+        event = self.store.last_event(player_id, pool_id)
+        return None if event is None else float(event["inactivity_days"])
+
     def is_provisional(self, snapshot: PlayerSnapshot) -> bool:
         row = self.store.get_pool(snapshot.pool_id)
         if row is None:

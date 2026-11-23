@@ -114,6 +114,9 @@ def _pool_json(definition: PoolDefinition) -> dict[str, Any]:
 
 def _snapshot_json(service: RatingService, snapshot: PlayerSnapshot) -> dict[str, Any]:
     low, high = snapshot.interval95
+    last_inactivity_days = service.last_inactivity_days(
+        snapshot.player_id, snapshot.pool_id
+    )
     return {
         "player_id": snapshot.player_id,
         "pool_id": snapshot.pool_id,
@@ -124,6 +127,9 @@ def _snapshot_json(service: RatingService, snapshot: PlayerSnapshot) -> dict[str
         "rated_games": snapshot.rated_games,
         "periods_played": snapshot.periods_played,
         "last_period_id": snapshot.last_period_id,
+        "last_inactivity_days": (
+            None if last_inactivity_days is None else round(last_inactivity_days, 3)
+        ),
         "revision": snapshot.revision,
         "provisional": service.is_provisional(snapshot),
         "scale": "in-game glicko-2 on a bot-calibrated pool; not FIDE, Lichess or chess.com",

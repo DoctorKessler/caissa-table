@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
+from datetime import datetime, timedelta, timezone
 
 from rating.cli import main
 
@@ -45,6 +47,7 @@ def test_cli_record_rates_immediately_without_a_close(tmp_path, capsys):
     assert snapshot["rated_games"] == 1
     assert snapshot["periods_played"] == 1
     assert snapshot["last_period_id"] == "match-g-1"
+    assert snapshot["last_inactivity_days"] == 0.0
     assert snapshot["rating"] > 1500
     assert snapshot["provisional"] is True
     assert snapshot["interval95"][0] < snapshot["rating"] < snapshot["interval95"][1]
@@ -82,7 +85,40 @@ def test_cli_works_without_a_separate_register_call(tmp_path, capsys):
     assert code == 0
     assert shot["snapshot"]["rating"] == 1500.0
     assert shot["snapshot"]["rated_games"] == 0
+    assert shot["snapshot"]["last_inactivity_days"] is None
     assert shot["snapshot"]["provisional"] is True
+
+
+def test_cli_snapshot_reports_the_last_inactivity_gap(tmp_path, capsys):
+    def record(match_id: str, pgn_sha256: str) -> dict:
+        code, payload = run(
+            tmp_path, capsys, "record", "--player", "alice",
+            "--opponent", "caissa-100", "--score", "win",
+            "--match-id", match_id, "--termination", "checkmate",
+            "--pgn-sha256", pgn_sha256,
+        )
+        assert code == 0
+        return payload
+
+    record("g-1", digest(1))
+    # The CLI uses the wall clock, so age the first period instead of waiting.
+    connection = sqlite3.connect(tmp_path / "cli.sqlite3")
+    try:
+        connection.execute(
+            "UPDATE rating_periods SET closed_at = ? WHERE period_id = ?",
+            ((datetime.now(timezone.utc) - timedelta(days=10)).isoformat(),
+             "match-g-1"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    second = record("g-2", digest(2))
+    assert second["inactivity_days"] == 10.0
+
+    code, shot = run(tmp_path, capsys, "snapshot", "--player", "alice")
+    assert code == 0
+    assert shot["snapshot"]["last_inactivity_days"] == 10.0
 
 
 def test_cli_duplicate_is_idempotent_and_a_changed_result_is_refused(tmp_path, capsys):

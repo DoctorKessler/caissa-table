@@ -291,6 +291,14 @@ class RatingStore:
             (match_id, player_id, pool_id),
         ).fetchone()
 
+    def last_event(self, player_id: str, pool_id: str) -> sqlite3.Row | None:
+        """Most recently applied event for a player in a pool, or None."""
+        return self.connection.execute(
+            "SELECT * FROM rating_events WHERE player_id = ? AND pool_id = ? "
+            "ORDER BY event_id DESC LIMIT 1",
+            (player_id, pool_id),
+        ).fetchone()
+
     def events_for_period(self, pool_id: str, period_id: str) -> list[sqlite3.Row]:
         return self.connection.execute(
             "SELECT * FROM rating_events WHERE pool_id = ? AND period_id = ? ORDER BY event_id",
