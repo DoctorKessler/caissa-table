@@ -93,7 +93,52 @@ def test_tampered_event_chain_is_detected(tmp_path):
     )
     check = service.verify_ledger("p")
     assert not check.ok
-    assert any("starts at" in problem for problem in check.mismatches)
+    assert any("event 1" in problem for problem in check.mismatches)
+
+
+def test_a_ledger_from_before_inactivity_days_migrates_and_still_replays(tmp_path):
+    """An old ledger gains the column without changing any recorded rating."""
+    service, store = service_at(tmp_path)
+    for index in range(2):
+        service.rate_verified_match(match(f"m{index}", pgn_sha256=digest(index + 1)))
+    original = service.get_snapshot("alice", "p")
+    old_events = [dict(row) for row in store.all_events("p")]
+
+    # Rebuild the table as a writer from before inactivity was modelled did:
+    # same events, same columns, no inactivity_days. The games were rated
+    # back-to-back, so a faithful migration must not invent a gap for them.
+    store.connection.execute("ALTER TABLE rating_events DROP COLUMN inactivity_days")
+    store.close()
+
+    reused = RatingStore(store.path)
+    columns = {row["name"] for row in reused.connection.execute(
+        "PRAGMA table_info(rating_events)")}
+    assert "inactivity_days" not in columns
+
+    reused.initialize()
+    columns = {row["name"] for row in reused.connection.execute(
+        "PRAGMA table_info(rating_events)")}
+    assert "inactivity_days" in columns
+    migrated = [dict(row) for row in reused.all_events("p")]
+    assert [row["inactivity_days"] for row in migrated] == [0.0, 0.0]
+    assert [
+        {key: value for key, value in row.items() if key != "inactivity_days"}
+        for row in migrated
+    ] == [
+        {key: value for key, value in row.items() if key != "inactivity_days"}
+        for row in old_events
+    ]
+
+    reused.initialize()  # a second startup must be a no-op
+    assert [row["inactivity_days"] for row in reused.all_events("p")] == [0.0, 0.0]
+
+    migrated_service = RatingService(reused)
+    check = migrated_service.verify_ledger("p")
+    assert check.ok, check.mismatches
+    replayed = migrated_service.replay("p")["alice"]
+    assert replayed.rating == pytest.approx(original.rating)
+    assert replayed.deviation == pytest.approx(original.deviation)
+    assert replayed.rated_games == original.rated_games
 
 
 def test_snapshot_tampering_in_volatility_or_period_is_detected(tmp_path):

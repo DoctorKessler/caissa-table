@@ -60,10 +60,15 @@ class Rating:
         if self.volatility <= 0:
             raise GlickoError("volatility must be positive")
 
-    def inflated(self, periods: int = 1) -> Rating:
-        """RD grows across rating periods with no games."""
-        if not isinstance(periods, int) or periods < 0:
-            raise GlickoError("periods must be a non-negative integer")
+    def inflated(self, periods: float = 1.0) -> Rating:
+        """RD grows across rating periods with no games.
+
+        ``periods`` may be fractional: an event-driven pool maps elapsed days to
+        missed periods, and one day need not be a whole number of them.
+        """
+        if (not isinstance(periods, (int, float)) or not math.isfinite(periods)
+                or periods < 0):
+            raise GlickoError("periods must be a non-negative finite number")
         if periods == 0:
             return self
         phi = self.deviation / SCALE

@@ -1,15 +1,26 @@
 """The rating application service.
 
-Flow: verified match -> pending match -> close period -> Glicko-2 update ->
-append-only events + snapshot, all in one transaction.
+Two flows over one append-only ledger:
+
+- interactive: ``rate_verified_match`` stores a result and applies it as its
+  own Glicko-2 period in one transaction. The period id is derived from the
+  match id, so the game never invents one and a retry cannot apply twice.
+  Before the result is applied, the player's RD is inflated for the days since
+  their last rated period: with one period per game, an absent player would
+  otherwise keep an overconfident RD. The elapsed days are recorded on the event
+  so replay and verification reproduce the same inflation.
+- batch: ``record_verified_match`` queues a result, then ``close_period``
+  applies everything queued for a pool as one named period and inflates the RD
+  of players who sat it out.
 
 There is deliberately no API that accepts an engine evaluation, a centipawn
-loss, a win probability or an LLM opinion. ``record_verified_match`` is the
-only door, and it requires a score in {0, 0.5, 1} and a PGN hash.
+loss, a win probability or an LLM opinion. A rating can only move on a verified
+result with a score in {0, 0.5, 1} and a PGN hash.
 """
 
 from __future__ import annotations
 
+import math
 import sqlite3
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
@@ -33,6 +44,16 @@ from .glicko2 import (
     update_period,
 )
 from .store import RatingStore
+
+PER_GAME_POLICY_VERSION = "glicko2-per-game-v2"
+BATCH_POLICY_VERSION = "glicko2-period-v1"
+
+# One game is one period, so periods have no calendar length. For a returning
+# player we treat one day away as one missed period. This is a documented
+# convention, not a measured constant: it is the smallest calendar unit and it
+# makes a two-week break visibly widen the interval. Change it only with a new
+# policy version.
+INACTIVITY_PERIOD_DAYS = 1.0
 
 
 class RatingError(RuntimeError):
@@ -67,6 +88,19 @@ class RecordReceipt:
 
 
 @dataclass(frozen=True)
+class RatedMatchResult:
+    """One verified match applied as its own period, with the resulting rating."""
+
+    match_id: str
+    pool_id: str
+    player_id: str
+    period_id: str
+    status: str  # "rated", or "duplicate" when this result was already applied
+    snapshot: PlayerSnapshot
+    inactivity_days: float = 0.0  # elapsed days applied as RD inflation; 0 if none
+
+
+@dataclass(frozen=True)
 class PeriodCloseResult:
     pool_id: str
     period_id: str
@@ -91,6 +125,23 @@ def _pool_from_row(row: sqlite3.Row) -> RatingPool:
         row["id"], row["name"], row["time_control"], row["variant"],
         row["algorithm_version"], row["provisional_rd"], row["provisional_games"],
     )
+
+
+def _utc(value: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (AttributeError, ValueError) as exc:
+        raise RatingError(f"ledger timestamp {value!r} is not ISO-8601") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _elapsed_days(previous_closed_at: str, now: str) -> float:
+    seconds = (_utc(now) - _utc(previous_closed_at)).total_seconds()
+    if not math.isfinite(seconds):
+        raise RatingError("elapsed time between rated periods is not finite")
+    return max(0.0, seconds / 86400.0)
 
 
 class RatingService:
@@ -122,14 +173,129 @@ class RatingService:
                 self.store.add_opponent(opponent)
 
     # Matches ---------------------------------------------------------------
-    def record_verified_match(self, event: RatedMatchEvent) -> RecordReceipt:
-        """Record a verified result; identical repeats are idempotent."""
-        if self.store.get_pool(event.pool_id) is None:
+    def _require_registered(self, event: RatedMatchEvent) -> RatingPool:
+        row = self.store.get_pool(event.pool_id)
+        if row is None:
             raise UnknownPool(f"pool {event.pool_id} is not registered")
         if self.store.get_opponent(event.pool_id, event.opponent_id) is None:
             raise UnknownOpponent(
                 f"opponent {event.opponent_id} is not calibrated in {event.pool_id}"
             )
+        return _pool_from_row(row)
+
+    def rate_verified_match(self, event: RatedMatchEvent) -> RatedMatchResult:
+        """Record one verified result and rate it as its own Glicko-2 period.
+
+        The period id is derived from the match id (``match-<match_id>``), so a
+        caller never invents one. The match row, period row, event and snapshot
+        commit together, so a crash cannot leave a half-rated game. An already
+        applied result returns ``status="duplicate"`` with the current snapshot
+        and applies nothing.
+
+        The player's RD is first inflated for the days since their last rated
+        period (``inactivity_days``), using Glicko-2's per-period RD growth.
+        The inflation and the result are applied in the same transaction.
+
+        Raises ``UnknownPool`` or ``UnknownOpponent`` when the pool is not
+        configured, ``ContradictoryResult`` when the same match id arrives with
+        a different result, and ``RatingError`` when the derived period id is
+        already taken by an unrelated period.
+        """
+        pool = self._require_registered(event)
+
+        existing = self.store.get_match(event.match_id)
+        if existing is not None:
+            self._existing_receipt(existing, event)
+            applied = self.store.get_event(
+                event.match_id, event.player_id, event.pool_id
+            )
+            if applied is not None:
+                return self._rated_result(event, applied["period_id"], "duplicate")
+
+        period_id = f"match-{event.match_id}"
+        closed_at = self._clock()
+        applied_days = 0.0
+        with self.store.transaction():
+            # Re-checked under the write lock: a concurrent retry must not apply
+            # the same game twice.
+            existing = self.store.get_match(event.match_id)
+            if existing is not None:
+                self._existing_receipt(existing, event)
+            applied = self.store.get_event(
+                event.match_id, event.player_id, event.pool_id
+            )
+            if applied is not None:
+                status, result_period = "duplicate", applied["period_id"]
+            else:
+                if existing is None:
+                    self.store.insert_match(event)
+                if self.store.period_exists(event.pool_id, period_id):
+                    raise RatingError(
+                        f"period {period_id!r} already exists without match "
+                        f"{event.match_id!r}; choose a different match id"
+                    )
+                previous = self.get_snapshot(event.player_id, event.pool_id)
+                applied_days = self._apply_one(
+                    event, pool, period_id, previous, closed_at
+                )
+                status, result_period = "rated", period_id
+        return self._rated_result(event, result_period, status, applied_days)
+
+    def _apply_one(self, event: RatedMatchEvent, pool: RatingPool, period_id: str,
+                   previous: PlayerSnapshot, closed_at: str) -> float:
+        """Apply one match as one period; return the inactivity days inflated."""
+        inactivity_days = 0.0
+        if previous.last_period_id is not None:
+            last_period = self.store.get_period(event.pool_id, previous.last_period_id)
+            if last_period is None:
+                raise LedgerMismatch(
+                    f"snapshot for {event.player_id} points at missing period "
+                    f"{previous.last_period_id!r} in {event.pool_id}"
+                )
+            inactivity_days = _elapsed_days(last_period["closed_at"], closed_at)
+        before = Rating(
+            previous.rating, previous.deviation, previous.volatility
+        ).inflated(inactivity_days / INACTIVITY_PERIOD_DAYS)
+        opponent = self.store.get_opponent(event.pool_id, event.opponent_id)
+        if opponent is None:  # validated by the caller; the row cannot disappear
+            raise UnknownOpponent(
+                f"opponent {event.opponent_id} is not calibrated in {event.pool_id}"
+            )
+        after = update_period(
+            before,
+            [OpponentResult(
+                Rating(opponent["rating"], opponent["deviation"]), event.score
+            )],
+            self.settings,
+        )
+        self.store.insert_event(
+            match_id=event.match_id, player_id=event.player_id,
+            pool_id=event.pool_id, opponent_id=event.opponent_id,
+            score=event.score, period_id=period_id, before=before, after=after,
+            algorithm_version=pool.algorithm_version, created_at=closed_at,
+            inactivity_days=inactivity_days,
+        )
+        self.store.put_snapshot(replace(
+            previous, rating=after.rating, deviation=after.deviation,
+            volatility=after.volatility, rated_games=previous.rated_games + 1,
+            periods_played=previous.periods_played + 1,
+            last_period_id=period_id, revision=previous.revision + 1,
+        ))
+        self.store.record_period(
+            event.pool_id, period_id, closed_at, PER_GAME_POLICY_VERSION
+        )
+        return inactivity_days
+
+    def _rated_result(self, event: RatedMatchEvent, period_id: str,
+                      status: str, inactivity_days: float = 0.0) -> RatedMatchResult:
+        return RatedMatchResult(
+            event.match_id, event.pool_id, event.player_id, period_id, status,
+            self.get_snapshot(event.player_id, event.pool_id), inactivity_days,
+        )
+
+    def record_verified_match(self, event: RatedMatchEvent) -> RecordReceipt:
+        """Queue a verified result; it applies at the next ``close_period``."""
+        self._require_registered(event)
         existing = self.store.get_match(event.match_id)
         if existing is not None:
             return self._existing_receipt(existing, event)
@@ -228,7 +394,8 @@ class RatingService:
                 updated += 1
 
             try:
-                self.store.record_period(pool_id, period_id, closed_at, "glicko2-period-v1")
+                self.store.record_period(pool_id, period_id, closed_at,
+                                         BATCH_POLICY_VERSION)
             except sqlite3.IntegrityError as exc:
                 raise PeriodAlreadyClosed(
                     f"period {period_id} was closed concurrently in {pool_id}"
@@ -255,6 +422,10 @@ class RatingService:
     # Replay ----------------------------------------------------------------
     def replay(self, pool_id: str) -> dict[str, PlayerSnapshot]:
         """Regenerate every snapshot from the append-only event ledger."""
+        return self._replay(pool_id)[0]
+
+    def _replay(self, pool_id: str) -> tuple[dict[str, PlayerSnapshot], list[str]]:
+        """Replay periods and check every recorded event against the recomputation."""
         opponents = {
             row["opponent_id"]: Rating(row["rating"], row["deviation"])
             for row in self.store.opponents(pool_id)
@@ -269,6 +440,7 @@ class RatingService:
                 ) from None
 
         snapshots: dict[str, PlayerSnapshot] = {}
+        problems: list[str] = []
         for period in self.store.periods(pool_id):
             period_id = period["period_id"]
             events = self.store.events_for_period(pool_id, period_id)
@@ -291,12 +463,32 @@ class RatingService:
 
             for player_id, player_events in by_player.items():
                 previous = snapshots.get(player_id) or _initial_snapshot(player_id, pool_id)
-                before = Rating(previous.rating, previous.deviation, previous.volatility)
+                try:
+                    inactivity_days = max(
+                        float(event["inactivity_days"] or 0.0)
+                        for event in player_events
+                    )
+                except (TypeError, ValueError):
+                    inactivity_days = 0.0
+                    problems.append(
+                        f"{player_id}: period {period_id} has an unusable inactivity_days"
+                    )
+                if not math.isfinite(inactivity_days) or inactivity_days < 0:
+                    inactivity_days = 0.0
+                    problems.append(
+                        f"{player_id}: period {period_id} has a negative or non-finite "
+                        "inactivity_days"
+                    )
+                before = Rating(
+                    previous.rating, previous.deviation, previous.volatility
+                ).inflated(inactivity_days / INACTIVITY_PERIOD_DAYS)
                 results = [
                     OpponentResult(opponent_rating(event["opponent_id"]), event["score"])
                     for event in player_events
                 ]
                 after = update_period(before, results, self.settings)
+                for event in player_events:
+                    self._check_event_rating(player_id, event, before, after, problems)
                 snapshots[player_id] = replace(
                     previous, rating=after.rating, deviation=after.deviation,
                     volatility=after.volatility,
@@ -304,12 +496,51 @@ class RatingService:
                     periods_played=previous.periods_played + 1,
                     last_period_id=period_id, revision=previous.revision + 1,
                 )
-        return snapshots
+        return snapshots, problems
+
+    @staticmethod
+    def _same_rating(recorded: Rating, expected: Rating) -> bool:
+        return (
+            abs(recorded.rating - expected.rating) <= 1e-6
+            and abs(recorded.deviation - expected.deviation) <= 1e-6
+            and abs(recorded.volatility - expected.volatility) <= 1e-9
+        )
+
+    @classmethod
+    def _check_event_rating(cls, player_id: str, event: sqlite3.Row,
+                            before: Rating, after: Rating,
+                            problems: list[str]) -> None:
+        try:
+            recorded_before = Rating(
+                event["rating_before"], event["deviation_before"],
+                event["volatility_before"],
+            )
+            recorded_after = Rating(
+                event["rating_after"], event["deviation_after"],
+                event["volatility_after"],
+            )
+        except GlickoError as exc:
+            problems.append(
+                f"{player_id}: event {event['event_id']} is not a usable rating ({exc})"
+            )
+            return
+        if not cls._same_rating(recorded_before, before):
+            problems.append(
+                f"{player_id}: event {event['event_id']} starts at "
+                f"{recorded_before.rating:.2f}/{recorded_before.deviation:.2f} "
+                f"but replay produces {before.rating:.2f}/{before.deviation:.2f}"
+            )
+        if not cls._same_rating(recorded_after, after):
+            problems.append(
+                f"{player_id}: event {event['event_id']} ends at "
+                f"{recorded_after.rating:.2f}/{recorded_after.deviation:.2f} "
+                f"but replay produces {after.rating:.2f}/{after.deviation:.2f}"
+            )
 
     def verify_ledger(self, pool_id: str) -> LedgerCheck:
         """Recompute and compare; a mismatch means the snapshot cache is stale."""
-        replayed = self.replay(pool_id)
-        mismatches = []
+        replayed, problems = self._replay(pool_id)
+        mismatches = list(problems)
         stored = {row["player_id"]: row for row in self.store.snapshots(pool_id)}
         for player_id in sorted(set(replayed) | set(stored)):
             expected = replayed.get(player_id)
@@ -327,35 +558,7 @@ class RatingService:
                     f"{player_id}: stored {row['rating']:.2f}/{row['deviation']:.2f} "
                     f"vs replay {expected.rating:.2f}/{expected.deviation:.2f}"
                 )
-        mismatches.extend(self._event_chain_problems(pool_id))
         return LedgerCheck(not mismatches, tuple(mismatches))
-
-    def _event_chain_problems(self, pool_id: str) -> list[str]:
-        """Every event must start exactly where that player's previous one ended."""
-        problems: list[str] = []
-        current: dict[str, Rating] = {}
-        for event in self.store.all_events(pool_id):
-            player_id = event["player_id"]
-            expected = current.get(player_id, Rating())
-            try:
-                before = Rating(event["rating_before"], event["deviation_before"],
-                                event["volatility_before"])
-                after = Rating(event["rating_after"], event["deviation_after"],
-                               event["volatility_after"])
-            except GlickoError as exc:
-                problems.append(
-                    f"{player_id}: event {event['event_id']} is not a usable rating ({exc})"
-                )
-                continue
-            if (abs(before.rating - expected.rating) > 1e-6
-                    or abs(before.deviation - expected.deviation) > 1e-6
-                    or abs(before.volatility - expected.volatility) > 1e-9):
-                problems.append(
-                    f"{player_id}: event {event['event_id']} starts at "
-                    f"{before.rating:.2f} but the ledger ended at {expected.rating:.2f}"
-                )
-            current[player_id] = after
-        return problems
 
     @staticmethod
     def _snapshot_of(player_id: str, pool_id: str, row: sqlite3.Row | None) -> PlayerSnapshot:

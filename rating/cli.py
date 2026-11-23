@@ -11,8 +11,9 @@ missing, which makes ``record`` usable on a fresh database.
 
 Commands
     register   show the pools and frozen opponents that will be used
-    record     store one verified result; it stays pending until a period closes
-    close      apply every pending result in a pool as one Glicko-2 period
+    record     rate one verified result immediately as its own period, after
+               inflating RD for the days since the player's last rated period
+    close      apply queued results as one batch period (imports, inactivity)
     snapshot   print one player's rating, interval and provisional flag
     verify     replay the ledger and report snapshot or event-chain mismatches
 
@@ -33,7 +34,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from .domain import DomainError, RatedMatchEvent
+from .domain import DomainError, PlayerSnapshot, RatedMatchEvent
 from .glicko2 import GlickoError
 from .pools import PoolDefinition, load_pools
 from .service import RatingError, RatingService, UnknownPool
@@ -111,8 +112,7 @@ def _pool_json(definition: PoolDefinition) -> dict[str, Any]:
     }
 
 
-def _snapshot_json(service: RatingService, player_id: str, pool_id: str) -> dict[str, Any]:
-    snapshot = service.get_snapshot(player_id, pool_id)
+def _snapshot_json(service: RatingService, snapshot: PlayerSnapshot) -> dict[str, Any]:
     low, high = snapshot.interval95
     return {
         "player_id": snapshot.player_id,
@@ -155,14 +155,31 @@ def _cmd_record(args: argparse.Namespace) -> dict[str, Any]:
             completed_at=completed_at,
             eligibility_policy_version=args.eligibility_policy_version,
         )
-        receipt = service.record_verified_match(event)
+        if args.pending:
+            receipt = service.record_verified_match(event)
+            return {
+                "ok": True,
+                "command": "record",
+                "match_id": receipt.match_id,
+                "pool_id": receipt.pool_id,
+                "status": receipt.status,
+                "pending": receipt.status == "pending",
+                "period_id": None,
+                "snapshot": None,
+                "inactivity_days": None,
+                "pgn_sha256": pgn_sha256,
+            }
+        result = service.rate_verified_match(event)
         return {
             "ok": True,
             "command": "record",
-            "match_id": receipt.match_id,
-            "pool_id": receipt.pool_id,
-            "status": receipt.status,
-            "pending": receipt.status == "pending",
+            "match_id": result.match_id,
+            "pool_id": result.pool_id,
+            "status": result.status,
+            "pending": False,
+            "period_id": result.period_id,
+            "inactivity_days": round(result.inactivity_days, 3),
+            "snapshot": _snapshot_json(service, result.snapshot),
             "pgn_sha256": pgn_sha256,
         }
 
@@ -183,7 +200,8 @@ def _cmd_close(args: argparse.Namespace) -> dict[str, Any]:
             "players_updated": result.players_updated,
             "players_inflated": result.players_inflated,
             "snapshots": [
-                _snapshot_json(service, player_id, args.pool) for player_id in players
+                _snapshot_json(service, service.get_snapshot(player_id, args.pool))
+                for player_id in players
             ],
         }
 
@@ -193,7 +211,7 @@ def _cmd_snapshot(args: argparse.Namespace) -> dict[str, Any]:
         return {
             "ok": True,
             "command": "snapshot",
-            "snapshot": _snapshot_json(service, args.player, args.pool),
+            "snapshot": _snapshot_json(service, service.get_snapshot(args.player, args.pool)),
         }
 
 
@@ -223,7 +241,11 @@ def _build_parser() -> argparse.ArgumentParser:
     register = sub.add_parser("register", help="register every configured pool and print it")
     register.set_defaults(handler=_cmd_register)
 
-    record = sub.add_parser("record", help="record one verified match; it stays pending")
+    record = sub.add_parser(
+        "record",
+        help="record one verified match and rate it immediately as its own period, "
+             "inflating RD for elapsed inactivity first",
+    )
     record.add_argument("--player", required=True, help="stable player id")
     record.add_argument("--opponent", required=True,
                         help="calibrated opponent id from the pool")
@@ -245,9 +267,15 @@ def _build_parser() -> argparse.ArgumentParser:
     record.add_argument("--eligibility-policy-version", dest="eligibility_policy_version",
                         default="rated-v1",
                         help="which eligibility rules accepted this game (default: rated-v1)")
+    record.add_argument("--pending", action="store_true",
+                        help="queue the result instead of rating it now; it applies at "
+                             "the next 'close' (bulk imports and tournaments)")
     record.set_defaults(handler=_cmd_record)
 
-    close = sub.add_parser("close", help="apply every pending match as one period")
+    close = sub.add_parser(
+        "close",
+        help="apply queued results as one batch period; also inflates idle players",
+    )
     close.add_argument("--period", required=True, help="period id, e.g. 2026-W47")
     close.add_argument("--pool", default=DEFAULT_POOL,
                        help=f"pool id (default: {DEFAULT_POOL})")

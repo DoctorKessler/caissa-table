@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS rating_events(
   rating_after REAL NOT NULL,
   deviation_after REAL NOT NULL,
   volatility_after REAL NOT NULL,
+  inactivity_days REAL NOT NULL DEFAULT 0,
   algorithm_version TEXT NOT NULL,
   created_at TEXT NOT NULL,
   UNIQUE(match_id, player_id, pool_id)
@@ -123,6 +124,17 @@ class RatingStore:
 
     def initialize(self) -> None:
         self.connection.executescript(SCHEMA)
+        # Ledgers created before inactivity was modelled lack the column; the
+        # default says those events had no measured gap, which replays exactly.
+        columns = {
+            row["name"]
+            for row in self.connection.execute("PRAGMA table_info(rating_events)")
+        }
+        if "inactivity_days" not in columns:
+            self.connection.execute(
+                "ALTER TABLE rating_events "
+                "ADD COLUMN inactivity_days REAL NOT NULL DEFAULT 0"
+            )
 
     def close(self) -> None:
         self.connection.close()
@@ -247,22 +259,37 @@ class RatingStore:
             "SELECT * FROM rating_periods WHERE pool_id = ? ORDER BY rowid", (pool_id,)
         ).fetchall()
 
+    def get_period(self, pool_id: str, period_id: str) -> sqlite3.Row | None:
+        return self.connection.execute(
+            "SELECT * FROM rating_periods WHERE pool_id = ? AND period_id = ?",
+            (pool_id, period_id),
+        ).fetchone()
+
     # Events and snapshots --------------------------------------------------
     def insert_event(self, *, match_id: str, player_id: str, pool_id: str,
                      opponent_id: str, score: float, period_id: str,
-                     before, after, algorithm_version: str, created_at: str) -> None:
+                     before, after, algorithm_version: str, created_at: str,
+                     inactivity_days: float = 0.0) -> None:
         self.connection.execute(
             """INSERT INTO rating_events(
                  match_id, player_id, pool_id, opponent_id, score, period_id,
                  rating_before, deviation_before, volatility_before,
                  rating_after, deviation_after, volatility_after,
-                 algorithm_version, created_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                 inactivity_days, algorithm_version, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (match_id, player_id, pool_id, opponent_id, score, period_id,
              before.rating, before.deviation, before.volatility,
              after.rating, after.deviation, after.volatility,
-             algorithm_version, created_at),
+             inactivity_days, algorithm_version, created_at),
         )
+
+    def get_event(self, match_id: str, player_id: str,
+                  pool_id: str) -> sqlite3.Row | None:
+        return self.connection.execute(
+            """SELECT * FROM rating_events
+               WHERE match_id = ? AND player_id = ? AND pool_id = ?""",
+            (match_id, player_id, pool_id),
+        ).fetchone()
 
     def events_for_period(self, pool_id: str, period_id: str) -> list[sqlite3.Row]:
         return self.connection.execute(
