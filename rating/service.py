@@ -120,6 +120,17 @@ def _initial_snapshot(player_id: str, pool_id: str) -> PlayerSnapshot:
                           DEFAULT_VOLATILITY, 0, 0, None, 0)
 
 
+def _advanced_snapshot(previous: PlayerSnapshot, after: Rating, *, games: int,
+                       period_id: str) -> PlayerSnapshot:
+    """Advance one snapshot by a period, keeping every derived field in sync."""
+    return replace(
+        previous, rating=after.rating, deviation=after.deviation,
+        volatility=after.volatility, rated_games=previous.rated_games + games,
+        periods_played=previous.periods_played + 1,
+        last_period_id=period_id, revision=previous.revision + 1,
+    )
+
+
 def _pool_from_row(row: sqlite3.Row) -> RatingPool:
     return RatingPool(
         row["id"], row["name"], row["time_control"], row["variant"],
@@ -256,8 +267,10 @@ class RatingService:
         before = Rating(
             previous.rating, previous.deviation, previous.volatility
         ).inflated(inactivity_days / INACTIVITY_PERIOD_DAYS)
+        # Re-read under the write lock: calibration rows are frozen by
+        # convention, not by a trigger, so the earlier check can go stale.
         opponent = self.store.get_opponent(event.pool_id, event.opponent_id)
-        if opponent is None:  # validated by the caller; the row cannot disappear
+        if opponent is None:
             raise UnknownOpponent(
                 f"opponent {event.opponent_id} is not calibrated in {event.pool_id}"
             )
@@ -275,12 +288,9 @@ class RatingService:
             algorithm_version=pool.algorithm_version, created_at=closed_at,
             inactivity_days=inactivity_days,
         )
-        self.store.put_snapshot(replace(
-            previous, rating=after.rating, deviation=after.deviation,
-            volatility=after.volatility, rated_games=previous.rated_games + 1,
-            periods_played=previous.periods_played + 1,
-            last_period_id=period_id, revision=previous.revision + 1,
-        ))
+        self.store.put_snapshot(
+            _advanced_snapshot(previous, after, games=1, period_id=period_id)
+        )
         self.store.record_period(
             event.pool_id, period_id, closed_at, PER_GAME_POLICY_VERSION
         )
@@ -356,12 +366,9 @@ class RatingService:
                     if player_id not in stored:
                         continue
                     after = before.inflated(1)
-                    self.store.put_snapshot(replace(
-                        previous, rating=after.rating, deviation=after.deviation,
-                        volatility=after.volatility,
-                        periods_played=previous.periods_played + 1,
-                        last_period_id=period_id, revision=previous.revision + 1,
-                    ))
+                    self.store.put_snapshot(
+                        _advanced_snapshot(previous, after, games=0, period_id=period_id)
+                    )
                     inflated += 1
                     continue
 
@@ -383,13 +390,10 @@ class RatingService:
                         period_id=period_id, before=before, after=after,
                         algorithm_version=pool.algorithm_version, created_at=closed_at,
                     )
-                self.store.put_snapshot(replace(
-                    previous, rating=after.rating, deviation=after.deviation,
-                    volatility=after.volatility,
-                    rated_games=previous.rated_games + len(matches),
-                    periods_played=previous.periods_played + 1,
-                    last_period_id=period_id, revision=previous.revision + 1,
-                ))
+                self.store.put_snapshot(
+                    _advanced_snapshot(previous, after, games=len(matches),
+                                       period_id=period_id)
+                )
                 applied += len(matches)
                 updated += 1
 
@@ -454,11 +458,8 @@ class RatingService:
                 previous = snapshots[player_id]
                 after = Rating(previous.rating, previous.deviation,
                                previous.volatility).inflated(1)
-                snapshots[player_id] = replace(
-                    previous, rating=after.rating, deviation=after.deviation,
-                    volatility=after.volatility,
-                    periods_played=previous.periods_played + 1,
-                    last_period_id=period_id, revision=previous.revision + 1,
+                snapshots[player_id] = _advanced_snapshot(
+                    previous, after, games=0, period_id=period_id
                 )
 
             for player_id, player_events in by_player.items():
@@ -489,12 +490,9 @@ class RatingService:
                 after = update_period(before, results, self.settings)
                 for event in player_events:
                     self._check_event_rating(player_id, event, before, after, problems)
-                snapshots[player_id] = replace(
-                    previous, rating=after.rating, deviation=after.deviation,
-                    volatility=after.volatility,
-                    rated_games=previous.rated_games + len(player_events),
-                    periods_played=previous.periods_played + 1,
-                    last_period_id=period_id, revision=previous.revision + 1,
+                snapshots[player_id] = _advanced_snapshot(
+                    previous, after, games=len(player_events),
+                    period_id=period_id
                 )
         return snapshots, problems
 
