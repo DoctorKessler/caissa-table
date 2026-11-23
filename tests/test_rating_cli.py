@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sqlite3
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from rating.cli import main
+from rating.domain import RatedMatchEvent
+from rating.pools import load_pools
+from rating.service import RatingService
+from rating.store import RatingStore
 
 
 def run(tmp_path, capsys, *argv):
@@ -74,6 +78,7 @@ def test_cli_pending_record_is_applied_by_close(tmp_path, capsys):
     snapshot = closed["snapshots"][0]
     assert snapshot["rated_games"] == 1
     assert snapshot["last_period_id"] == "2026-W47"
+    assert snapshot["last_inactivity_days"] == 0.0
     assert snapshot["rating"] > 1500
 
     code, verified = run(tmp_path, capsys, "verify")
@@ -100,21 +105,29 @@ def test_cli_snapshot_reports_the_last_inactivity_gap(tmp_path, capsys):
         assert code == 0
         return payload
 
-    record("g-1", digest(1))
-    # The CLI uses the wall clock, so age the first period instead of waiting.
-    connection = sqlite3.connect(tmp_path / "cli.sqlite3")
-    try:
-        connection.execute(
-            "UPDATE rating_periods SET closed_at = ? WHERE period_id = ?",
-            ((datetime.now(timezone.utc) - timedelta(days=10)).isoformat(),
-             "match-g-1"),
-        )
-        connection.commit()
-    finally:
-        connection.close()
+    # Seed the first game ten days in the past with an injected clock; the CLI
+    # itself always uses the wall clock.
+    first_time = datetime.now(timezone.utc) - timedelta(days=10)
+    seeded = RatingService(RatingStore(tmp_path / "cli.sqlite3"),
+                           clock=lambda: first_time.isoformat())
+    for definition in load_pools(Path("config/rating-pools.yaml")):
+        seeded.register_pool(definition.pool, definition.opponents)
+    seeded.rate_verified_match(RatedMatchEvent(
+        match_id="g-1", pool_id="standard-rapid-v1", player_id="alice",
+        opponent_id="caissa-100", score=1.0, termination="checkmate",
+        pgn_sha256=digest(1), completed_at=first_time.isoformat(),
+        eligibility_policy_version="rated-v1",
+    ))
+    seeded.store.close()
 
     second = record("g-2", digest(2))
     assert second["inactivity_days"] == 10.0
+    assert second["snapshot"]["last_inactivity_days"] == 10.0
+
+    duplicate = record("g-2", digest(2))
+    assert duplicate["status"] == "duplicate"
+    assert duplicate["inactivity_days"] == 10.0
+    assert duplicate["snapshot"]["last_inactivity_days"] == 10.0
 
     code, shot = run(tmp_path, capsys, "snapshot", "--player", "alice")
     assert code == 0
@@ -133,6 +146,7 @@ def test_cli_duplicate_is_idempotent_and_a_changed_result_is_refused(tmp_path, c
     code, duplicate = run(tmp_path, capsys, *argv)
     assert code == 0 and duplicate["status"] == "duplicate"
     assert duplicate["period_id"] == first["period_id"]
+    assert duplicate["inactivity_days"] == first["inactivity_days"]
     assert duplicate["snapshot"] == first["snapshot"]
 
     argv[6] = "loss"

@@ -178,7 +178,11 @@ snapshot object (`record`, `close` and `snapshot`) also carries
 `last_inactivity_days`: the days of RD inflation applied before the player's
 most recently rated game. It is `0` for a same-session game and `null` when the
 player has no rated game; it is read from the event ledger, not measured from
-the current time. Every command registers `config/rating-pools.yaml` first, so
+the current time. A duplicate `record` reports the gap stored on the original
+event, not `0`, so a retry is not mistaken for a same-session game. The
+top-level field belongs to the submitted result, while the snapshot field
+belongs to the player's latest event; they differ when an older result is
+resubmitted. Every command registers `config/rating-pools.yaml` first, so
 `record` works on a fresh database. `--db` and `--pools` default to files under
 the repository root, so the command behaves the same from any working
 directory. `--score` accepts `win|draw|loss` or `1|0.5|0`; `--pgn` hashes the

@@ -97,7 +97,7 @@ class RatedMatchResult:
     period_id: str
     status: str  # "rated", or "duplicate" when this result was already applied
     snapshot: PlayerSnapshot
-    inactivity_days: float = 0.0  # elapsed days applied as RD inflation; 0 if none
+    inactivity_days: float = 0.0  # gap applied when this result was first rated
 
 
 @dataclass(frozen=True)
@@ -200,8 +200,8 @@ class RatingService:
         The period id is derived from the match id (``match-<match_id>``), so a
         caller never invents one. The match row, period row, event and snapshot
         commit together, so a crash cannot leave a half-rated game. An already
-        applied result returns ``status="duplicate"`` with the current snapshot
-        and applies nothing.
+        applied result returns ``status="duplicate"`` with the current snapshot,
+        the gap recorded on its original event, and applies nothing.
 
         The player's RD is first inflated for the days since their last rated
         period (``inactivity_days``), using Glicko-2's per-period RD growth.
@@ -221,7 +221,10 @@ class RatingService:
                 event.match_id, event.player_id, event.pool_id
             )
             if applied is not None:
-                return self._rated_result(event, applied["period_id"], "duplicate")
+                return self._rated_result(
+                    event, applied["period_id"], "duplicate",
+                    float(applied["inactivity_days"]),
+                )
 
         period_id = f"match-{event.match_id}"
         closed_at = self._clock()
@@ -237,6 +240,7 @@ class RatingService:
             )
             if applied is not None:
                 status, result_period = "duplicate", applied["period_id"]
+                applied_days = float(applied["inactivity_days"])
             else:
                 if existing is None:
                     self.store.insert_match(event)
