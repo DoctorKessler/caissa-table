@@ -1,0 +1,139 @@
+# tiny-chess-01 rule snapshot, verified 2026-11-22 from the downloaded kit.
+# Authority order: kit RULES.txt + program/env/server.mjs + requirements endpoint,
+# then the bounty page. Anything not found there is marked UNVERIFIED and no
+# code pretends it exists.
+schema: tiny-chess-lab/contest-snapshot/v1
+verified_utc: "2026-11-22"
+competition: tiny-chess-01
+protocol: agent/v1
+deadline_utc: "2026-11-24T17:00:00Z"
+final_draw_utc: "2026-11-24T17:05:00Z"
+
+kit:
+  url: https://make.fun/c/tiny-chess-01/kit
+  archive: kit/tiny-chess-01-kit.bin
+  archive_bytes: 9341730
+  archive_sha256: bbb838831505dcb80dbe59a5a436c7c146a9557c3833ec647c6897ba7279db5e
+  header_x_kit_sha256: 77152cc58b73aa08ac5052fe18bafe4a0b139d9d1b89c51ee6479af28e5d6a57
+  note: >
+    The archive digest and the x-kit-sha256 header differ (the header is the
+    kit.json file-list digest, not the tar.gz). kit.json verifies individual
+    files; archive_sha256 above is the local archive's own digest.
+  bundle_sha256: 86e0db42be25db06131cdc33f5a2cc521092e5b9d49a303c4eff7ee8239055b4
+  harness_version: "harness@b87d2a52f0ed83efb27fa439dd0d23cd4308977d543f3e7f7771cbe75e1504b3 node v26.13.1"
+  unpacked: kit/tiny-chess-01-kit/tiny-chess-01-kit
+  harness_source: kit/harness-src (from harness/harness-src.tar.gz, sha256 d8046b2c6dc0df807174d4daa658a7a39d889d9043cec1cd0ada13a49349eead)
+
+size:
+  main_py_max_bytes: 4096
+  snapshot_max_bytes: 8192
+  file_max_bytes: 4096
+  source: "RULES.txt, The size rule; enforced at intake by check entry_size"
+  compression: "kit's makefun compress writes an lzma payload with its stub; both count"
+  license: "OSI-approved; MIT, BSD, ISC, 0BSD fit the byte caps"
+
+runtime:
+  python: "3.13 (python3 -P -s /bot/main.py)"
+  stdlib_only: true
+  cpus: 1
+  memory_mb: 512
+  pids: 64
+  wall_budget_s: 1800
+  move_limit_ms: 10000
+  read_only: ["/bot", "/input"]
+  allowed_files: ["main.py", "/input/prompt.txt"]
+  network: "the env only; any model call disqualifies"
+
+protocol_routes:
+  game:
+    request: "POST /game {}"
+    starts: "the game in play; the first call, and the first after a game ends, starts the next game"
+    done: '{"status":"done","games","wins","draws","losses"}'
+  move:
+    request: 'POST /move {"game": <n>, "move": "<uci>"}'
+    answer: "the house's own move, plus the next position"
+  resign:
+    request: 'POST /resign {"game": <n>}'
+    result: "loss"
+  refusal: "4xx changes nothing; the move clock keeps running"
+  game_fields:
+    - game
+    - games
+    - opponent
+    - opponent_name
+    - colour
+    - opening
+    - start_fen
+    - moves
+    - fen
+    - plies
+    - last_move
+    - status
+    - legal_moves
+    - result
+    - outcome
+    - reason
+    - next_game
+    - move_limit_ms
+    - max_plies
+
+games:
+  trial_games: 8
+  practice_games: 6
+  practice_opponents: [depth-2, depth-3, depth-4, nodes-100k, nodes-250k, nodes-500k]
+  scored_opponents: [depth-2, depth-3, depth-4, nodes-100k, nodes-250k, nodes-500k, nodes-1M, nodes-2M]
+  openings_per_trial: 8
+  opening_plies: 8
+  colours: "4 white and 4 black, alternating by rung and trial index"
+  max_plies: 200
+  adjudication: "material by at least 5 (P1 N3 B3 R5 Q9), otherwise draw"
+  draws:
+    - stalemate
+    - "insufficient material: no pawn, rook or queen, and at most one knight or bishop, or only bishops on one colour"
+    - "third occurrence of a position"
+    - "100 plies without a capture or pawn move"
+  mate_beats_repetition: true
+
+anchors:
+  depth-2: 855
+  depth-3: 1073
+  depth-4: 1199
+  nodes-100k: 1392
+  nodes-250k: 1497
+  nodes-500k: 1596
+  nodes-1M: 1667
+  nodes-2M: 1712
+  random: 0
+  greedy: 348
+  depth-1: 696
+  elo_floor: 0
+  elo_cap: 2112
+  source: "RULES.txt, The gauntlet; practice/trial-0/reference/gauntlet.json"
+
+scoring:
+  trial_elo: "rating R where sum(1/(1+10**((anchor-R)/400))) equals points, bisection, rounded, clamped"
+  practice_floor: 1154
+  baseline_mean_practice: 1325
+  source: "RULES.txt, Scoring and Trials"
+
+house_engine:
+  search: "alpha-beta, quiescence over captures/promotions and check evasions"
+  order: "transposition table, captures, killer moves"
+  eval: "material P100 N320 B330 R500 Q900 + piece squares + bishop pair"
+  repetition_in_search: 0
+  clock: "none"
+  source: "RULES.txt, The gauntlet; program/env/server.mjs"
+
+quotas:
+  per_day: 5
+  total: 10
+  local_tests_consume_slots: false
+
+provenance:
+  official_compress_required: true
+  command: "node <KIT>/cli/makefun.mjs compress <source> --out main.py, from the entry repository"
+  strict_transcripts: true
+  recording: "start the kit's record before a new authoring session; do not kill the recorder"
+  submit: "never without explicit user authorization"
+
+UNVERIFIED: []

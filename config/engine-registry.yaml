@@ -1,0 +1,85 @@
+# Lab bots. Every id is a version: source digest + settings digest.
+# A bot here is research equipment, never a contest entry.
+bots:
+  - id: material
+    name: Baseline Material
+    kind: python_callable
+    entry: engines.baseline_material.engine:choose
+    settings:
+      move_limit_ms: 2000
+    notes: One ply, takes the most valuable piece. Rules floor.
+
+  - id: search2
+    name: Baseline Search depth 2
+    kind: python_callable
+    entry: engines.baseline_search.engine:choose
+    settings:
+      depth: 2
+      move_limit_ms: 5000
+    notes: Material-only alpha-beta on python-chess.
+
+  - id: search3
+    name: Baseline Search depth 3
+    kind: python_callable
+    entry: engines.baseline_search.engine:choose
+    settings:
+      depth: 3
+      move_limit_ms: 10000
+
+  - id: defensive
+    name: Defensive Adversarial
+    kind: python_callable
+    entry: engines.defensive_adversarial.engine:choose
+    settings:
+      nodes: 60000
+      depth: 6
+      move_limit_ms: 10000
+    notes: The candidate. Stdlib only, deterministic, fixed nodes.
+
+  - id: compact
+    name: Compact 0x88
+    kind: python_callable
+    entry: engines.compact.engine:choose
+    settings:
+      nodes: 50000
+      depth: 6
+      move_limit_ms: 10000
+    notes: The size-first candidate; packs inside 4,096 bytes.
+
+  - id: defensive-fast
+    name: Defensive Adversarial (fast)
+    kind: python_callable
+    entry: engines.defensive_adversarial.engine:choose
+    settings:
+      nodes: 15000
+      depth: 5
+      move_limit_ms: 3000
+
+  - id: random
+    name: Seeded Random Legal
+    kind: random_legal
+    settings:
+      seed: 12345
+    notes: Sanity baseline only.
+
+  - id: uci-tiny
+    name: Tiny Lab UCI wrapper
+    kind: uci
+    path: .venv/Scripts/python.exe
+    settings:
+      args: ["-m", "engines.uci_wrapper"]
+      go:
+        nodes: 20000
+      move_limit_ms: 20000
+      startup_ms: 20000
+
+  - id: stockfish
+    name: Stockfish (optional oracle)
+    kind: uci
+    path: stockfish
+    optional: true
+    settings:
+      go:
+        nodes: 200000
+      move_limit_ms: 30000
+      startup_ms: 20000

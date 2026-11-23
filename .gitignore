@@ -1,0 +1,25 @@
+# Lab artifacts, never contest code
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tmp/
+artifacts/
+data/
+experiments/results/
+submission/
+*.sqlite3
+*.sqlite3-journal
+.env
+
+# Local model weights and generated audio are large and never committed.
+models/
+data/audio/
+.DS_Store
+
+# The official kit is archived here on purpose (see kit/DOWNLOAD_MANIFEST.json);
+# its 9 MB archive and unpacked tree are workspace-only evidence, not lab source.
+kit/*.bin
+kit/tiny-chess-01-kit/
+kit/harness-src/
+kit/*.tar.gz

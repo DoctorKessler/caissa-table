@@ -1,0 +1,18 @@
+[arena]
+db = "data/tournaments.sqlite3"
+registry = "config/engine-registry.yaml"
+pgn_dir = "artifacts/pgn"
+reports_dir = "artifacts/reports"
+
+[rules]
+# Verified from the downloaded kit: RULES.txt and practice/trial-0/input/env/gauntlet.json
+max_plies = 200
+adjudication_margin = 5
+move_limit_ms = 10000
+max_trial_seconds = 1800
+draw_by_fifty = 100
+repetition = 3
+
+[web]
+host = "127.0.0.1"
+port = 8000

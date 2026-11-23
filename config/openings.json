@@ -1,0 +1,658 @@
+{
+  "schema": "tiny-chess-lab/book/v1",
+  "source": "kit:program/env/server.mjs",
+  "openings": [
+    {
+      "id": "italian-game",
+      "name": "Italian Game",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4",
+        "f8c5",
+        "c2c3",
+        "g8f6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "two-knights",
+      "name": "Two Knights Defence",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4",
+        "g8f6",
+        "d2d3",
+        "f8e7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "ruy-lopez-morphy",
+      "name": "Ruy Lopez, Morphy Defence",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "a7a6",
+        "b5a4",
+        "g8f6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "ruy-lopez-berlin",
+      "name": "Ruy Lopez, Berlin Defence",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "g8f6",
+        "e1g1",
+        "f6e4"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "scotch-game",
+      "name": "Scotch Game",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "d2d4",
+        "e5d4",
+        "f3d4",
+        "g8f6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "petrov-defence",
+      "name": "Petrov Defence",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "g8f6",
+        "f3e5",
+        "d7d6",
+        "e5f3",
+        "f6e4"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs",
+      "book_move": "b1c3",
+      "book_nodes": 100000,
+      "book_score_cp": 16
+    },
+    {
+      "id": "four-knights",
+      "name": "Four Knights Game, Spanish",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "b1c3",
+        "g8f6",
+        "f1b5",
+        "f8b4"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "kings-gambit",
+      "name": "King's Gambit Accepted",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "f2f4",
+        "e5f4",
+        "g1f3",
+        "g7g5",
+        "h2h4",
+        "g5g4"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "vienna-game",
+      "name": "Vienna Game",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "b1c3",
+        "g8f6",
+        "f2f4",
+        "d7d5",
+        "f4e5",
+        "f6e4"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "philidor-defence",
+      "name": "Philidor Defence",
+      "moves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "d7d6",
+        "d2d4",
+        "g8f6",
+        "b1c3",
+        "b8d7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "sicilian-najdorf",
+      "name": "Sicilian Defence, Open with 2...d6",
+      "moves": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "d7d6",
+        "d2d4",
+        "c5d4",
+        "f3d4",
+        "g8f6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs",
+      "book_move": "b1c3",
+      "book_nodes": 100000,
+      "book_score_cp": 22
+    },
+    {
+      "id": "sicilian-classical",
+      "name": "Sicilian Defence, Open with 2...Nc6",
+      "moves": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "b8c6",
+        "d2d4",
+        "c5d4",
+        "f3d4",
+        "g8f6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "sicilian-taimanov",
+      "name": "Sicilian Defence, Taimanov",
+      "moves": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "e7e6",
+        "d2d4",
+        "c5d4",
+        "f3d4",
+        "b8c6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "sicilian-alapin",
+      "name": "Sicilian Defence, Alapin",
+      "moves": [
+        "e2e4",
+        "c7c5",
+        "c2c3",
+        "g8f6",
+        "e4e5",
+        "f6d5",
+        "d2d4",
+        "c5d4"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "sicilian-closed",
+      "name": "Sicilian Defence, Closed",
+      "moves": [
+        "e2e4",
+        "c7c5",
+        "b1c3",
+        "b8c6",
+        "g2g3",
+        "g7g6",
+        "f1g2",
+        "f8g7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "french-winawer",
+      "name": "French Defence, Winawer",
+      "moves": [
+        "e2e4",
+        "e7e6",
+        "d2d4",
+        "d7d5",
+        "b1c3",
+        "f8b4",
+        "e4e5",
+        "c7c5"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "french-advance",
+      "name": "French Defence, Advance",
+      "moves": [
+        "e2e4",
+        "e7e6",
+        "d2d4",
+        "d7d5",
+        "e4e5",
+        "c7c5",
+        "c2c3",
+        "b8c6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "french-tarrasch",
+      "name": "French Defence, Tarrasch",
+      "moves": [
+        "e2e4",
+        "e7e6",
+        "d2d4",
+        "d7d5",
+        "b1d2",
+        "g8f6",
+        "e4e5",
+        "f6d7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "caro-kann-classical",
+      "name": "Caro-Kann Defence, Classical",
+      "moves": [
+        "e2e4",
+        "c7c6",
+        "d2d4",
+        "d7d5",
+        "b1c3",
+        "d5e4",
+        "c3e4",
+        "c8f5"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "caro-kann-advance",
+      "name": "Caro-Kann Defence, Advance",
+      "moves": [
+        "e2e4",
+        "c7c6",
+        "d2d4",
+        "d7d5",
+        "e4e5",
+        "c8f5",
+        "g1f3",
+        "e7e6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "pirc-defence",
+      "name": "Pirc Defence",
+      "moves": [
+        "e2e4",
+        "d7d6",
+        "d2d4",
+        "g8f6",
+        "b1c3",
+        "g7g6",
+        "g1f3",
+        "f8g7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "scandinavian-defence",
+      "name": "Scandinavian Defence",
+      "moves": [
+        "e2e4",
+        "d7d5",
+        "e4d5",
+        "d8d5",
+        "b1c3",
+        "d5a5",
+        "d2d4",
+        "g8f6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "alekhine-defence",
+      "name": "Alekhine Defence, Modern",
+      "moves": [
+        "e2e4",
+        "g8f6",
+        "e4e5",
+        "f6d5",
+        "d2d4",
+        "d7d6",
+        "g1f3",
+        "c8g4"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "queens-gambit-declined",
+      "name": "Queen's Gambit Declined",
+      "moves": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "e7e6",
+        "b1c3",
+        "g8f6",
+        "c1g5",
+        "f8e7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs",
+      "book_move": "g1f3",
+      "book_nodes": 100000,
+      "book_score_cp": 34
+    },
+    {
+      "id": "queens-gambit-accepted",
+      "name": "Queen's Gambit Accepted",
+      "moves": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "d5c4",
+        "g1f3",
+        "g8f6",
+        "e2e3",
+        "e7e6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "slav-defence",
+      "name": "Slav Defence",
+      "moves": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "c7c6",
+        "g1f3",
+        "g8f6",
+        "b1c3",
+        "d5c4"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs",
+  "book_move": "b2b3",
+  "book_nodes": 250000,
+  "book_score_cp": -98
+    },
+    {
+      "id": "semi-slav",
+      "name": "Semi-Slav Defence",
+      "moves": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "c7c6",
+        "b1c3",
+        "g8f6",
+        "e2e3",
+        "e7e6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "nimzo-indian",
+      "name": "Nimzo-Indian Defence, Rubinstein",
+      "moves": [
+        "d2d4",
+        "g8f6",
+        "c2c4",
+        "e7e6",
+        "b1c3",
+        "f8b4",
+        "e2e3",
+        "e8g8"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "queens-indian",
+      "name": "Queen's Indian Defence",
+      "moves": [
+        "d2d4",
+        "g8f6",
+        "c2c4",
+        "e7e6",
+        "g1f3",
+        "b7b6",
+        "g2g3",
+        "c8b7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "kings-indian",
+      "name": "King's Indian Defence",
+      "moves": [
+        "d2d4",
+        "g8f6",
+        "c2c4",
+        "g7g6",
+        "b1c3",
+        "f8g7",
+        "e2e4",
+        "d7d6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "grunfeld-defence",
+      "name": "Grünfeld Defence, Exchange",
+      "moves": [
+        "d2d4",
+        "g8f6",
+        "c2c4",
+        "g7g6",
+        "b1c3",
+        "d7d5",
+        "c4d5",
+        "f6d5"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "modern-benoni",
+      "name": "Modern Benoni",
+      "moves": [
+        "d2d4",
+        "g8f6",
+        "c2c4",
+        "c7c5",
+        "d4d5",
+        "e7e6",
+        "b1c3",
+        "e6d5"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "dutch-defence",
+      "name": "Dutch Defence",
+      "moves": [
+        "d2d4",
+        "f7f5",
+        "g2g3",
+        "g8f6",
+        "f1g2",
+        "e7e6",
+        "g1f3",
+        "f8e7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "london-system",
+      "name": "London System",
+      "moves": [
+        "d2d4",
+        "d7d5",
+        "c1f4",
+        "g8f6",
+        "e2e3",
+        "c7c5",
+        "c2c3",
+        "b8c6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "catalan-opening",
+      "name": "Catalan Opening",
+      "moves": [
+        "d2d4",
+        "g8f6",
+        "c2c4",
+        "e7e6",
+        "g2g3",
+        "d7d5",
+        "f1g2",
+        "f8e7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "english-symmetrical",
+      "name": "English Opening, Symmetrical",
+      "moves": [
+        "c2c4",
+        "c7c5",
+        "b1c3",
+        "b8c6",
+        "g2g3",
+        "g7g6",
+        "f1g2",
+        "f8g7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "english-reversed-sicilian",
+      "name": "English Opening, Reversed Sicilian",
+      "moves": [
+        "c2c4",
+        "e7e5",
+        "b1c3",
+        "g8f6",
+        "g1f3",
+        "b8c6",
+        "g2g3",
+        "d7d5"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "reti-opening",
+      "name": "Réti Opening",
+      "moves": [
+        "g1f3",
+        "d7d5",
+        "c2c4",
+        "e7e6",
+        "g2g3",
+        "g8f6",
+        "f1g2",
+        "f8e7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "kings-indian-attack",
+      "name": "King's Indian Attack",
+      "moves": [
+        "g1f3",
+        "d7d5",
+        "g2g3",
+        "g8f6",
+        "f1g2",
+        "c7c5",
+        "e1g1",
+        "b8c6"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    },
+    {
+      "id": "bird-opening",
+      "name": "Bird's Opening",
+      "moves": [
+        "f2f4",
+        "d7d5",
+        "g1f3",
+        "g8f6",
+        "e2e3",
+        "g7g6",
+        "b2b3",
+        "f8g7"
+      ],
+      "split": "main",
+      "source": "kit:program/env/server.mjs"
+    }
+  ]
+}
