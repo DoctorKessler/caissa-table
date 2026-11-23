@@ -50,3 +50,25 @@ protect a contest entry with a hard byte budget and a fixed deadline.
 - Keep the lab tests green (`pytest tests -q`). A red gate is a stop sign.
 - Record experiments in `artifacts/` (manifests, reports, SQLite). Delete nothing
   that a report cites.
+
+## Agent-readable surfaces (required, not optional)
+
+Every feature must be usable by the next agent without reading the whole repo.
+
+- One obvious entry point per feature, with a typed signature and a docstring
+  stating purpose, inputs, outputs, and the failure modes it raises. No hidden
+  reads of the clock, environment, files or network in domain code; pass
+  dependencies in.
+- Data is self-describing: named fields with units, ids and provenance. Every
+  measured number carries its scale/pool, sample size, uncertainty and the
+  experiment id it came from. Prefer YAML/JSON plus a generated report over
+  numbers copied into prose.
+- CLIs state what they read and write in `--help`, exit non-zero on failure, and
+  offer `--json` when another tool (or agent) needs to consume the result.
+- Names are stable snake_case, spelled out in public APIs (`rating_deviation`,
+  not `rd`); errors say what failed and what to do next.
+- A change to behaviour updates the doc an agent reads first (this file, then
+  `docs/`) in the same change. Generated docs are preferred; never hand-edit a
+  generated number.
+- Applies to lab code and configs. `submission/main.py` stays terse because of
+  the 4 KB gate; document it from the lab side instead.

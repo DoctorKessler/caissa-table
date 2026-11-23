@@ -44,3 +44,18 @@ re-derived rather than edited to fit a build.
 official packed size and the exact compressor command for each candidate.
 `artifacts/reports/*.html` cites the games it summarises from SQLite. Neither is
 an input to the entry; both are reproducible from the repo and the kit.
+
+## Pinned third-party engines and weights
+
+| Artifact | Version | License | SHA256 | Source |
+| --- | --- | --- | --- | --- |
+| Caissa engine, Windows x64 AVX2/BMI2 | 2.0 | MIT | `5846245ddd8440a388119449f03e85c74587e8ef673d70f52685535be29aaa69` | https://github.com/Witek902/Caissa/releases/tag/2.0 |
+| Caissa evaluation net | eval-ml-8-152B-spsa (embedded in the 2.0 binary) | MIT | covered by the engine hash above | https://github.com/Witek902/Caissa-Nets/releases/tag/eval-ml-8-152B-spsa |
+| Stockfish engine, Windows x64 universal | 19 (sf_19) | GPLv3 | `45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0` | https://github.com/official-stockfish/Stockfish/releases/tag/sf_19 |
+
+Caissa and Stockfish are gitignored and lab-only (Stockfish is GPLv3: never ship it or
+bundle it in a share package; it exists only as a calibration/analysis reference).
+The Caissa binary and its path are pinned in `config/engine-registry.yaml` pins its path and UCI
+options. Caissa 2.0 embeds its net, so no external `.pnn` is shipped: the newer
+`eval-ti-2-120B-permuted` release is refused by the 2.0 loader ("unsupported
+version 18"), so do not point `EvalFile` at it.

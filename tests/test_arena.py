@@ -130,6 +130,25 @@ def test_two_versions_with_the_same_name_are_distinct() -> None:
     assert version_key(a) != version_key(b)
 
 
+def test_uci_position_builds_startpos_plus_history() -> None:
+    """UCI applies moves after the base, so the current FEN must not go with them.
+
+    Pairing both replays the game twice and hands the engine the wrong side to
+    move; this is the bug that made every Caissa forfeit read illegal_move.
+    """
+    from arena.adapters.uci import START_FEN, UCIProcessAdapter
+    from arena.models import TurnRequest
+
+    adapter = UCIProcessAdapter(BotSpec(id="x", name="x", kind="uci"))
+    current = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+    request = TurnRequest("g", START_FEN, ("e2e4", "e7e5"), current, "white", 2)
+    assert adapter._position_command(request) == "position startpos moves e2e4 e7e5"
+
+    custom = "7k/8/8/8/8/8/8/K7 w - - 0 1"
+    opened = TurnRequest("g", custom, ("a1a2",), custom, "white", 0)
+    assert adapter._position_command(opened) == f"position fen {custom} moves a1a2"
+
+
 @pytest.mark.parametrize("mode", ["crash", "illegal", "garbage"])
 def test_each_failure_class_is_distinct(mode: str) -> None:
     white = bot("bad", kind="failure", mode=mode)

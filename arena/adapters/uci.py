@@ -13,6 +13,9 @@ from typing import Any
 from ..models import CRASH, INVALID_PROTOCOL, TIMEOUT, TurnReply, TurnRequest
 from .base import AdapterError, BotAdapter
 
+ROOT = Path(__file__).resolve().parents[2]
+START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
 
 class UCIProcessAdapter(BotAdapter):
     """A real UCI engine. Uses ``go nodes`` or ``go depth``, never a clock.
@@ -62,8 +65,22 @@ class UCIProcessAdapter(BotAdapter):
         threading.Thread(target=pump, daemon=True, name=f"uci-{self.spec.id}").start()
         self._send("uci")
         self._await(lambda line: line.strip() == "uciok", self.startup_ms / 1000.0)
+        self._apply_options()
         self._send("isready")
         self._await(lambda line: line.strip() == "readyok", self.startup_ms / 1000.0)
+
+    def _apply_options(self) -> None:
+        """Send ``setoption`` for each configured UCI option, after ``uciok``.
+
+        ``{root}`` in a value expands to the repository root so a registry can
+        name a relative EvalFile and still hand the engine an absolute path.
+        """
+        options = self.spec.settings.get("options") or {}
+        for name, value in options.items():
+            if isinstance(value, bool):
+                value = "true" if value else "false"
+            text = str(value).replace("{root}", str(ROOT))
+            self._send(f"setoption name {name} value {text}")
 
     def _send(self, text: str) -> None:
         assert self._proc is not None and self._proc.stdin is not None
@@ -111,14 +128,7 @@ class UCIProcessAdapter(BotAdapter):
     def choose(self, request: TurnRequest) -> TurnReply:
         if self._proc is None:
             self.reset(request.game_id)
-        pos = f"position fen {request.fen}"
-        if request.moves_uci:
-            pos += " moves " + " ".join(request.moves_uci)
-        # ``position fen`` already encodes the position; the move list is kept
-        # only when a FEN is not the start position, so a UCI engine's own
-        # repetition bookkeeping sees the game. Sending both is legal UCI and
-        # is what the arena wants for engines that track history.
-        self._send(pos)
+        self._send(self._position_command(request))
         go = " ".join(f"{k} {v}" for k, v in self.go.items())
         self._send(f"go {go}")
         lines = self._await(lambda line: line.startswith("bestmove"), self.move_limit_ms / 1000.0)
@@ -153,6 +163,20 @@ class UCIProcessAdapter(BotAdapter):
         if not best or best == "(none)":
             raise AdapterError(INVALID_PROTOCOL, "engine returned no bestmove")
         return TurnReply(uci=best, nodes=nodes, score_cp=score, mate=mate, principal_variation=pv)
+
+    def _position_command(self, request: TurnRequest) -> str:
+        """The base position plus the game history, never the current FEN alone.
+
+        UCI applies ``moves`` *after* the base, so pairing the current FEN with
+        the full move list would replay the game twice and hand the engine a
+        position with the wrong side to move.
+        """
+        start = request.initial_fen or START_FEN
+        base = "startpos" if start == START_FEN else f"fen {start}"
+        pos = f"position {base}"
+        if request.moves_uci:
+            pos += " moves " + " ".join(request.moves_uci)
+        return pos
 
     def close(self) -> None:
         if self._proc is not None and self._proc.poll() is None:

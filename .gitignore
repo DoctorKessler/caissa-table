@@ -23,3 +23,13 @@ kit/*.bin
 kit/tiny-chess-01-kit/
 kit/harness-src/
 kit/*.tar.gz
+
+# Pinned third-party binaries and weights: hashes live in docs/SOURCE_LEDGER.md.
+engines/caissa/*.exe
+engines/networks/*.pnn
+
+# Share packages built by scripts/pack_bot.py
+dist/
+
+# Pinned lab-only Stockfish (GPL): never bundled in a share package or the game.
+engines/stockfish/*.exe

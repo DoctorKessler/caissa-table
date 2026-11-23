@@ -73,6 +73,198 @@ bots:
       move_limit_ms: 20000
       startup_ms: 20000
 
+  - id: caissa
+    name: Caissa 2.0 (20k nodes)
+    kind: uci
+    path: engines/caissa/caissa.exe
+    settings:
+      options:
+        Hash: 128
+        Threads: 1
+      go:
+        nodes: 20000
+      move_limit_ms: 30000
+      startup_ms: 30000
+    notes: "Pinned MIT engine 2.0 with its embedded eval-ml-8-152B-spsa net; the shipped playable engine, lab path only."
+
+  - id: caissa-fast
+    name: Caissa 2.0 (2k nodes)
+    kind: uci
+    path: engines/caissa/caissa.exe
+    settings:
+      options:
+        Hash: 32
+        Threads: 1
+      go:
+        nodes: 2000
+      move_limit_ms: 15000
+      startup_ms: 30000
+    notes: "Same binary and net at a small budget: fast paired-game regression partner."
+
+  - id: caissa-100
+    name: Caissa 2.0 (100 nodes)
+    kind: uci
+    path: engines/caissa/caissa.exe
+    settings:
+      options:
+        Hash: 16
+        Threads: 1
+      go:
+        nodes: 100
+      move_limit_ms: 20000
+      startup_ms: 30000
+    notes: "Measured ~1988 Elo on the calibration pool (docs/STRENGTH_LADDER.md, docs/CALIBRATION_PROTOCOL.md); in-game scale, not FIDE."
+
+  - id: caissa-300
+    name: Caissa 2.0 (300 nodes)
+    kind: uci
+    path: engines/caissa/caissa.exe
+    settings:
+      options:
+        Hash: 16
+        Threads: 1
+      go:
+        nodes: 300
+      move_limit_ms: 20000
+      startup_ms: 30000
+    notes: "Measured ~2117 Elo on the calibration pool (docs/STRENGTH_LADDER.md, docs/CALIBRATION_PROTOCOL.md); in-game scale, not FIDE."
+
+  - id: caissa-1k
+    name: Caissa 2.0 (1000 nodes)
+    kind: uci
+    path: engines/caissa/caissa.exe
+    settings:
+      options:
+        Hash: 32
+        Threads: 1
+      go:
+        nodes: 1000
+      move_limit_ms: 20000
+      startup_ms: 30000
+    notes: "Measured ~2237 Elo on the calibration pool (docs/STRENGTH_LADDER.md, docs/CALIBRATION_PROTOCOL.md); in-game scale, not FIDE."
+
+  - id: caissa-4k
+    name: Caissa 2.0 (4000 nodes)
+    kind: uci
+    path: engines/caissa/caissa.exe
+    settings:
+      options:
+        Hash: 32
+        Threads: 1
+      go:
+        nodes: 4000
+      move_limit_ms: 20000
+      startup_ms: 30000
+    notes: "Measured ~2410 Elo on the calibration pool (docs/STRENGTH_LADDER.md, docs/CALIBRATION_PROTOCOL.md); in-game scale, not FIDE."
+
+  - id: caissa-16k
+    name: Caissa 2.0 (16000 nodes)
+    kind: uci
+    path: engines/caissa/caissa.exe
+    settings:
+      options:
+        Hash: 32
+        Threads: 1
+      go:
+        nodes: 16000
+      move_limit_ms: 20000
+      startup_ms: 30000
+    notes: "Measured ~2549 Elo on the calibration pool (docs/STRENGTH_LADDER.md, docs/CALIBRATION_PROTOCOL.md); in-game scale, not FIDE."
+
+  - id: sf-1320
+    name: Stockfish 19 (UCI_Elo 1320)
+    kind: uci
+    path: engines/stockfish/stockfish.exe
+    settings:
+      options:
+        UCI_LimitStrength: true
+        UCI_Elo: 1320
+        Hash: 16
+        Threads: 1
+      go:
+        nodes: 100000
+      move_limit_ms: 30000
+      startup_ms: 20000
+    notes: "Calibration anchor: label 1320, measured ~2075 in the anchor round-robin. Stockfish labels are compressed; see docs/CALIBRATION_PROTOCOL.md."
+
+  - id: sf-1800
+    name: Stockfish 19 (UCI_Elo 1800)
+    kind: uci
+    path: engines/stockfish/stockfish.exe
+    settings:
+      options:
+        UCI_LimitStrength: true
+        UCI_Elo: 1800
+        Hash: 16
+        Threads: 1
+      go:
+        nodes: 100000
+      move_limit_ms: 30000
+      startup_ms: 20000
+    notes: "Calibration anchor: label 1800, measured ~2228; tied with sf-2300 in the round-robin. See docs/CALIBRATION_PROTOCOL.md."
+
+  - id: sf-2300
+    name: Stockfish 19 (UCI_Elo 2300)
+    kind: uci
+    path: engines/stockfish/stockfish.exe
+    settings:
+      options:
+        UCI_LimitStrength: true
+        UCI_Elo: 2300
+        Hash: 16
+        Threads: 1
+      go:
+        nodes: 100000
+      move_limit_ms: 30000
+      startup_ms: 20000
+    notes: "Calibration anchor: label 2300, measured ~2228; tied with sf-1800 in the round-robin. See docs/CALIBRATION_PROTOCOL.md."
+
+  - id: sf-2800
+    name: Stockfish 19 (UCI_Elo 2800)
+    kind: uci
+    path: engines/stockfish/stockfish.exe
+    settings:
+      options:
+        UCI_LimitStrength: true
+        UCI_Elo: 2800
+        Hash: 16
+        Threads: 1
+      go:
+        nodes: 100000
+      move_limit_ms: 30000
+      startup_ms: 20000
+    notes: "Calibration anchor: label 2800, measured ~2391. See docs/CALIBRATION_PROTOCOL.md."
+
+  - id: sf-3190
+    name: Stockfish 19 (UCI_Elo 3190)
+    kind: uci
+    path: engines/stockfish/stockfish.exe
+    settings:
+      options:
+        UCI_LimitStrength: true
+        UCI_Elo: 3190
+        Hash: 16
+        Threads: 1
+      go:
+        nodes: 100000
+      move_limit_ms: 30000
+      startup_ms: 20000
+    notes: "Calibration anchor: label 3190, measured ~2487; top labelled rung. See docs/CALIBRATION_PROTOCOL.md."
+
+  - id: sf-nodes-20k
+    name: Stockfish 19 (20k nodes, no skill limit)
+    kind: uci
+    path: engines/stockfish/stockfish.exe
+    settings:
+      options:
+        Hash: 16
+        Threads: 1
+      go:
+        nodes: 20000
+      move_limit_ms: 30000
+      startup_ms: 20000
+    notes: "Independent bridge: 20k nodes, no UCI_Elo set; measured ~2513, top of the anchor pool. See docs/CALIBRATION_PROTOCOL.md."
+
   - id: stockfish
     name: Stockfish (optional oracle)
     kind: uci

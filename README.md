@@ -15,6 +15,11 @@ must be pushed to a repository created outside this lab; nothing in the entry ma
 read a file from this repo, and the packed `main.py` is the only file the contest
 executes.
 
+Agents working here must follow [`AGENTS.md`](AGENTS.md), including its
+**agent-readable surfaces** rule: every feature gets a typed entry point, a
+docstring covering inputs/outputs/failures, and self-describing data with
+provenance, so the next agent can use it without reading the whole repo.
+
 ## Quickstart
 
 ```bash

@@ -1,0 +1,56 @@
+# In-game player rating pools.
+#
+# Opponent ratings are the measured Caissa values on the internal calibration
+# pool, with 95% intervals from opening-pair cluster bootstraps. They are not
+# Stockfish UCI_Elo labels and not FIDE/Lichess/chess.com ratings.
+# Sources: docs/STRENGTH_LADDER.md and docs/CALIBRATION_PROTOCOL.md.
+
+pools:
+  - id: standard-rapid-v1
+    name: In-game rapid (calibrated bots)
+    time_control: "opponent fixed-node budget; player untimed"
+    variant: standard
+    algorithm_version: glicko2-1
+    provisional_rd: 110.0
+    provisional_games: 10
+    opponents:
+      - id: caissa-100
+        build: caissa-2.0-embedded
+        rating: 1988
+        ci95: [1910, 2050]
+        games: 152
+        source_experiment: "cedbe42acf4d486f,5f5699f0a5f3587b,124f225894a54e64"
+        calibrated_at: "2026-11-23"
+        protocol_version: calibration-1
+      - id: caissa-300
+        build: caissa-2.0-embedded
+        rating: 2117
+        ci95: [2051, 2172]
+        games: 152
+        source_experiment: "1bc467ece82e71ed,bd37d32720f3ff80,f850d1ecaf26b29d"
+        calibrated_at: "2026-11-23"
+        protocol_version: calibration-1
+      - id: caissa-1k
+        build: caissa-2.0-embedded
+        rating: 2237
+        ci95: [2179, 2295]
+        games: 112
+        source_experiment: "ba0350266da44081,f8cc25458f9e554f,3b74e713f42ac8be"
+        calibrated_at: "2026-11-23"
+        protocol_version: calibration-1
+      - id: caissa-4k
+        build: caissa-2.0-embedded
+        rating: 2410
+        ci95: [2354, 2479]
+        games: 112
+        source_experiment: "549d0a0de530d7d2,2d33919facba1c79,596b2cdc4cc87c51"
+        calibrated_at: "2026-11-23"
+        protocol_version: calibration-1
+      - id: caissa-16k
+        build: caissa-2.0-embedded
+        rating: 2549
+        ci95: [2486, 2628]
+        games: 112
+        source_experiment: "42d5e07937f37226,22c7293fd8ed8dc5,f7460fd63d43fd23"
+        calibrated_at: "2026-11-23"
+        protocol_version: calibration-1
