@@ -103,15 +103,12 @@ No action is authored or played at runtime; the exporter writes the posed mesh
 with a single static pose (or a rest pose baked from `Idle 01 F`). The GLB does
 not need an `AnimationPlayer`.
 
-**Licence:** the QBX pack contains no licence file and does not name a licence.
-The creator's public posts describe it as free: "A free Pose Asset Pack for
-Blender" (https://qbx.gumroad.com/l/qbxpap), "The .blend file is up for free"
-(Blender Artists, 2024-05-21, https://blenderartists.org/t/is-there-a-pose-library-where-i-can-download-and-install-poses-into-blender/590923/8),
-and "freely available" (Reddit, 2024-05-21,
-https://www.reddit.com/user/qbxpapreddit/comments/1cxau91/free_pose_asset_pack_for_blender).
-This is a **licence pin**, not a named licence: capture the exact statements and
-confirm redistribution terms for the exact v1.1 pack before release. The asset
-and source hash are recorded in `docs/SOURCE_LEDGER.md`.
+**Licence:** the QBX pack contains no formal CC licence and does not name one.
+The author granted broad written permission to use the exact v1.1 files; the
+exact response is recorded in `docs/SOURCE_LEDGER.md` (`QBX-LIC-PIN-01`,
+closed). The official CC0/CC-BY designation is pending as a separate
+formalization item: the author may add it, or the owner may fork and add it. Do
+not label the pack CC0 or CC-BY until that designation is recorded.
 
 **Alternatives:**
 
@@ -131,7 +128,7 @@ and source hash are recorded in `docs/SOURCE_LEDGER.md`.
 | Tunnel | `Tunnel.blend` (Maxpath, CC-BY) | 2.0 m wide × 1.5 m high × 40 m; 58,810 tris; 97 mesh objects; 11.9 MB packed JPEGs | Final-environment candidate, not the current stage. If used, scale ×1.65 in X/Z only and remove the BioShock poster texture. |
 | Table | `Simple Classic Table.blend` (Kuimi3D.com, CC-BY) | 1.1232 × 0.4803 × 0.5794 m; 35,718 tris; 3 × 4096² PNGs; 77.7 MB trial GLB | Scale ×1.30 to 0.753 m high; downscale textures to 2048. |
 | Chess set | `Chess set.blend` (Phuong2647, CC-BY) | 0.704 m playing surface; 19.68 board; 4.374 king; 101,268 tris | Scale ×0.02236; 0.44 m board, 55 mm squares; 12 piece GLBs plus board. |
-| Trainer | QBX `Female` (no formal licence; creator describes it as free) | 1.614 m rest; 1.6898 m posed; 159 bones; 17,288 polys; 482 pose actions | Static `Idle 01 F` baked to 1.72 m; one matte black material; `char_trainer.glb` placeholder. |
+| Trainer | QBX `Female` (no formal CC licence; author granted broad written permission; official CC0/CC-BY pending) | 1.614 m rest; 1.6898 m posed; 159 bones; 17,288 polys; 482 pose actions | Static `Idle 01 F` baked to 1.72 m; one matte black material; `char_trainer.glb` placeholder. |
 
 The table and final environment are not yet in the Godot stage; the blockout
 uses box proxies and a compact room. The trainer is the baked QBX mesh loaded
@@ -352,10 +349,10 @@ fallback) or remove the model from the release.
 
 ## Risks
 
-1. **QBX licence pin.** The pack has no licence file and no named licence. The
-   creator's public "free" statements are recorded as `QBX-LIC-PIN-01`; capture
-   the exact statements and redistribution terms before release. Treat the
-   trainer as development-only until then.
+1. **QBX CC formalization.** The author granted broad written permission to use
+   v1.1; `QBX-LIC-PIN-01` is closed for permission. The official CC0/CC-BY
+   designation is pending (creator to add it, or owner fork). Do not label the
+   pack CC until that designation is recorded.
 2. **QBX is a blank body mesh.** It is untextured and has no designed outfit;
    that is the intended treatment, not a missing asset. The black matte material
    makes it a stylised statue. If a fully modeled trainer is required later,

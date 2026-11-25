@@ -50,7 +50,7 @@ def test_attribution_notice_names_the_scene_authors_and_licences() -> None:
     for author in ("Maxpath", "Phuong2647", "Kuimi3D.com", "QBX"):
         assert author in text
     assert "QBX-LIC-PIN-01" in text
-    assert "Status: **open**" in text
+    assert "Status: **closed**" in text
     assert "qbx.gumroad.com/l/qbxpap" in text
     assert "blendswap.com/blend/10986" in text
     assert "blendswap.com/blend/6958" not in text

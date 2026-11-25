@@ -352,7 +352,8 @@ a chess claim to cover for one.
    otherwise exclude it from the installer.
 5. Add MIT/Apache notices for Godot, Caissa, Gera.Chess, llama.cpp, Qwen and
    Chatterbox. The scene-asset notice is `game/ATTRIBUTION.md`, copied to the
-   package root; it records three CC-BY assets and the CC-BY-SA 3.0 trainer.
+   package root; it records three CC-BY assets and the QBX trainer under the
+   author's recorded written permission, with the official CC0/CC-BY pending.
    Audit `addons/godot_mcp` (version 0.6.0, no licence file found in the local
    copy) before shipping it; it is editor tooling, not game runtime.
 6. Repeat the CPU latency measurement on the actual GPU-less target, with the

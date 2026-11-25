@@ -123,8 +123,9 @@ exact copies that were inspected. The owner initially reported all four as
 CC-BY. That is correct for the tunnel, chess set and table; the fourth BlendSwap
 asset, the retired AlexanderLee trainer, is **CC-BY-SA 3.0**, as stated by the
 model's own `Usage` text block and its BlendSwap page. The current QBX trainer has
-no formal licence text; the creator describes it as free, and the public
-statements are captured in `QBX-LIC-PIN-01` below. Source URLs and author
+no formal CC licence text; the author granted broad written permission to use
+the exact v1.1 files, and the official CC0/CC-BY designation is pending in
+`QBX-LIC-PIN-01` below. Source URLs and author
 profiles were verified on BlendSwap on 2026-11-24.
 
 | Asset | Author / attribution | Licence | Source | Source file | Bytes | SHA-256 |
@@ -143,18 +144,19 @@ The retired AlexanderLee trainer's `Usage` text block gives the licence as
 `creativecommons.org/licenses/by-sa/3.0/`; the BlendSwap page also labels it
 CC-BY-SA. The three CC-BY pages label the licence "CC-BY" without a version
 number, so no version is asserted for them. The current QBX trainer has no
-licence file; its free-use statements are pinned in `QBX-LIC-PIN-01`, not treated
-as a named licence.
+licence file; its free-of-charge distribution and the recorded written
+permission are pinned in `QBX-LIC-PIN-01`, not treated as a named CC licence.
 
 The shipped notice is `game/ATTRIBUTION.md`. It names the QBX trainer, carries
-the open `QBX-LIC-PIN-01`, and the release check requires Maxpath, Phuong2647,
-Kuimi3D.com and QBX. The pin is not a licence grant; closing it remains the
-release gate.
+the closed `QBX-LIC-PIN-01`, and the release check requires Maxpath, Phuong2647,
+Kuimi3D.com and QBX. The pin is not a named CC licence; the official CC0/CC-BY
+designation remains the formalization item.
 
 Attribution line in the shipped notice: "Metro Tunnel by Maxpath (CC-BY), Chess
 set by Phuong2647 (CC-BY), Simple Classic Table by Kuimi3D.com (CC-BY), and
-Trainer body from QBX Pose Asset Pack v1.1 (no formal licence text; creator
-describes the pack as free; `QBX-LIC-PIN-01` open); modified versions are
+Trainer body from QBX Pose Asset Pack v1.1 (no formal CC licence; author
+granted broad written permission; official CC0/CC-BY pending;
+`QBX-LIC-PIN-01` closed); modified versions are
 described in `game/ATTRIBUTION.md`."
 
 CC-BY and CC-BY-SA require credit, a licence link and an indication of changes.
@@ -165,10 +167,11 @@ textures downscaled, and its third-party poster texture replaced; the chess
 pieces are re-origined, scaled ×0.02236 and given new materials; the table is
 scaled ×1.30 and its textures downscaled to 2048; the trainer body is scaled to
 1.72 m, given one matte black material, its `Idle 01 F` pose baked into a static
-mesh, and exported with no animation. The QBX source has no formal licence text; the creator describes it as free.
-`QBX-LIC-PIN-01` below records the public statements; until their exact terms
-are captured, the trainer is development-only and is not distributed under the
-retired trainer's CC-BY-SA terms.
+mesh, and exported with no animation. The QBX source has no formal licence
+text. Its exact v1.1 download is offered free of charge, and the author granted
+broad written permission to use it; the official CC0/CC-BY designation is
+pending in `QBX-LIC-PIN-01` below. The trainer is used under that recorded
+permission and is not distributed under the retired trainer's CC-BY-SA terms.
 
 Exception: `Tunnel.blend` embeds `Bioshock-Infinite.jpg` on three small planes.
 That is a screenshot of a commercial game, not Maxpath's CC-BY work; it is
@@ -185,9 +188,11 @@ the reproducible record of what produced each GLB.
 These were added to the owner's source folder for the pose exploration. The
 QBX pack is now the **selected trainer candidate**; the `ellie_animation` is a
 fallback fully modeled character; the rigged hand and chair are not used in the
-current camera-only plan. The QBX pack has no licence file in the supplied folder; the creator describes
-it as free, and the public statements are recorded in `QBX-LIC-PIN-01` below.
-It remains a development input until their exact terms are captured. The
+current camera-only plan. The QBX pack has no licence file in the supplied
+folder. The exact v1.1 download is offered free of charge; the author granted
+broad written permission to use it, while the official CC0/CC-BY designation
+remains pending in `QBX-LIC-PIN-01` below. The trainer is used under that
+recorded permission. The
 `ellie_animation` is CC-BY from Blender.org, supplied by the creator of Sprite
 Fright; the rigged hand still needs its exact source confirmed. The resulting
 modification must be described in `game/ATTRIBUTION.md` before any of these is
@@ -195,7 +200,7 @@ applied or shipped.
 
 | Asset | File | Bytes | SHA-256 | Licence / source status |
 | --- | --- | ---: | --- | --- |
-| QBX pose asset pack v1.1 (**selected trainer**) | `poses/QBX Pose Asset Pack v1.1.blend` | 207,728,596 | `f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef` | No formal licence text; creator describes it as free (Gumroad, Blender Artists, Reddit); see `QBX-LIC-PIN-01`; Blender Female/Male pose catalog |
+| QBX pose asset pack v1.1 (**selected trainer**) | `poses/QBX Pose Asset Pack v1.1.blend` | 207,728,596 | `f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef` | No formal CC licence; exact v1.1 is offered at `$0+` on Gumroad (2026-11-25); author granted broad written permission; official CC0/CC-BY pending; see `QBX-LIC-PIN-01`; Blender Female/Male pose catalog |
 | Ellie animation reference | `poses/ellie_animation/ellie_animation.blend` | 25,591,121 | `20e00af5488721c5bf5a10534e7f6a5cef667849c671773daf8348b7c1237b9e` | CC-BY, Blender.org; supplied by the creator of Sprite Fright (owner note, 2026-11-24); exact page to record |
 | Rigged hand | `rigged hand (cc-by Human hand with rig xpau013 blendswap.com)/Human hand with rig.blend` | 722,168 | `ed95a6f7546295b6ab23a5c85100587827e931bb9f26d76f54a0834fd2d8f9a5` | Folder labels CC-BY, xpau013, BlendSwap; no licence file; exact BlendSwap URL to confirm |
 | Folding chair | `folding chair/Giovagiova_Folding_chair.blend` | 2,931,976 | `7fdf83530396b196040f3b051cc2e62acf9fff3ff3feb0b6935c2ea23f14bae4` | CC-BY 3.0, Giovagiova, BlendSwap 82003; `82003 - LICENSE.html` supplied |
@@ -218,7 +223,7 @@ character:
 | Pose data | 482 single-frame pose actions; selected `Idle 01 F`, applied through its legacy action slot |
 | Target scale | posed height 1.6898 m; ×1.0179 to 1.72 m; feet at z = 0; faces +Z |
 | Treatment | one matte black material (`#050505`, roughness 1.0, specular 0); unshaded black silhouette override in the blockout; pose baked; armature, male objects, cameras and all actions removed from the export |
-| Licence status | no formal licence text; creator describes it as free; see `QBX-LIC-PIN-01`; development-only pending exact terms |
+| Licence status | exact v1.1 offered free of charge on Gumroad (2026-11-25); no licence/terms file; author granted broad written permission; official CC0/CC-BY pending; see `QBX-LIC-PIN-01` |
 
 ### Baked trainer export (2026-11-24)
 
@@ -253,19 +258,78 @@ preserved in its archived `trainer_*_pack.json` manifest.
 
 ### Licence pin — QBX (QBX-LIC-PIN-01)
 
-The pack contains no licence file and does not name a licence. The creator's
-public posts describe it as free:
+**Status: closed — author permission recorded; official CC type pending.**
+Free distribution of the exact v1.1 pack is confirmed; the author has not yet
+added a CC0/CC-BY declaration.
 
-- "A free Pose Asset Pack for Blender." — https://qbx.gumroad.com/l/qbxpap
+Exact copy audited 2026-11-25: `QBX Pose Asset Pack v1.1.blend`, 207,728,596
+bytes, SHA-256 `f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef`.
+The download contains only that `.blend` and two Blender asset-catalog files
+(`blender_assets.cats.txt`, `blender_assets.cats.txt~`). Both TXT files are
+catalog definitions, not terms. The `.blend` has no text blocks and no custom
+properties naming a licence (checked with Blender 5.3.0).
+
+The exact v1.1 product page (https://qbx.gumroad.com/l/qbxpap, accessed
+2026-11-25) states:
+
+- "$0+" and "Name a fair price" (the public product JSON reports
+  `price_cents: 0`, `is_pay_what_you_want: true`, `updated_at:
+  2025-11-04T17:56:09Z`).
+- "A free Pose Asset Pack for Blender."
+- "Free Pose Asset Pack v1.1 created and tested in Blender 3.6.0 and 4.5.4..."
+- "Includes: 3 files · BLEND, TXT, TXT~ · 198.1 MB"
+- "A .blend File containing Pose Assets"
+
+It has no licence/terms section, and the public product JSON has no licence
+field (`attributes` is empty, `refund_policy` is null).
+
+The creator's v1.1 release post (Reddit, 2024-08-21,
+https://www.reddit.com/user/qbxpapreddit/comments/1exq65o/qbx_pose_asset_pack_v11_now_with_categorized/)
+says: "The new version is now available on Gumroad for download as a ZIP file or
+as separate files" and "The .blend file and the 2 catalog files need to be in the
+same folder". It contains no usage grant; the separate permission recorded below
+is the authorization.
+
+Earlier v1.0 statements confirm the creator's free-of-charge intent, but they are
+not v1.1 terms and still do not grant redistribution or commercial use:
+
 - "The .blend file is up for free..." — Blender Artists, 2024-05-21,
   https://blenderartists.org/t/is-there-a-pose-library-where-i-can-download-and-install-poses-into-blender/590923/8
 - "freely available QBX Pose Asset Pack for Blender." — Reddit, 2024-05-21,
   https://www.reddit.com/user/qbxpapreddit/comments/1cxau91/free_pose_asset_pack_for_blender
 
-**Pin:** keep these URLs and exact wording with the source hash. Before release,
-capture the creator's statement for the exact v1.1 archive and confirm
-redistribution/commercial terms. Until then this is a development-use note, not a
-named licence; `game/ATTRIBUTION.md` must not claim one.
+None of these public statements is a v1.1 usage grant; the separate written
+permission recorded below is the authorization.
+
+**Author permission (recorded 2026-11-25):** the project owner supplied QBX's
+exact written response:
+
+> "Yeah, man, you can use it however you'd like. I haven't touched it in a long
+> time."
+
+The author granted broad permission to use the pack; no restriction on use is
+stated. This is not a named or CC licence. The project still credits QBX in
+`game/ATTRIBUTION.md`.
+
+**Official CC type:** pending and non-blocking. The author has not yet added a
+CC0/CC-BY declaration. The owner plans to ask him to add one; if he declines,
+the owner plans to fork the project and add the chosen CC terms himself. Until
+that designation is recorded, do not label the pack CC0 or CC-BY.
+
+**Confirmed:** the exact v1.1 pack is offered free of charge; the download
+contains no licence/terms file and names no licence. The author granted broad
+written permission to use it however the project wishes.
+
+**Formalization items:**
+
+1. Official CC0/CC-BY designation: creator to add it, or owner to fork and add it.
+2. If the author states an attribution preference or adds a CC licence, update
+   the shipped notice.
+
+`QBX-LIC-PIN-01` is closed for permission. The official CC type is a separate
+formalization item; it is not a permission gate, and the pack is not yet labelled
+CC0 or CC-BY.
+
 
 This replaces the AlexanderLee trainer. That figure is a 33-bone custom rig with
 a supplied stance but no actions; it remains above as provenance for the retired
@@ -274,5 +338,5 @@ and its renders are an obsolete experiment, not an input.
 
 The Ellie animation is a fully modeled, finished CC-BY character, but it carries
 a 1,867-bone production rig and a duplicated character/helper set. It is a
-fallback if a fully modeled trainer is required and the QBX licence cannot be
-confirmed, not the current selection.
+fallback if a fully modeled trainer is required, or if the official CC type
+cannot be secured, not the current selection.
