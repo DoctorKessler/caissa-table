@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Caissa.Core.Processes;
 
 namespace Caissa.Core.Rating;
 
@@ -144,11 +145,14 @@ public sealed class RatingClient
             startInfo.ArgumentList.Add(argument);
         }
 
+        using var job = ChildProcessJob.Create();
         using var process = new Process { StartInfo = startInfo };
         if (!process.Start())
         {
             throw new RatingException("could not start the rating CLI");
         }
+
+        job.Assign(process);
 
         var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var stderr = process.StandardError.ReadToEndAsync(cancellationToken);

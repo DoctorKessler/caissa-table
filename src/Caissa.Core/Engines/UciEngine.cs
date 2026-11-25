@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Threading.Channels;
+using Caissa.Core.Processes;
 
 namespace Caissa.Core.Engines;
 
@@ -29,6 +30,7 @@ public sealed class UciEngine : IAsyncDisposable
     private readonly string _workingDirectory;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Queue<string> _stderrTail = new();
+    private readonly ChildProcessJob _childJob = ChildProcessJob.Create();
     private Process? _process;
     private Channel<string>? _lines;
     private bool _disposed;
@@ -44,6 +46,12 @@ public sealed class UciEngine : IAsyncDisposable
     }
 
     public string Id { get; }
+
+    /// <summary>Test seam: the current engine child.</summary>
+    internal Process? ChildProcess => _process;
+
+    /// <summary>Test seam: job that owns the engine child.</summary>
+    internal ChildProcessJob LifetimeJob => _childJob;
 
     /// <summary>The UCI engine name reported by the <c>id name</c> line, once started.</summary>
     public string? EngineName { get; private set; }
@@ -92,6 +100,8 @@ public sealed class UciEngine : IAsyncDisposable
             {
                 throw new UciException($"could not start {_path}");
             }
+
+            _childJob.Assign(_process);
 
             _lines = Channel.CreateUnbounded<string>(new UnboundedChannelOptions
             {
@@ -242,6 +252,7 @@ public sealed class UciEngine : IAsyncDisposable
 
         process?.Dispose();
         _process = null;
+        _childJob.Dispose();
         _gate.Dispose();
     }
 

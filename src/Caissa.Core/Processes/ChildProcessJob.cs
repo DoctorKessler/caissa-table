@@ -1,12 +1,12 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Caissa.Core.Dialogue;
+namespace Caissa.Core.Processes;
 
 /// <summary>
 /// Windows job object that terminates every assigned child when its handle
-/// closes. <see cref="LocalLlmServer"/> keeps one for the life of the game
-/// process, so an owned llama.cpp child cannot outlive a crash or forced quit.
+/// closes. An owner keeps one for as long as its children may run, so an owned
+/// child cannot outlive a crash or forced quit.
 /// </summary>
 internal sealed class ChildProcessJob : IDisposable
 {
@@ -56,9 +56,8 @@ internal sealed class ChildProcessJob : IDisposable
     }
 
     /// <summary>
-    /// Put a running child in the job. False means the OS refused; the caller
-    /// still has the graceful <c>StopAsync</c> path, but the hard-exit guarantee
-    /// does not apply.
+    /// Put a running child in the job. False means the OS refused; the caller's
+    /// normal stop path still runs, but the hard-exit guarantee does not apply.
     /// </summary>
     public bool Assign(Process process)
     {

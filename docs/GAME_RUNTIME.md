@@ -48,6 +48,9 @@ untouched; nothing here reads or writes the entry.
 | Blender MCP | `127.0.0.1:9876` (raw JSON over TCP, not HTTP) | Blender addon | asset work only |
 
 All AI endpoints are loopback. There is no cloud model call in the game.
+Every owned child process — llama.cpp, the UCI engine and the development rating
+CLI — is assigned to a Windows job object while it runs, so a forced game exit
+terminates it instead of leaving an orphan.
 
 ### Bundled llama.cpp lifecycle
 
@@ -78,9 +81,9 @@ mark an arbitrary HTTP service as the LLM being online.
 Its log is appended under the system temp directory as
 `caissa-llama-server.log` (override with `CAISSA_LLM_LOG`).
 
-Every owned child is assigned to a Windows job object with kill-on-close, so a
-game crash or forced quit terminates it instead of leaving an orphan. The
-development launcher `scripts/start_llm.py` is a foreground supervisor: it keeps
+Every owned llama.cpp child is assigned to a Windows job object with
+kill-on-close, so a game crash or forced quit terminates it instead of leaving
+an orphan. The development launcher `scripts/start_llm.py` is a foreground supervisor: it keeps
 the child attached and stops it on Ctrl+C or launcher exit. `--check` starts a
 temporary server, verifies `/health`, stops it and reports `port_closed`. The
 dev launcher writes `tmp/llama-server.log` and removes `tmp/llama-server.pid`
