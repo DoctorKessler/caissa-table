@@ -94,6 +94,7 @@ public sealed class LocalLlmServer : IDisposable
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(2) };
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _logLock = new();
+    private readonly ChildProcessJob _childJob = ChildProcessJob.Create();
     private ILocalLlmProcess? _process;
     private StreamWriter? _log;
     private int? _processId;
@@ -281,6 +282,7 @@ public sealed class LocalLlmServer : IDisposable
 
         _disposed = true;
         StopCore();
+        _childJob.Dispose();
         _http.Dispose();
         // Do not dispose _gate here: an in-flight EnsureStartedAsync may still
         // be unwinding and needs to release it as the game tears down.
@@ -424,6 +426,11 @@ public sealed class LocalLlmServer : IDisposable
         if (!process.Start())
         {
             throw new LocalLlmServerException($"Could not start {server}.");
+        }
+
+        if (!_childJob.Assign(process))
+        {
+            AppendLog("[supervisor] warning: child was not bound to the kill-on-close job");
         }
 
         process.BeginOutputReadLine();

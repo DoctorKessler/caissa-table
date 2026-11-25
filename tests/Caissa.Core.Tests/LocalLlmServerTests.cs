@@ -1,4 +1,5 @@
 using Caissa.Core.Dialogue;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -252,6 +253,31 @@ public sealed class LocalLlmServerTests
         {
             supervisor.Dispose();
         }
+    }
+
+    [Fact]
+    public void Kill_on_close_job_terminates_an_assigned_child()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using var job = ChildProcessJob.Create();
+        using var child = Process.Start(new ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = "/c ping -n 60 127.0.0.1",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        });
+
+        Assert.NotNull(child);
+        Assert.True(job.Assign(child!));
+
+        job.Dispose();
+
+        Assert.True(child!.WaitForExit(5_000));
     }
 
     private sealed class TestWorkspace : IDisposable

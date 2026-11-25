@@ -78,6 +78,14 @@ mark an arbitrary HTTP service as the LLM being online.
 Its log is appended under the system temp directory as
 `caissa-llama-server.log` (override with `CAISSA_LLM_LOG`).
 
+Every owned child is assigned to a Windows job object with kill-on-close, so a
+game crash or forced quit terminates it instead of leaving an orphan. The
+development launcher `scripts/start_llm.py` is a foreground supervisor: it keeps
+the child attached and stops it on Ctrl+C or launcher exit. `--check` starts a
+temporary server, verifies `/health`, stops it and reports `port_closed`. The
+dev launcher writes `tmp/llama-server.log` and removes `tmp/llama-server.pid`
+on exit.
+
 The process belongs to the game. `LocalLlmServer.StopAsync` returns `true` only
 when it confirmed the owned process exited; `Dispose` performs the same cleanup.
 An exited child is disposed before a replacement starts or an external server

@@ -41,7 +41,7 @@ dotnet build game/godot/CaissaGame.csproj
 python scripts/setup_ai.py --all
 
 # 3. Optional dev services; the game starts its bundled LLM if this is absent
-python scripts/start_llm.py --check      # external dev server, auto GPU/CPU
+python scripts/start_llm.py             # dev server, auto GPU/CPU (Ctrl+C stops it)
 python scripts/start_tts.py --check      # Chatterbox Turbo on 127.0.0.1:8765
 
 # 4. Open the project and press F5
@@ -52,8 +52,9 @@ python scripts/start_tts.py --check      # Chatterbox Turbo on 127.0.0.1:8765
 `GameRoot` checks the configured loopback URL first. If no service is running it
 starts the bundled `llama/llama-server.exe`, probes CUDA, falls back to
 `llama/cpu/llama-server.exe`, waits for health, and stops the owned child on
-exit. In the repository it also resolves `tools/llama.cpp`; `start_llm.py` is an
-external development convenience, not a target-machine requirement. Use
+exit. In the repository it also resolves `tools/llama.cpp`; `start_llm.py` is a
+supervised development convenience that stops its server when you interrupt it,
+not a target-machine requirement. Use
 `CAISSA_LLM_URL` to intentionally attach to a different external service. See
 `docs/GAME_RUNTIME.md` for the measured latency and the GPU-less target check.
 

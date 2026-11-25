@@ -30,7 +30,7 @@ Playable game (dependencies are already installed; see `game/README.md`):
 
 ```bash
 dotnet build game/godot/CaissaGame.csproj
-python scripts/start_llm.py --check       # optional: local dialogue
+python scripts/start_llm.py               # optional: local dialogue (Ctrl+C stops it)
 python scripts/start_tts.py --check       # optional: Chatterbox Turbo voice
 "C:/Users/cvmat/Desktop/Godot Stuff/Godot .Net/Godot_v4.7.2-stable_mono_win64.exe" --path game/godot
 ```
