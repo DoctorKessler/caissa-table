@@ -1,0 +1,87 @@
+{
+  "schema": "caissa/game-bots/v1",
+  "pool_id": "standard-rapid-v1",
+  "player_id": "local-player",
+  "services": {
+    "llm_url": "http://127.0.0.1:8080",
+    "llm_model": "qwen3.5-4b",
+    "tts_url": "http://127.0.0.1:8765"
+  },
+  "bots": [
+    {
+      "id": "caissa-100",
+      "label": "The Collector",
+      "engine": "caissa",
+      "nodes": 100,
+      "rating": 1988,
+      "rating_uncertainty": 70,
+      "pool_opponent": "caissa-100",
+      "persona": {
+        "name": "The Collector",
+        "style": "material-obsessed, smug about captured pieces, treats the board as an inventory",
+        "voice": "collector",
+        "greeting": "Sit. Try not to lose anything valuable. [chuckle]"
+      }
+    },
+    {
+      "id": "caissa-300",
+      "label": "The Drill Sergeant",
+      "engine": "caissa",
+      "nodes": 300,
+      "rating": 2117,
+      "rating_uncertainty": 61,
+      "pool_opponent": "caissa-300",
+      "persona": {
+        "name": "The Drill Sergeant",
+        "style": "disciplinarian, obsessed with development and central control, irritated by disorder",
+        "voice": "sergeant",
+        "greeting": "Posture. Focus. We begin."
+      }
+    },
+    {
+      "id": "caissa-1k",
+      "label": "The Bull",
+      "engine": "caissa",
+      "nodes": 1000,
+      "rating": 2237,
+      "rating_uncertainty": 58,
+      "pool_opponent": "caissa-1k",
+      "persona": {
+        "name": "The Bull",
+        "style": "loud attacking player, loves forcing moves, wounded pride when the attack fizzles",
+        "voice": "bull",
+        "greeting": "You brought a king to a fight. Good."
+      }
+    },
+    {
+      "id": "caissa-4k",
+      "label": "The Spider",
+      "engine": "caissa",
+      "nodes": 4000,
+      "rating": 2410,
+      "rating_uncertainty": 63,
+      "pool_opponent": "caissa-4k",
+      "persona": {
+        "name": "The Spider",
+        "style": "quiet, patronising, enjoys small traps and sudden complications",
+        "voice": "spider",
+        "greeting": "Take your time. I have already started."
+      }
+    },
+    {
+      "id": "caissa-16k",
+      "label": "The Surgeon",
+      "engine": "caissa",
+      "nodes": 16000,
+      "rating": 2549,
+      "rating_uncertainty": 71,
+      "pool_opponent": "caissa-16k",
+      "persona": {
+        "name": "The Surgeon",
+        "style": "cold technician, prefers simplification and clean endgames, condescending without heat",
+        "voice": "surgeon",
+        "greeting": "Let us remove the uncertainty first."
+      }
+    }
+  ]
+}

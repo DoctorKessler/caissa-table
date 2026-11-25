@@ -1,0 +1,6 @@
+[project]
+name = "caissa-tts"
+version = "0.1.0"
+description = "Chatterbox Turbo speech service for Caissa's Table"
+requires-python = ">=3.11,<3.12"
+dependencies = []

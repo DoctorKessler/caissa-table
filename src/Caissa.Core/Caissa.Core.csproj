@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>12</LangVersion>
+    <RootNamespace>Caissa.Core</RootNamespace>
+    <AssemblyName>Caissa.Core</AssemblyName>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MIT, .NET 8. Move generation, FEN, SAN and PGN. Licensed notices in docs/SOURCE_LEDGER.md. -->
+    <PackageReference Include="Gera.Chess" Version="1.2.0" />
+  </ItemGroup>
+
+</Project>

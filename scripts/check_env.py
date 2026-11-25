@@ -17,12 +17,26 @@ ENV_FILE = ROOT / ".env"
 
 GROUPS: dict[str, list[str]] = {
     "engines": ["CAISSA_ENGINE_PATH", "CAISSA_NET_PATH", "STOCKFISH_PATH"],
-    "godot": ["GODOT_PATH", "GODOT_PROJECT_DIR"],
+    "game": ["GODOT_PATH", "GODOT_CONSOLE_PATH", "GODOT_PROJECT_DIR", "GODOT_MCP_URL"],
     "blender": ["BLENDER_PATH", "BLENDER_HOST", "BLENDER_PORT"],
-    "llm": ["LLAMA_SERVER_URL", "LLAMA_MODEL_PATH", "LLAMA_CTX_SIZE", "LLAMA_MAX_TOKENS"],
-    "tts": ["CHATTERBOX_DIR", "TTS_VOICE_REF", "TTS_OUTPUT_DIR"],
+    "llm": [
+        "LLAMA_SERVER_URL",
+        "LLAMA_SERVER_PATH",
+        "LLAMA_MODEL_PATH",
+        "LLAMA_CTX_SIZE",
+        "LLAMA_MAX_TOKENS",
+    ],
+    "tts": [
+        "CHATTERBOX_DIR",
+        "TTS_HOST",
+        "TTS_PORT",
+        "TTS_DEVICE",
+        "TTS_VOICE_DIR",
+        "TTS_OUTPUT_DIR",
+        "TTS_MOCK",
+    ],
     "online": ["LICHESS_BOT_TOKEN", "LICHESS_BOT_USERNAME"],
-    "data": ["CHESSBOT_DB_PATH"],
+    "data": ["CHESSBOT_DB_PATH", "CAISSA_RATING_DB"],
 }
 SECRETS = {"LICHESS_BOT_TOKEN", "HF_TOKEN"}
 # Checked for existence when they carry a path; missing ones are reported as pending.
@@ -31,9 +45,14 @@ FILE_PATHS = {
     "CAISSA_NET_PATH",
     "STOCKFISH_PATH",
     "GODOT_PATH",
+    "GODOT_CONSOLE_PATH",
+    "GODOT_PROJECT_DIR",
     "BLENDER_PATH",
+    "LLAMA_SERVER_PATH",
     "LLAMA_MODEL_PATH",
     "CHATTERBOX_DIR",
+    "TTS_VOICE_DIR",
+    "TTS_OUTPUT_DIR",
 }
 # Everything else may be empty while a component is still to be installed.
 REQUIRED_NOW = {"BLENDER_PATH"}

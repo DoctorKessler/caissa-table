@@ -53,9 +53,226 @@ an input to the entry; both are reproducible from the repo and the kit.
 | Caissa evaluation net | eval-ml-8-152B-spsa (embedded in the 2.0 binary) | MIT | covered by the engine hash above | https://github.com/Witek902/Caissa-Nets/releases/tag/eval-ml-8-152B-spsa |
 | Stockfish engine, Windows x64 universal | 19 (sf_19) | GPLv3 | `45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0` | https://github.com/official-stockfish/Stockfish/releases/tag/sf_19 |
 
-Caissa and Stockfish are gitignored and lab-only (Stockfish is GPLv3: never ship it or
-bundle it in a share package; it exists only as a calibration/analysis reference).
-The Caissa binary and its path are pinned in `config/engine-registry.yaml` pins its path and UCI
-options. Caissa 2.0 embeds its net, so no external `.pnn` is shipped: the newer
-`eval-ti-2-120B-permuted` release is refused by the 2.0 loader ("unsupported
-version 18"), so do not point `EvalFile` at it.
+Caissa and Stockfish are gitignored. Caissa is the default shipped engine. Stockfish
+is GPLv3: it may be distributed with the game only as this distinct UCI executable,
+with the exact build's source/offer and notices, never linked into proprietary code
+or bundled in a bot share package. The Caissa binary path and UCI options are pinned
+in `config/engine-registry.yaml`. Caissa 2.0 embeds its net, so no external `.pnn` is
+shipped: the newer `eval-ti-2-120B-permuted` release is refused by the 2.0 loader
+("unsupported version 18"), so do not point `EvalFile` at it.
+
+## Build tooling (local, not committed)
+
+| Artifact | Version | License | Bytes | SHA256 | Source |
+| --- | --- | --- | --- | --- | --- |
+| Godot .NET mono export templates | `4.7.2.stable.mono` | MIT | 1,202,598,411 | `92f8681e349ef1f90891b792da95e3b2b0bd1ed610b78018c58feb2d87e15a9d` | https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_export_templates.tpz |
+
+`scripts/install_godot_templates.py` verifies that exact archive before
+extracting the Windows templates into the per-user Godot export-template folder.
+The archive stays in `tmp/` (gitignored); the extracted templates are not
+committed.
+
+## Art tooling (local, not shipped)
+
+| Artifact | Version | License | Where |
+| --- | --- | --- | --- |
+| Blender | 5.2.3 LTS | GPL | installed at `C:/Program Files/Blender Foundation/Blender 5.2/`; build tool only |
+| MCP for Blender addon | 2.0, protocol 16 | no licence file in the local copy | `%APPDATA%/Blender Foundation/Blender/5.2/scripts/addons/blender_mcp.py`; not vendored or redistributed |
+
+The project's own `blender/caissa_table.blend` is hand-authored project data. Any
+imported or generated model, texture or rig needs its source, licence and hash
+recorded here before it ships.
+
+## Game runtime (installed locally, gitignored)
+
+| Artifact | Version | License | SHA256 | Source |
+| --- | --- | --- | --- | --- |
+| llama.cpp Windows CUDA 12.4 runtime zip | `b12651` | MIT | `1a6c090f76fab41260b5b7597c6fb1add1fad2efaac692ae2673a22366220a29` | https://github.com/ggml-org/llama.cpp/releases/tag/b12651 |
+| llama.cpp CUDA runtime DLL zip | `b12651` | MIT | `8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6` | same release |
+| llama.cpp Windows CPU x64 runtime zip | `b12651` | MIT | `b2d794fa7587aba29f654d717ff9b73e31caeabf50a7766692903008bbe0855d` | same release |
+| Qwen3.5-4B Q4_K_M GGUF | `ggml-org` rev `8d43d974…` | Apache-2.0 | `217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14` | https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF |
+| Chatterbox Turbo weights | HF snapshot `749d1c1a46eb10492095d68fbcf55691ccf137cd` | MIT | snapshot hash is the revision; vendor before shipping | https://huggingface.co/ResembleAI/chatterbox-turbo |
+| Chatterbox Turbo Python package | `0.1.7` | MIT | pin in `services/tts/requirements.txt` | https://pypi.org/project/chatterbox-tts/0.1.7/ |
+| Gera.Chess referee | `1.2.0` | MIT | NuGet package pin in `src/Caissa.Core/Caissa.Core.csproj` | https://www.nuget.org/packages/Gera.Chess/1.2.0 |
+| Godot engine, .NET build | `4.7.2.stable` | MIT | installed at `C:/Users/cvmat/Desktop/Godot Stuff/Godot .Net/` | https://godotengine.org/download |
+| godot-mcp editor addon | `0.6.0` | no licence file in the local copy | copied under `game/godot/addons/godot_mcp`; editor tooling only | local install, audit or remove before shipping |
+
+The runtime and model files stay gitignored at the repository root, but the
+Windows package copies both llama.cpp trees and the GGUF under `build/windows/`;
+that generated export is also not committed. The three llama.cpp archives are enforced in `scripts/setup_ai.py` as
+`LLAMA_ASSETS` pins: **358,031,654 bytes / `1a6c090f…`** for the CUDA runtime,
+**391,443,627 bytes / `8c79a9b2…`** for the CUDA DLLs, and **25,096,571 bytes /
+`b2d794fa…`** for the CPU fallback. All three are verified before any archive is
+opened; a mismatch aborts without extraction or a manifest update. The CPU
+archive extracts under `tools/llama.cpp/cpu/` so it cannot replace the CUDA DLLs.
+`scripts/setup_ai.py --all` writes `tools/llama.cpp/manifest.json` with each
+archive's URL, byte size, actual hash, expected hash, destination and
+`verified: true`, and writes `models/manifest.json`. `--verify` rechecks the
+archives, both server executables and manifest pins and re-hashes the model. The model files, runtime DLLs and Python environment are gitignored; the pinned manifests and this table are the reproducible record.
+
+## Scene assets (CC-BY / CC-BY-SA)
+
+The current scene is camera-only and has no player avatar. The trainer is the
+QBX female candidate described under "Trainer selection" below; the
+AlexanderLee row here is retained as provenance for the retired player-body
+experiment, not as the current trainer.
+
+Source `.blend` files for the 3D stage, supplied by the project owner on
+2026-11-24. The files live outside the repository; these hashes identify the
+exact copies that were inspected. The owner initially reported all four as
+CC-BY. That is correct for the tunnel, chess set and table; the fourth BlendSwap
+asset, the retired AlexanderLee trainer, is **CC-BY-SA 3.0**, as stated by the
+model's own `Usage` text block and its BlendSwap page. The current QBX trainer has
+no formal licence text; the creator describes it as free, and the public
+statements are captured in `QBX-LIC-PIN-01` below. Source URLs and author
+profiles were verified on BlendSwap on 2026-11-24.
+
+| Asset | Author / attribution | Licence | Source | Source file | Bytes | SHA-256 |
+| --- | --- | --- | --- | --- | ---: | --- |
+| Tunnel stage | Maxpath | CC-BY (page does not state a version) | https://blendswap.com/blend/10986 | `Tunnel.blend` | 35,731,012 | `19fbdc46d82487bfeb075a8dab2b588eb64b09cf0919edfaa5c47897909d6063` |
+| Chess set | Phuong2647 | CC-BY (page does not state a version) | https://blendswap.com/blend/29244 | `Chess set.blend` | 7,934,128 | `53ac49f4757fbe6afde966ed2a5826870d6166828fb38c1b0b4cf7b3cb204a8a` |
+| Classic table | Kuimi3D.com | CC-BY (page does not state a version) | https://blendswap.com/blend/27509 | `Simple Classic Table.blend` | 79,325,068 | `4b3b70237a26b464f3be4d079610de4da21643b8f75fe8794ce003244283a7f6` |
+| Rigged woman (retired from the current scene) | AlexanderLee (Alexander Lee) | **CC-BY-SA 3.0** | https://blendswap.com/blend/6958 | `alexanderLee_riggedWoman_002.blend` | 1,058,124 | `c53bd31f46899a1d80ce2740e7dca7a624fbfdd2233026709c7160dbf2e19ba6` |
+
+Profiles: [Maxpath](https://blendswap.com/profile/19439),
+[Phuong2647](https://blendswap.com/profile/1521418),
+[Kuimi3D.com](https://blendswap.com/profile/1349338),
+[AlexanderLee](https://blendswap.com/profile/66073).
+
+The retired AlexanderLee trainer's `Usage` text block gives the licence as
+`creativecommons.org/licenses/by-sa/3.0/`; the BlendSwap page also labels it
+CC-BY-SA. The three CC-BY pages label the licence "CC-BY" without a version
+number, so no version is asserted for them. The current QBX trainer has no
+licence file; its free-use statements are pinned in `QBX-LIC-PIN-01`, not treated
+as a named licence.
+
+The shipped notice is `game/ATTRIBUTION.md`. It names the QBX trainer, carries
+the open `QBX-LIC-PIN-01`, and the release check requires Maxpath, Phuong2647,
+Kuimi3D.com and QBX. The pin is not a licence grant; closing it remains the
+release gate.
+
+Attribution line in the shipped notice: "Metro Tunnel by Maxpath (CC-BY), Chess
+set by Phuong2647 (CC-BY), Simple Classic Table by Kuimi3D.com (CC-BY), and
+Trainer body from QBX Pose Asset Pack v1.1 (no formal licence text; creator
+describes the pack as free; `QBX-LIC-PIN-01` open); modified versions are
+described in `game/ATTRIBUTION.md`."
+
+CC-BY and CC-BY-SA require credit, a licence link and an indication of changes.
+The changes are summarised in the shipped notice and in
+`docs/SCENE_INTEGRATION_PLAN.md`: the tunnel is scaled in X/Z, joined by
+material, stripped of its embedded camera, lamp and sub-floor papers, its
+textures downscaled, and its third-party poster texture replaced; the chess
+pieces are re-origined, scaled ×0.02236 and given new materials; the table is
+scaled ×1.30 and its textures downscaled to 2048; the trainer body is scaled to
+1.72 m, given one matte black material, its `Idle 01 F` pose baked into a static
+mesh, and exported with no animation. The QBX source has no formal licence text; the creator describes it as free.
+`QBX-LIC-PIN-01` below records the public statements; until their exact terms
+are captured, the trainer is development-only and is not distributed under the
+retired trainer's CC-BY-SA terms.
+
+Exception: `Tunnel.blend` embeds `Bioshock-Infinite.jpg` on three small planes.
+That is a screenshot of a commercial game, not Maxpath's CC-BY work; it is
+removed during conditioning and must never be redistributed. The brick and
+mosaic textures have no separate licence metadata; the owner's CC-BY assertion
+is taken to cover the pack as supplied.
+
+Keep the originals in `blender/source/` (gitignored) or wherever they already
+live; they are never committed. The export manifest and these source hashes are
+the reproducible record of what produced each GLB.
+
+## Supplied pose/reference assets (2026-11-24)
+
+These were added to the owner's source folder for the pose exploration. The
+QBX pack is now the **selected trainer candidate**; the `ellie_animation` is a
+fallback fully modeled character; the rigged hand and chair are not used in the
+current camera-only plan. The QBX pack has no licence file in the supplied folder; the creator describes
+it as free, and the public statements are recorded in `QBX-LIC-PIN-01` below.
+It remains a development input until their exact terms are captured. The
+`ellie_animation` is CC-BY from Blender.org, supplied by the creator of Sprite
+Fright; the rigged hand still needs its exact source confirmed. The resulting
+modification must be described in `game/ATTRIBUTION.md` before any of these is
+applied or shipped.
+
+| Asset | File | Bytes | SHA-256 | Licence / source status |
+| --- | --- | ---: | --- | --- |
+| QBX pose asset pack v1.1 (**selected trainer**) | `poses/QBX Pose Asset Pack v1.1.blend` | 207,728,596 | `f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef` | No formal licence text; creator describes it as free (Gumroad, Blender Artists, Reddit); see `QBX-LIC-PIN-01`; Blender Female/Male pose catalog |
+| Ellie animation reference | `poses/ellie_animation/ellie_animation.blend` | 25,591,121 | `20e00af5488721c5bf5a10534e7f6a5cef667849c671773daf8348b7c1237b9e` | CC-BY, Blender.org; supplied by the creator of Sprite Fright (owner note, 2026-11-24); exact page to record |
+| Rigged hand | `rigged hand (cc-by Human hand with rig xpau013 blendswap.com)/Human hand with rig.blend` | 722,168 | `ed95a6f7546295b6ab23a5c85100587827e931bb9f26d76f54a0834fd2d8f9a5` | Folder labels CC-BY, xpau013, BlendSwap; no licence file; exact BlendSwap URL to confirm |
+| Folding chair | `folding chair/Giovagiova_Folding_chair.blend` | 2,931,976 | `7fdf83530396b196040f3b051cc2e62acf9fff3ff3feb0b6935c2ea23f14bae4` | CC-BY 3.0, Giovagiova, BlendSwap 82003; `82003 - LICENSE.html` supplied |
+
+The chair is a scene prop for the player's seat, outside the three POV shots.
+The hand and pose data are not used now that the player body is retired; the
+blockout has no hand target.
+
+## Trainer selection (2026-11-24 revision)
+
+The current scene is camera-only: there is no player avatar and no character
+animation for moving pieces. The trainer candidate is the QBX `Female`
+character:
+
+| Property | Value |
+| --- | --- |
+| Armature | `Female`, 159 bones, 1.58 m in file |
+| Body | `mb_female.001`, 18,210 verts / 17,288 polys, 1.614 m, skinned to `Female` |
+| Briefs shell | `Underwear Female`, 3,443 verts / 3,228 polys |
+| Pose data | 482 single-frame pose actions; selected `Idle 01 F`, applied through its legacy action slot |
+| Target scale | posed height 1.6898 m; ×1.0179 to 1.72 m; feet at z = 0; faces +Z |
+| Treatment | one matte black material (`#050505`, roughness 1.0, specular 0); unshaded black silhouette override in the blockout; pose baked; armature, male objects, cameras and all actions removed from the export |
+| Licence status | no formal licence text; creator describes it as free; see `QBX-LIC-PIN-01`; development-only pending exact terms |
+
+### Baked trainer export (2026-11-24)
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `blender/trainer_static.blend` (conditioned source) | 8,753,970 | `ada14c7f33d818ac59ad1f7940f1912ea588256ddab383f1b61e2463faaf4cd2` |
+| `game/godot/assets/models/char_trainer.glb` | 1,763,776 | `a4b2a974d8062b4e887e5d0236046a2ff3ccf53d686043043fb2bfe60949b3f3` |
+| `blender/renders/blockout_trainer.png` (seated-POV check) | 6,790 | `4629c94b1fa9001c501ea42514354197858dfc4881b6d3279c06dbff65783bf5` |
+
+The GLB is one static mesh: 23,682 vertices, 41,032 triangles, one
+near-black `TrainerMatteBlack` material (roughness 1.0, metallic 0, specular 0),
+no animations, no skins and no textures. It was measured at 1.72 m with feet at
+y = 0 and loaded by `Blockout.cs` in the seated trainer POV, where it receives
+an unshaded black silhouette override. The QBX source hash remains
+`f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef`.
+
+A pose pass started on 2026-11-24. Its neutral silhouette sheet is
+`blender/renders/trainer_pose_pass_sheet.png`; the current export remains
+`Idle 01 F`. The sheet is a development review image, not a shipped asset and
+not a final scene render.
+
+### Archived trainer pose packs (2026-11-25)
+
+Two six-mesh trainer libraries were built from the same QBX `Female` body and
+briefs shell: a talking pack (`char_trainer_talk_pack.glb`) and a thinking pack
+(`char_trainer_think_pack.glb`). Both were archived off-project on 2026-11-25
+with their `.blend` sources, GLBs, review sheets and manifests. They are not in
+the repository and are not loaded by the game; the single static
+`char_trainer.glb` above is the placeholder. The archive sits beside the project
+as `_archive-caissa-hand-pipeline-2026-11-25/`; each pack's exact hashes are
+preserved in its archived `trainer_*_pack.json` manifest.
+
+### Licence pin — QBX (QBX-LIC-PIN-01)
+
+The pack contains no licence file and does not name a licence. The creator's
+public posts describe it as free:
+
+- "A free Pose Asset Pack for Blender." — https://qbx.gumroad.com/l/qbxpap
+- "The .blend file is up for free..." — Blender Artists, 2024-05-21,
+  https://blenderartists.org/t/is-there-a-pose-library-where-i-can-download-and-install-poses-into-blender/590923/8
+- "freely available QBX Pose Asset Pack for Blender." — Reddit, 2024-05-21,
+  https://www.reddit.com/user/qbxpapreddit/comments/1cxau91/free_pose_asset_pack_for_blender
+
+**Pin:** keep these URLs and exact wording with the source hash. Before release,
+capture the creator's statement for the exact v1.1 archive and confirm
+redistribution/commercial terms. Until then this is a development-use note, not a
+named licence; `game/ATTRIBUTION.md` must not claim one.
+
+This replaces the AlexanderLee trainer. That figure is a 33-bone custom rig with
+a supplied stance but no actions; it remains above as provenance for the retired
+player-body experiment and is not part of the current scene. `blender/pose_pass.blend`
+and its renders are an obsolete experiment, not an input.
+
+The Ellie animation is a fully modeled, finished CC-BY character, but it carries
+a 1,867-bone production rig and a duplicated character/helper set. It is a
+fallback if a fully modeled trainer is required and the QBX licence cannot be
+confirmed, not the current selection.

@@ -9,7 +9,9 @@ replays the recorded games, it does not re-run them.
 
 - Engine: Caissa 2.0 Windows x64, sha256 `5846245ddd84…` (see `docs/SOURCE_LEDGER.md`), embedded net.
 - Anchors: Stockfish 19, sha256 `45bc8e49…`, `UCI_LimitStrength=true` with `UCI_Elo` set per rung,
-  `Hash=16`, `Threads=1`, `go nodes 100000`. Stockfish is lab-only and gitignored.
+  `Hash=16`, `Threads=1`, `go nodes 100000`. Stockfish is gitignored and pinned
+  for calibration; it may ship with the game only as a separate UCI executable
+  under GPLv3 with source/notice obligations.
 - Anchor values are the **measured** ratings from the anchor round-robin (`docs/CALIBRATION_PROTOCOL.md`), not Stockfish's labels.
 - Rungs: sf-1320 (2075), sf-1800 (2228), sf-2300 (2228), sf-2800 (2391), sf-3190 (2487).
 - Ladder control: in a separate 4-game match sf-3190 beat sf-1320 4-0, so the rungs are not flat.

@@ -1,11 +1,19 @@
 # AGENTS.md
 
 Rules for any agent working in this repository. They are not style advice; they
-protect a contest entry with a hard byte budget and a fixed deadline.
+protect a contest entry with a hard byte budget, and the playable game that now
+lives beside it.
 
-## Two products, one direction
+## Three workstreams and one art pipeline
 
-- The **lab** is everything outside `submission/`. It may use python-chess,
+- The **game** is `game/`, `src/Caissa.Core/` and `services/tts/`. It is the
+  playable product: Godot 4.7 .NET, C#, local llama.cpp and Chatterbox. Engines
+  stay separate UCI executables. It must not import the lab's Python at runtime
+  except the development rating CLI; read `docs/GAME_RUNTIME.md` before changing it.
+- The **art pipeline** is `blender/`. The source scene is
+  `blender/caissa_table.blend`; accepted GLBs go to `game/godot/assets/models/`.
+  `blender/README.md` documents the MCP socket, export contract and safety rules.
+- The **lab** is everything outside `submission/` and `game/`. It may use python-chess,
   pytest, FastAPI, SQLite — anything.
 - The **entry** is `submission/main.py`. It must run with `python -P -s main.py`
   on Python 3.13 with the standard library only. It must never import or read a
@@ -35,6 +43,15 @@ protect a contest entry with a hard byte budget and a fixed deadline.
 - Add a dependency to the entry. `forge.audit_source` rejects non-stdlib imports,
   clock reads, file opens, `eval`, `exec`, sockets and subprocesses; do not
   weaken the list to make a build pass.
+- Link or bundle Stockfish into the game. It is GPLv3 and may ship only as a
+  separate UCI executable with its source/notice obligations; Caissa is the MIT
+  engine that ships by default.
+- Let the LLM choose a move, write game state, see a hidden bot rating, or make
+  an unverified chess claim. It receives bounded referee facts only.
+- Copy an unlicensed third-party addon, asset or voice clip into a release.
+  Record the exact version, licence and hash before shipping it.
+- Enable remote binding on the Blender MCP socket or run its paid asset
+  generators. Both need explicit approval; the socket executes arbitrary Python.
 - Claim the official grade ran when Docker was unavailable. Report it as blocked.
 
 ## Determinism
@@ -47,6 +64,14 @@ protect a contest entry with a hard byte budget and a fixed deadline.
 ## Working style
 
 - Run Python as `./.venv/Scripts/python.exe` from the repository root.
+- Open Blender with `python scripts/open_blender.py`; verify its MCP listener
+  with `python scripts/blender_mcp_ping.py` before delegating art work.
+- Windows release loop: `python scripts/install_godot_templates.py`, export with
+  the `Windows Desktop` preset, then
+  `python scripts/package_windows_export.py` and
+  `python scripts/verify_windows_export.py`. The template installer writes the
+  pinned mono templates to the per-user Godot directory; it does not edit the
+  project or the kit.
 - Keep the lab tests green (`pytest tests -q`). A red gate is a stop sign.
 - Record experiments in `artifacts/` (manifests, reports, SQLite). Delete nothing
   that a report cites.

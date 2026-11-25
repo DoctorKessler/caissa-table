@@ -188,6 +188,16 @@ Use SQLite tables for `players`, `opponents`, `engine_versions`, `matches`, `mov
 
 On an 8 GB GPU, Chatterbox and Godot need space. A published 4B Q4_K_M GGUF is ~2.78 GB on disk; actual VRAM adds KV caches, hybrid-state buffers, allocator overhead, and inference workspace. NVIDIA publishes ~2.3 GB for **its optimized** Chatterbox Turbo TTS-only implementation; an ONNX/PyTorch equivalent is **unmeasured**. No promise that everything resident will fit. Benchmark GPU-LLM + GPU-TTS, CPU-LLM + GPU-TTS, and sequential GPU residency. A lower-quantization or TTS-off mode is an acceptable graceful fallback, not a silently lowered quality target.
 
+On the 12 GB RTX 4070 Ti, the 8B Q4_K_M candidate was measured on 2026-11-23
+with Godot and Chatterbox resident: it fit (10,790 MiB used, 1,207 MiB free) and
+TTS synthesis still succeeded, but median dialogue latency rose from 0.384 s to
+0.681 s and generation throughput fell from 103.0 to 59.2 tok/s. Automated
+dialogue-contract checks were 47/50 for 8B versus 45/50 for 4B, not a decisive
+quality win; both still made unverified chess claims. The project therefore kept
+the 4B model. The full method, raw reports and decision are in
+`docs/GAME_RUNTIME.md` under "Dialogue model decision (2026-11-23)". Re-run the
+comparison on the actual shipping GPU before changing this choice.
+
 ---
 
 ## 5. Voice, PNG expressions, and environments

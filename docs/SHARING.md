@@ -47,7 +47,9 @@ weird, fun.
   fictional mechanic and affects nobody's rating.
 - **Distribution is clean.** Caissa and its net are MIT; the package ships the
   license text and the engine hash. No GPL tool (Stockfish, cutechess-cli) is
-  bundled in a share package.
+  bundled in a bot share package. The playable game is separate: it may ship
+  Stockfish only as an independent UCI executable with the GPLv3 source/offer
+  and notices for that exact build.
 
 ## Online play
 

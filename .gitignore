@@ -15,7 +15,35 @@ submission/
 # Local model weights and generated audio are large and never committed.
 models/
 data/audio/
+data/games/
 .DS_Store
+
+# Downloaded runtimes (llama.cpp + CUDA DLLs) are pinned by scripts/setup_ai.py.
+tools/
+
+# Godot and .NET build output; the project sources are tracked.
+game/godot/.godot/
+game/godot/bin/
+game/godot/obj/
+game/godot/.mono/
+src/**/bin/
+src/**/obj/
+tests/**/bin/
+tests/**/obj/
+.vs/
+*.user
+*.suo
+
+# Dedicated Chatterbox Python 3.11 environment.
+services/tts/.venv/
+services/tts/__pycache__/
+
+# Blender autosaves and review renders; the .blend source and accepted GLBs are
+# tracked.
+*.blend1
+blender/renders/*.png
+# Third-party scene sources stay local; hashes are in docs/SOURCE_LEDGER.md.
+blender/source/
 
 # The official kit is archived here on purpose (see kit/DOWNLOAD_MANIFEST.json);
 # its 9 MB archive and unpacked tree are workspace-only evidence, not lab source.
@@ -28,7 +56,8 @@ kit/*.tar.gz
 engines/caissa/*.exe
 engines/networks/*.pnn
 
-# Share packages built by scripts/pack_bot.py
+# Local export output and staging.
+build/
 dist/
 
 # Pinned lab-only Stockfish (GPL): never bundled in a share package or the game.

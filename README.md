@@ -1,14 +1,18 @@
 # Tiny Chess Lab
 
-A local bot-vs-bot chess arena and a forge that turns a readable engine into a
-single self-contained `main.py` for the **make.fun `tiny-chess-01`** contest.
+A playable Godot chess game, a local bot-vs-bot arena, and a forge that turns a
+readable engine into a single self-contained `main.py` for the historical
+**make.fun `tiny-chess-01`** contest.
 
-Two products live here, deliberately separated:
+Three workstreams live here, deliberately separated, with one art pipeline feeding
+the game:
 
-| Product | Path | Rules |
+| Surface | Path | Rules |
 | --- | --- | --- |
+| **Game** (playable) | `game/`, `src/Caissa.Core/`, `services/tts/` | Godot 4.7 .NET + C#; engines are separate UCI processes |
 | **Lab** (this repo) | `arena/`, `forge/`, `engines/`, `tests/` | Anything goes: libraries, pytest, SQLite, FastAPI |
 | **Entry** (a nested repo) | `submission/` | One `main.py`, ≤ 4,096 B, Python 3.13 stdlib only |
+| **Art** (tooling) | `blender/`, `game/godot/assets/models/` | Blender 5.2 + MCP; `.blend` sources, GLB exports |
 
 `submission/` is its own git repository with its own history. At release time it
 must be pushed to a repository created outside this lab; nothing in the entry may
@@ -21,6 +25,28 @@ docstring covering inputs/outputs/failures, and self-describing data with
 provenance, so the next agent can use it without reading the whole repo.
 
 ## Quickstart
+
+Playable game (dependencies are already installed; see `game/README.md`):
+
+```bash
+dotnet build game/godot/CaissaGame.csproj
+python scripts/start_llm.py --check       # optional: local dialogue
+python scripts/start_tts.py --check       # optional: Chatterbox Turbo voice
+"C:/Users/cvmat/Desktop/Godot Stuff/Godot .Net/Godot_v4.7.2-stable_mono_win64.exe" --path game/godot
+```
+
+Art (Blender 5.2 LTS, project-relative paths, GLB export into Godot):
+
+```bash
+python scripts/open_blender.py            # open blender/caissa_table.blend
+python scripts/blender_mcp_ping.py        # verify the local MCP socket
+python scripts/blender_mcp_ping.py --command get_addon_info
+```
+
+See [`blender/README.md`](blender/README.md) for the MCP protocol, export contract,
+safety rules and troubleshooting.
+
+Lab:
 
 ```bash
 # Python 3.13 is provisioned by uv into .venv
@@ -45,6 +71,10 @@ Forge:
 ```
 AGENTS.md         binding rules for agents; read it first
 CODEX_HANDOFF.md  handoff for a new agent: architecture, engine internals, build/test loop
+game/godot/       Godot 4.7 .NET project: table UI, board, characters, audio
+src/Caissa.Core/  C# referee, UCI bridge, dialogue, TTS and rating clients
+services/tts/     Chatterbox Turbo HTTP service (Python 3.11, CUDA)
+blender/          Blender 5.2 art stage, MCP docs, GLB export staging
 arena/            referee, runner, adapters, scheduler, storage, metrics, CLI, FastAPI
   adapters/       python callable/subprocess, UCI, scripted, failure, official env
   sandbox/        process worker + the Windows SIGTERM preload for the kit server
@@ -72,6 +102,18 @@ these numbers. `forge/spec.py` validates it before any build.
 
 ## Status
 
+- **Game:** a playable Godot .NET vertical slice exists. It has a perft-tested
+  C# referee, five calibrated Caissa opponents, local LLM lines, Chatterbox
+  Turbo voice, match archives and in-game Glicko-2 via the Python ledger. A
+  pinned Windows export-template installer, preset and headless smoke verifier
+  are checked in; the exported 190 MB single-file exe starts with Caissa, the
+  catalog and the GGUF beside it.
+  `docs/GAME_RUNTIME.md` lists the remaining gaps (rating runtime, external
+  AI/TTS packaging, voice rights, final art).
+- **Art:** `blender/caissa_table.blend` is the project-relative staging scene
+  (Blender 5.2.3 LTS), with a verified MCP listener on `127.0.0.1:9876` and a GLB
+  path into `game/godot/assets/models/`. See `blender/README.md`.
+
 > **Starting work here?** Read [`CODEX_HANDOFF.md`](CODEX_HANDOFF.md) before the
 > documents in `docs/`. It explains the components, how the engine and arena fit
 > together, how to build and test an iteration, and what has already been tried
@@ -93,4 +135,5 @@ these numbers. `forge/spec.py` validates it before any build.
   also refuses `--driver process` for this entry ("the process sandbox runs node22
   only (python3.13 runs only inside Docker)"), so no local `grade-local` exists.
   Nothing here simulates that grade; the six-game trial above is the evidence.
-- Deadline is two days out. The entry repo still needs its external home.
+- The contest window has passed. The entry is kept as-is for the record; it is
+  no longer the active workstream. The playable game lives in `game/`.

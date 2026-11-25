@@ -1,0 +1,111 @@
+{
+  "generated": "2026-11-24",
+  "pipeline": "Blender 5.2 LTS -> glTF 2.0 GLB -> Godot 4.7 .NET",
+  "trainer": {
+    "source": "C:/Users/cvmat/Desktop/Chess Blender Assets/poses/QBX Pose Asset Pack v1.1.blend",
+    "source_sha256": "f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef",
+    "source_file_modified": false,
+    "character": "QBX Female",
+    "pose": "Idle 01 F",
+    "baked": true,
+    "conditioned_blend": "blender/trainer_static.blend",
+    "conditioned_blend_bytes": 8753970,
+    "conditioned_blend_sha256": "ada14c7f33d818ac59ad1f7940f1912ea588256ddab383f1b61e2463faaf4cd2",
+    "glb": "game/godot/assets/models/char_trainer.glb",
+    "glb_bytes": 1763776,
+    "glb_sha256": "a4b2a974d8062b4e887e5d0236046a2ff3ccf53d686043043fb2bfe60949b3f3",
+    "height_m": 1.72,
+    "posed_height_m": 1.6898,
+    "scale": 1.0178632736206055,
+    "origin": "feet centred at x=0, y=0, z=0",
+    "vertices": 23682,
+    "triangles": 41032,
+    "materials": [
+      "TrainerMatteBlack"
+    ],
+    "material": {
+      "name": "TrainerMatteBlack",
+      "base_color_srgb": "#050505",
+      "roughness": 1.0,
+      "metallic": 0.0,
+      "specular": 0.0,
+      "godot_silhouette_override": "unshaded black, no receive shadows, no cast shadow"
+    },
+    "animations": 0,
+    "skins": 0,
+    "textures": 0,
+    "seated_pov_capture": "blender/renders/blockout_trainer.png",
+    "seated_pov_capture_bytes": 6790,
+    "seated_pov_capture_sha256": "4629c94b1fa9001c501ea42514354197858dfc4881b6d3279c06dbff65783bf5",
+    "licence": "No formal licence text; creator publicly describes the pack as free; see licence_pin QBX-LIC-PIN-01; development-only pending exact terms.",
+    "licence_pin": {
+      "id": "QBX-LIC-PIN-01",
+      "formal_licence": null,
+      "status": "open",
+      "creator": "QBX",
+      "public_statements": [
+        {
+          "source": "Gumroad product page",
+          "url": "https://qbx.gumroad.com/l/qbxpap",
+          "quote": "A free Pose Asset Pack for Blender.",
+          "date": null
+        },
+        {
+          "source": "Blender Artists release post",
+          "url": "https://blenderartists.org/t/is-there-a-pose-library-where-i-can-download-and-install-poses-into-blender/590923/8",
+          "quote": "The .blend file is up for free...",
+          "date": "2024-05-21"
+        },
+        {
+          "source": "Reddit release post",
+          "url": "https://www.reddit.com/user/qbxpapreddit/comments/1cxau91/free_pose_asset_pack_for_blender",
+          "quote": "freely available QBX Pose Asset Pack for Blender.",
+          "date": "2024-05-21"
+        }
+      ],
+      "release_action": "Capture the exact statements and confirm redistribution/commercial terms for the exact v1.1 pack before shipping."
+    }
+  },
+  "pose_pass": {
+    "status": "resolved",
+    "selected": "A",
+    "current_export_pose": "Idle 01 F",
+    "review_sheet": "archived off-project: _archive-caissa-hand-pipeline-2026-11-25/blender/renders/trainer_pose_pass_sheet.png",
+    "review_sheet_bytes": 313271,
+    "review_sheet_sha256": "7c9492f028a42e5410117160949f084adae9e8936a66c7394f6293734749e0fc",
+    "background": "Neutral silhouette review sheet; not a final scene render.",
+    "candidates": [
+      {
+        "id": "A",
+        "name": "Idle 01 F",
+        "source": "stock action",
+        "verdict": "Current export; neutral arms-down stance. Re-checked against the angle-defined neutral stand on 2026-11-24; the export keeps this pose (see neutral_stand)."
+      },
+      {
+        "id": "B",
+        "name": "Hands clasped",
+        "source": "custom IK on Idle 01 F",
+        "verdict": "First clear alternative; arms read across the torso without hand detail."
+      },
+      {
+        "id": "C",
+        "name": "Hands on hips",
+        "source": "custom IK on Idle 01 F",
+        "verdict": "Rejected: one arm disappears behind the torso in the review view."
+      },
+      {
+        "id": "D",
+        "name": "Hands behind back",
+        "source": "custom IK on Idle 01 F",
+        "verdict": "Rejected: asymmetric silhouette; one arm is lost."
+      }
+    ],
+    "note": "No re-bake: Idle 01 F stays, and the friend-test build keeps using it. The angle-defined neutral stand was reviewed on 2026-11-24 and is a validation baseline, not an idle.",
+    "neutral_stand": {
+      "status": "reviewed; not adopted",
+      "reviewed": "2026-11-24",
+      "decision": "The baked fallback stays Idle 01 F. The neutral stand is a validation baseline: its 20 deg abduction is finger clearance, and its exact symmetry is measurement discipline, not an idle.",
+      "evidence": "archived off-project: _archive-caissa-hand-pipeline-2026-11-25/artifacts/neutral_pose/idle_vs_neutral_2026-11-24/report.json"
+    }
+  }
+}
