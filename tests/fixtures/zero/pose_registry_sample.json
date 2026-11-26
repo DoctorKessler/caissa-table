@@ -1,0 +1,20 @@
+[
+  {
+    "pose_id": "neutral",
+    "intent": "Idle and factual statements",
+    "animation_state": "zero_neutral",
+    "fallback_pose": null,
+    "min_hold_seconds": 0.0,
+    "supports_talking": true,
+    "interruptibility": "any_time"
+  },
+  {
+    "pose_id": "thoughtful",
+    "intent": "Analysis and uncertainty",
+    "animation_state": "zero_thoughtful",
+    "fallback_pose": "neutral",
+    "min_hold_seconds": 1.5,
+    "supports_talking": true,
+    "interruptibility": "after_beat"
+  }
+]

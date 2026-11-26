@@ -11,14 +11,24 @@ Godot 4.7.2 .NET (C#, game/godot)
   ├─ Caissa.Core referee (Gera.Chess, perft-tested)
   ├─ UCI process ── engines/caissa/caissa.exe        (MIT, shipped separate)
   ├─ dialogue ───── game-owned llama.cpp :8080 + Qwen3.5-4B Q4_K_M (Apache-2.0)
+  ├─ zero chat ──── narrative backend + llama.cpp (audible canon only)
   ├─ speech ─────── Chatterbox Turbo :8765            (MIT)
   └─ rating ─────── python -m rating.cli → data/rating.sqlite3
 ```
 
 - The engine is always a separate process speaking UCI. Stockfish follows the
   same rule (`STOCKFISH_PATH`); it is GPLv3 and never linked into the game.
-- The LLM only receives referee facts and never chooses a move. Offline or
-  invalid output falls back to fact-safe canned lines.
+- The opponent dialogue LLM only receives referee facts and never chooses a
+  move. Offline or invalid output falls back to fact-safe canned lines.
+- **Ask Zero** is a training chat in the right panel. Its prompt contains only
+  task-unlocked `player_may_hear` lore, the current task, interaction/result
+  counts and a sanitized current-game observation: FEN, full move history, legal
+  moves, UI events, clocks (null because games are untimed) and an optional
+  Stockfish assessment. Locked lore, `forbidden_spoiler_ids` and hidden bot
+  ratings are never sent. Stockfish runs as a separate fixed-node UCI process
+  when `STOCKFISH_PATH` is available; its score is labelled as an estimate, not
+  a forced line. Zero asks for a substantive reflection or a request for insight
+  before opening the next lore tier.
 - Ratings come from the existing Python CLI, one Glicko-2 period per game, on
   the measured `standard-rapid-v1` pool. The game never invents a rating.
 - Finished games are archived to `data/games/<match_id>.pgn` and `.json`.
@@ -72,6 +82,12 @@ Headless import check (no window, no game logic):
 - The opponent picker lists the five calibrated Caissa budgets. Their ratings are
   in-game values from `config/rating-pools.yaml`, not FIDE or Lichess ratings.
 - **Voice** toggles Chatterbox playback; text always appears.
+- Type in **Ask Zero** and press Enter or **Ask**. The phase line shows the
+  current phase, W/D/L and open lore topics. The gold task line shows what Zero
+  needs next; a reflection needs a sentence or two, not a question. Finish the
+  required games and complete each task to unlock the next lore tier. After game
+  30 and the final task, the task line shows the final skill/growth assessment;
+  the report to Coty is shown in the Ask Zero transcript.
 
 ## Configuration
 

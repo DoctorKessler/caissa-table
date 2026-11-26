@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Threading.Channels;
 using Caissa.Core.Processes;
@@ -10,6 +11,20 @@ public sealed class UciException : Exception
 {
     public UciException(string message) : base(message) { }
 }
+
+/// <summary>
+/// One bounded UCI search result. The score is from the side-to-move's point of
+/// view, exactly as UCI reports it; callers that show a player-perspective value
+/// must negate it when the opponent is to move.
+/// </summary>
+public sealed record UciAnalysis(
+    string BestMove,
+    int Depth,
+    long Nodes,
+    int? ScoreCentipawns,
+    int? MateIn,
+    IReadOnlyList<string> PrincipalVariation,
+    string? EngineName);
 
 /// <summary>
 /// Runs one UCI engine (Caissa, Stockfish, ...) as a separate operating-system
@@ -217,6 +232,156 @@ public sealed class UciEngine : IAsyncDisposable
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>
+    /// Run one fixed-node search and return its UCI assessment. This is the same
+    /// independent-process bridge as <see cref="BestMoveAsync"/>; it never changes
+    /// the game, and its score is reported from the side-to-move's perspective.
+    /// </summary>
+    /// <param name="initialFen">Base position, normally <c>startpos</c>.</param>
+    /// <param name="moves">Full UCI history played from <paramref name="initialFen"/>.</param>
+    /// <param name="nodes">Fixed node budget; never a clock.</param>
+    /// <exception cref="UciException">The engine exited or did not answer.</exception>
+    public async Task<UciAnalysis> AnalyzeAsync(
+        string initialFen,
+        IReadOnlyList<string> moves,
+        int nodes,
+        CancellationToken cancellationToken = default)
+    {
+        if (nodes <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(nodes), nodes, "nodes must be positive");
+        }
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_process is null || _lines is null || _process.HasExited)
+            {
+                throw new UciException($"{Id} is not running; call StartAsync first");
+            }
+
+            var basePosition = initialFen == Chess.GameSession.StartFen
+                ? "startpos"
+                : $"fen {initialFen}";
+            var position = $"position {basePosition}";
+            if (moves.Count > 0)
+            {
+                position += " moves " + string.Join(' ', moves);
+            }
+
+            await SendAsync(position, cancellationToken).ConfigureAwait(false);
+            await SendAsync($"go nodes {nodes}", cancellationToken).ConfigureAwait(false);
+            var lines = await ReadUntilAsync(
+                line => line.StartsWith("bestmove", StringComparison.Ordinal),
+                MoveTimeout,
+                cancellationToken).ConfigureAwait(false);
+
+            return ParseAnalysis(lines, EngineName);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Parse the output of one bounded search. This is public so the UCI parser can
+    /// be tested without launching an engine; it tolerates missing score or PV fields.
+    /// </summary>
+    public static UciAnalysis ParseAnalysis(
+        IReadOnlyList<string> lines,
+        string? engineName = null)
+    {
+        var bestMove = string.Empty;
+        var depth = 0;
+        long nodes = 0;
+        int? scoreCentipawns = null;
+        int? mateIn = null;
+        IReadOnlyList<string> principalVariation = Array.Empty<string>();
+
+        foreach (var line in lines)
+        {
+            var tokens = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length == 0)
+            {
+                continue;
+            }
+
+            if (tokens[0] == "bestmove")
+            {
+                bestMove = tokens.ElementAtOrDefault(1) is { } value && value != "(none)"
+                    ? value
+                    : string.Empty;
+                continue;
+            }
+
+            if (tokens[0] != "info")
+            {
+                continue;
+            }
+
+            for (var index = 1; index < tokens.Length; index++)
+            {
+                switch (tokens[index])
+                {
+                    case "depth":
+                        if (index + 1 < tokens.Length &&
+                            int.TryParse(tokens[index + 1], NumberStyles.Integer,
+                                CultureInfo.InvariantCulture, out var parsedDepth))
+                        {
+                            depth = parsedDepth;
+                            index++;
+                        }
+                        break;
+                    case "nodes":
+                        if (index + 1 < tokens.Length &&
+                            long.TryParse(tokens[index + 1], NumberStyles.Integer,
+                                CultureInfo.InvariantCulture, out var parsedNodes))
+                        {
+                            nodes = parsedNodes;
+                            index++;
+                        }
+                        break;
+                    case "score":
+                        if (index + 2 < tokens.Length)
+                        {
+                            var kind = tokens[index + 1];
+                            if (int.TryParse(tokens[index + 2], NumberStyles.Integer,
+                                CultureInfo.InvariantCulture, out var score))
+                            {
+                                if (kind == "cp")
+                                {
+                                    scoreCentipawns = score;
+                                    mateIn = null;
+                                }
+                                else if (kind == "mate")
+                                {
+                                    mateIn = score;
+                                    scoreCentipawns = null;
+                                }
+                            }
+
+                            index += 2;
+                        }
+                        break;
+                    case "pv":
+                        principalVariation = tokens[(index + 1)..];
+                        index = tokens.Length;
+                        break;
+                }
+            }
+        }
+
+        return new UciAnalysis(
+            bestMove,
+            depth,
+            nodes,
+            scoreCentipawns,
+            mateIn,
+            principalVariation,
+            engineName);
     }
 
     public async ValueTask DisposeAsync()

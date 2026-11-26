@@ -10,6 +10,41 @@ namespace Caissa.Core.Tests;
 public sealed class BridgeTests
 {
     [Fact]
+    public void Uci_analysis_parser_reads_score_depth_nodes_and_pv()
+    {
+        var analysis = UciEngine.ParseAnalysis(
+            new[]
+            {
+                "info depth 17 seldepth 22 score cp 18 nodes 90000 pv e2e4 e7e5",
+                "info depth 18 seldepth 24 score cp 24 nodes 120000 pv e2e4 e7e5 g1f3",
+                "bestmove e2e4 ponder e7e5",
+            },
+            "Stockfish 19");
+
+        Assert.Equal("e2e4", analysis.BestMove);
+        Assert.Equal(18, analysis.Depth);
+        Assert.Equal(120000, analysis.Nodes);
+        Assert.Equal(24, analysis.ScoreCentipawns);
+        Assert.Null(analysis.MateIn);
+        Assert.Equal(new[] { "e2e4", "e7e5", "g1f3" }, analysis.PrincipalVariation);
+        Assert.Equal("Stockfish 19", analysis.EngineName);
+    }
+
+    [Fact]
+    public void Uci_analysis_parser_preserves_negative_mate_distance()
+    {
+        var analysis = UciEngine.ParseAnalysis(
+            new[]
+            {
+                "info depth 12 score mate -3 nodes 5000 pv h7h8q",
+                "bestmove h7h8q",
+            });
+
+        Assert.Equal(-3, analysis.MateIn);
+        Assert.Null(analysis.ScoreCentipawns);
+    }
+
+    [Fact]
     public async Task Caissa_returns_a_legal_move_through_uci()
     {
         if (Environment.GetEnvironmentVariable("CAISSA_TEST_ENGINES") != "1")

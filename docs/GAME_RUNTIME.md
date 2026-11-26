@@ -11,6 +11,7 @@ The playable product added beside the arena. Read this before changing
 | `Caissa.Core` referee | `src/Caissa.Core/Chess` | legal moves, FEN/PGN, results, material, check | trust an engine move without validating |
 | UCI bridge | `src/Caissa.Core/Engines/UciEngine.cs` | engine process, `position … moves`, `go nodes` | link engine code, read a clock |
 | Dialogue | `src/Caissa.Core/Dialogue` | bounded facts → one short line | choose moves, write state, reveal ratings |
+| Zero chat | `src/Caissa.Core/Zero/ZeroChatClient.cs` | task-unlocked canon + sanitized game observation and Stockfish assessment → one short answer | choose moves, reveal locked lore or hidden ratings |
 | LLM supervisor | `src/Caissa.Core/Dialogue/LocalLlmServer.cs` | reuse or start loopback llama.cpp, stop only its own child | kill an external server, expose the model to the client |
 | Speech | `src/Caissa.Core/Speech` + `services/tts` | text → 16-bit PCM WAV | accept unvalidated markup |
 | Rating | `src/Caissa.Core/Rating` | call the Python ledger with a PGN hash | compute a second Glicko-2 implementation |
@@ -37,6 +38,13 @@ untouched; nothing here reads or writes the entry.
    `AudioStreamWav`. Failure is silent.
 8. On game end: PGN + metadata are archived, then `RatingClient` records the
    score and displays the returned snapshot.
+9. The player can ask Zero a question at any time. `ZeroNarrativeBackend`
+   records the request intent and, when applicable, completes the current
+   disclosure task. `ZeroChatClient` serializes only task-unlocked facts, the
+   safe canon header, the current task and a sanitized `ObservationSnapshot`
+   (board/FEN, full move history, legal moves, UI events, clocks and optional
+   Stockfish analysis). Locked fact text and ids are never in the prompt; a
+   rating mention is rejected.
 
 ## Ports and processes
 
@@ -152,8 +160,35 @@ The model receives only:
 }
 ```
 
-It must answer with `{"speech", "expression", "delivery"}`. There is no engine
-evaluation, no Stockfish score and no hidden rating in the prompt.
+It must answer with `{"speech", "expression", "delivery"}`. This opponent
+dialogue prompt contains no engine evaluation, no Stockfish score and no hidden
+rating. The separate Zero chat prompt may contain a labelled Stockfish
+assessment, as described below.
+
+### Zero chat request
+
+`ZeroChatClient` sends the current phase, training progress (including W/D/L),
+the canon identity/role/motivation, the current disclosure task, interaction
+counters, facts whose `player_may_hear` is true **and** unlocked by a completed
+task, the typed final assessment once ready, and a sanitized
+`ObservationSnapshot`. That observation includes current and initial FEN, side to
+move, player colour, full move history, legal UCI moves, result/termination,
+checks, material, null clocks for the untimed game, recent UI events and counts,
+and an optional Stockfish assessment. Stockfish runs as a separate fixed-node
+UCI process (20,000 nodes) and reports engine/version, depth, nodes, UCI PV,
+side-to-move score normalized to the player, and a caveat that it is an estimate.
+The analysis is omitted when it is stale for the snapshot's `position_version`.
+The compact `ZeroChatBoardFacts` object is also sent for the opponent label and
+compatibility; the full observation remains the primary game source when it is
+available.
+
+The client never sends `zero_canon` (with its `forbidden_spoiler_ids`), locked
+fact text, the opponent's hidden rating or a game mutation. A blank or
+over-280-character question is rejected; offline, malformed or rating-bearing
+output uses a safe in-character fallback that still names the current task. The
+UI labels the phase, W/D/L, open lore count and task; when the final artifact is
+ready it labels the skill/growth grades and the report is shown in the
+transcript.
 
 ### Match archive (`caissa/match/v1`)
 
@@ -161,6 +196,81 @@ evaluation, no Stockfish score and no hidden rating in the prompt.
 version, player/opponent ids, opponent rating + uncertainty, node budget, engine
 id, initial FEN, time control, result, termination and the PGN SHA-256. This is
 the join key for future skill breakdowns; do not renumber or rewrite archives.
+
+### Zero contracts and training backend
+
+`src/Caissa.Core/Zero` defines the read-only Zero contracts: `ObservationSnapshot`,
+`SpeechBeatPlan`, `PoseRegistryEntry` and `CommentaryOpportunity`. They are
+snake_case JSON records with validation; the game's dialogue still does not
+consume these Phase 0 contracts, and it still speaks through `DialogueClient`.
+The Zero chat consumes the compiled `ZeroCanonFacts` packet but not the
+observation/speech contracts. Pose entries are schema samples only: no pose art,
+animation state or registry is wired. Sample fixtures live in
+`tests/fixtures/zero/`; the audit and field-by-field contract notes are in
+`docs/zero-phase0-audit.md`.
+
+Production narrative canon is archived under `lore/zero/`. The archive separates
+the verbatim lore bible (`story.md`), the reviewed digest (`canon.md`), Zero's
+character sheet (`zero.md`), atomic phase-gated facts (`facts.json`), the
+disclosure rules (`knowledge.md`) and a game-owned episodic memory log
+(`memories/`). The ledger has 43 entries at revision 4 (41 active: 38 canon, 3
+working-rule drafts; 2 retired). `ZeroNarrativeBackend` loads it at startup and
+is the only runtime source of canon; the export packages it at
+`lore/zero/facts.json`. The phase order is the 30-game training iteration
+(`contact` -> `baseline` -> `coaching` -> `pressure` -> `final_assessment`);
+`ZeroTrainingIteration` maps 0-30 completed games onto it (0, 1-5, 6-20, 21-29,
+30). `ZeroCanonCompiler` selects active canon for the current phase, marks
+known-but-gated facts in `forbidden_spoiler_ids`, and returns backend-only facts
+separately so they never enter Zero's packet. Tournament, King, sacrifice and
+Ending III facts stay known to Zero but are deferred with null player gates for
+this iteration.
+
+`ZeroNarrativeBackend` persists `games_completed`, `last_match_id`, W/D/L,
+baseline and pressure result blocks, task position, task reflection/insight
+counters, question/lore/insight request counts, reflection count, `last_result`,
+`satisfied_milestones` and `updated_at_utc` in schema
+`caissa/zero-training/v3` at
+`data/zero/training-state.json` (editor) or `user://zero/training-state.json`
+(export); v1/v2 files are migrated on the next write. `GameRoot` records each
+completed game with its referee result after archiving the match, logs phase and
+task transitions, and compiles the packet for that phase. `RecordMilestone`
+records a ledger-declared `reveal_milestone` only after its player gate; the
+persisted set is passed to `ZeroCanonCompiler`, so the player gate plus milestone
+controls disclosure. A state milestone that the current ledger no longer declares
+is pruned on load, so a canon edit does not brick a valid save; a milestone before
+its gate or an impossible task position rejects the save. The backend never copies
+facts into the state file.
+
+The five-task track lives in `src/Caissa.Core/Zero/ZeroDisclosure.cs`. A task is
+completed only by game-owned code: a game count plus a substantive reflection or
+a classified insight request. Completing a task opens the lore for its phase; the
+next task remains locked until its minimum game count. The chat model receives
+only the resulting `ZeroDisclosureState.AudibleFacts`. Task text is scheduling
+policy, not canon. The final task opens the 21 facts revision 4 permits in this
+iteration; facts with `player_may_hear_from: null` (future Coty, defeat, King and
+Ending III material) stay forbidden until a later story iteration re-gates them.
+
+The final report is a typed `ZeroFinalAssessment` (`caissa/zero-final-assessment/v1`),
+not a lore fact or a gameplay-memory entry. It remains null until all thirty
+games and all five disclosure tasks are complete. Skill is graded from the
+recorded overall score; growth compares the baseline block (games 1-5) with the
+pressure block (games 21-29), requiring at least three recorded results in each.
+Skill grades are S at 75%+, A 65-74%, B 55-64%, C 45-54%, D 35-44% and F below;
+growth grades use the pressure-minus-baseline score delta (S +30, A +20, B +10,
+C 0, D -10, F below). Missing evidence is `not_assessed`, never a guessed grade.
+The artifact includes both grades, the evidence blocks, interaction counts and a
+deterministic `report_to_coty` string. `ZeroNarrativeSnapshot` exposes the same
+object, and the chat prompt receives it once ready so Zero can report the grades
+without inventing them. The game does not append this assessment to
+`lore/zero/memories/`.
+
+`scripts/validate_zero_lore.py` checks the ledger's schema,
+fact ids, phase names, source references and disclosure order; it does not judge
+lore truth. Its focused tests are `tests/test_zero_lore.py`; the compiler tests
+are `tests/Caissa.Core.Tests/ZeroCanonCompilerTests.cs`. The empty gameplay
+memory log has a separate lightweight validator,
+`scripts/validate_zero_memories.py`, covering stable ids, evidence, confidence,
+retention and disclosure fields without creating a memory.
 
 ## AI runtime and provenance
 

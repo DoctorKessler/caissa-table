@@ -39,6 +39,7 @@ public sealed class GameSession
 
     private readonly ChessBoard _board;
     private readonly List<string> _history = new();
+    private readonly List<MoveOutcome> _outcomes = new();
     private bool _headersAdded;
 
     /// <summary>Start a game from the initial position, or from <paramref name="fen"/>.</summary>
@@ -60,6 +61,13 @@ public sealed class GameSession
 
     /// <summary>Every accepted move in UCI form, in order. This is the engine history.</summary>
     public IReadOnlyList<string> UciMoves => _history;
+
+    /// <summary>Every accepted move with its referee facts, in order.</summary>
+    public IReadOnlyList<MoveOutcome> MoveHistory => _outcomes;
+
+    /// <summary>Every legal UCI move in the current position.</summary>
+    public IReadOnlyList<string> LegalUciMoves =>
+        _board.Moves().Select(ToUci).ToArray();
 
     public int Ply => _history.Count;
 
@@ -284,8 +292,7 @@ public sealed class GameSession
             throw new InvalidOperationException($"referee rejected {uci} in {Fen}");
         }
 
-        _history.Add(uci);
-        return new MoveOutcome(
+        var outcome = new MoveOutcome(
             uci,
             move.San ?? uci,
             move.CapturedPiece is not null,
@@ -293,7 +300,10 @@ public sealed class GameSession
             move.IsCheck,
             move.IsMate,
             move.IsPromotion,
-            _history.Count);
+            _history.Count + 1);
+        _history.Add(uci);
+        _outcomes.Add(outcome);
+        return outcome;
     }
 
     private static string ToUci(Move move)

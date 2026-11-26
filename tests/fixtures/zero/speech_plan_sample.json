@@ -1,0 +1,14 @@
+{
+  "beats": [
+    {
+      "say": "You changed your selected piece once before committing. What were you weighing?",
+      "pose_id": "thoughtful"
+    },
+    {
+      "say": "Good. I would rather see you inspect a danger than sprint into it.",
+      "pose_id": "neutral"
+    }
+  ],
+  "evidence_ids": ["ui-001", "ui-003"],
+  "topic": "player_deliberation"
+}

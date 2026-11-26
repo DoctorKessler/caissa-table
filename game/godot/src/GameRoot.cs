@@ -8,6 +8,7 @@ using Caissa.Core.Dialogue;
 using Caissa.Core.Engines;
 using Caissa.Core.Rating;
 using Caissa.Core.Speech;
+using Caissa.Core.Zero;
 using Godot;
 
 namespace CaissaGame;
@@ -30,18 +31,27 @@ public partial class GameRoot : Control
     private const string Muted = "#9a8c7a";
     private const string Panel = "#1c1815";
     private const string Background = "#12100e";
+    private const int MaxUiEvents = 64;
+    private const int StockfishAnalysisNodes = 20_000;
 
     private readonly Button[] _squares = new Button[64];
     private readonly HashSet<int> _targets = new();
+    private readonly List<ZeroUiEvent> _uiEvents = new();
+    private readonly Dictionary<string, int> _uiEventCounts = new(StringComparer.Ordinal);
+    private readonly Stopwatch _uiClock = new();
+    private readonly SemaphoreSlim _stockfishStartGate = new(1, 1);
 
     private GameCatalog _catalog = null!;
     private GameSession _session = null!;
     private BotPreset _bot = null!;
     private UciEngine? _engine;
+    private UciEngine? _stockfish;
     private DialogueClient? _dialogue;
+    private ZeroChatClient? _zeroChat;
     private LocalLlmServer? _llmServer;
     private TtsClient? _tts;
     private RatingClient? _rating;
+    private ZeroNarrativeBackend? _narrative;
     private AudioStreamPlayer _voice = null!;
 
     private GridContainer _boardGrid = null!;
@@ -49,6 +59,11 @@ public partial class GameRoot : Control
     private Label _ratingLabel = null!;
     private Label _servicesLabel = null!;
     private RichTextLabel _log = null!;
+    private RichTextLabel _zeroLog = null!;
+    private LineEdit _zeroInput = null!;
+    private Button _zeroSend = null!;
+    private Label _zeroPhaseLabel = null!;
+    private Label _zeroTaskLabel = null!;
     private OptionButton _opponentPicker = null!;
     private CheckButton _voiceToggle = null!;
     private Button _resignButton = null!;
@@ -65,6 +80,12 @@ public partial class GameRoot : Control
     private bool _ttsReady;
     private bool _llmSmoke;
     private bool _llmRestartSmoke;
+    private bool _zeroBusy;
+    private int _zeroRequest;
+    private int _uiSequence;
+    private int _stockfishRequest;
+    private bool _stockfishUnavailable;
+    private ZeroAnalysisFacts? _lastStockfishAnalysis;
 
     public override void _Ready()
     {
@@ -95,12 +116,19 @@ public partial class GameRoot : Control
             ?? _catalog.Services.TtsUrl;
         ConfigureLlmSupervisor(llmUrl, configuredLlmUrl);
         _dialogue = new DialogueClient(new LlmOptions(llmUrl, _catalog.Services.LlmModel));
+        _zeroChat = new ZeroChatClient(new LlmOptions(
+            llmUrl,
+            _catalog.Services.LlmModel,
+            MaxTokens: 140,
+            Temperature: 0.6,
+            TimeoutSeconds: 30));
         _tts = new TtsClient(ttsUrl);
         _rating = new RatingClient(
             EngineLocator.VenvPython,
             EngineLocator.RatingDatabase,
             EngineLocator.RepositoryRoot,
             _catalog.PoolId);
+        _narrative = TryCreateNarrativeBackend();
 
         if (_llmSmoke)
         {
@@ -117,6 +145,7 @@ public partial class GameRoot : Control
     public override void _ExitTree()
     {
         _dialogue?.Dispose();
+        _zeroChat?.Dispose();
         _tts?.Dispose();
         _llmServer?.Dispose();
         _llmServer = null;
@@ -124,6 +153,12 @@ public partial class GameRoot : Control
         {
             _ = _engine.DisposeAsync().AsTask();
             _engine = null;
+        }
+
+        if (_stockfish is not null)
+        {
+            _ = _stockfish.DisposeAsync().AsTask();
+            _stockfish = null;
         }
     }
 
@@ -493,7 +528,69 @@ public partial class GameRoot : Control
         };
         _voiceToggle.AddThemeColorOverride("font_color", new Color(Muted));
         _voiceToggle.AddThemeFontSizeOverride("font_size", 12);
+        _voiceToggle.Toggled += OnVoiceToggled;
         right.AddChild(_voiceToggle);
+
+        right.AddChild(Text("ASK ZERO", 11, Muted));
+        _zeroPhaseLabel = Text("phase: loading…", 11, Muted);
+        _zeroPhaseLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        right.AddChild(_zeroPhaseLabel);
+
+        _zeroTaskLabel = Text("task: loading…", 11, Gold);
+        _zeroTaskLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        right.AddChild(_zeroTaskLabel);
+
+        _zeroLog = new RichTextLabel
+        {
+            BbcodeEnabled = true,
+            ScrollFollowing = true,
+            FitContent = false,
+            CustomMinimumSize = new Vector2(0, 130),
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+        };
+        _zeroLog.AddThemeFontSizeOverride("normal_font_size", 13);
+        _zeroLog.AddThemeColorOverride("default_color", new Color(Ink));
+        right.AddChild(_zeroLog);
+
+        var chatRow = new HBoxContainer();
+        chatRow.AddThemeConstantOverride("separation", 8);
+        right.AddChild(chatRow);
+
+        _zeroInput = new LineEdit
+        {
+            PlaceholderText = "Ask Zero about the position or training…",
+            MaxLength = 280,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            Editable = _narrative is not null && _zeroChat is not null,
+        };
+        _zeroInput.AddThemeFontSizeOverride("font_size", 13);
+        _zeroInput.AddThemeColorOverride("font_color", new Color(Ink));
+        _zeroInput.AddThemeColorOverride("font_placeholder_color", new Color(Muted));
+        _zeroInput.TextSubmitted += _ => OnZeroChatSubmitted();
+        chatRow.AddChild(_zeroInput);
+
+        _zeroSend = TextButton("Ask", new Color(Gold), new Color("#1a1613"));
+        _zeroSend.CustomMinimumSize = new Vector2(74, 36);
+        _zeroSend.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        _zeroSend.Disabled = _narrative is null || _zeroChat is null;
+        _zeroSend.Pressed += OnZeroChatSubmitted;
+        chatRow.AddChild(_zeroSend);
+
+        var zeroHint = Text(
+            "Complete Zero's current task to unlock deeper lore.",
+            11,
+            Muted);
+        zeroHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        right.AddChild(zeroHint);
+
+        if (_narrative is null)
+        {
+            AppendZeroNotice("Zero is unavailable because the lore ledger could not be loaded.");
+        }
+        else
+        {
+            AppendZeroLine("Zero", ZeroGreeting());
+        }
 
         right.AddChild(Text("CONVERSATION", 11, Muted));
         _log = new RichTextLabel
@@ -501,7 +598,7 @@ public partial class GameRoot : Control
             BbcodeEnabled = true,
             ScrollFollowing = true,
             FitContent = false,
-            CustomMinimumSize = new Vector2(0, 330),
+            CustomMinimumSize = new Vector2(0, 180),
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
         _log.AddThemeFontSizeOverride("normal_font_size", 14);
@@ -517,6 +614,7 @@ public partial class GameRoot : Control
         right.AddChild(_servicesLabel);
 
         _opponentPicker.Selected = 0;
+        UpdateZeroPhaseLabel();
     }
 
     private void StartNewGame()
@@ -538,17 +636,32 @@ public partial class GameRoot : Control
         _lastPlayerMove = null;
         _lastBotMove = null;
         _matchId = $"game-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}";
+        _uiEvents.Clear();
+        _uiEventCounts.Clear();
+        _uiSequence = 0;
+        _uiClock.Restart();
+        _lastStockfishAnalysis = null;
+        _stockfishRequest++;
+        ResetZeroChatPending();
+
+        RecordUiEvent("game_start", detail: _bot.Label);
 
         _log.Clear();
         AppendLog(_bot.Persona.Name, _bot.Persona.Greeting);
+        if (_narrative is not null)
+        {
+            AppendLog("Training", TrainingLine(_narrative.Progress));
+        }
         _status.Text = "Your move.";
         _resignButton.Disabled = false;
         _ratingLabel.Text = "Rating: loading…";
         _servicesLabel.Text = "engine: caissa · llm: checking · voice: checking";
         UpdateBoard();
+        UpdateZeroPhaseLabel();
 
         _ = RefreshRatingAsync();
         _ = ProbeServicesAsync();
+        _ = RefreshStockfishAsync();
         Speak(_bot.Persona.Greeting);
     }
 
@@ -561,6 +674,7 @@ public partial class GameRoot : Control
 
         _bot = _catalog.Bots[(int)index];
         StartNewGame();
+        RecordUiEvent("opponent_selected", detail: _bot.Label);
     }
 
     private void OnResign()
@@ -570,9 +684,20 @@ public partial class GameRoot : Control
             return;
         }
 
+        RecordUiEvent("resign", detail: "player");
         _session.Resign(_playerIsWhite);
         UpdateBoard();
         _ = FinishGameAsync();
+    }
+
+    private void OnVoiceToggled(bool enabled)
+    {
+        if (_session is null)
+        {
+            return;
+        }
+
+        RecordUiEvent("voice_toggled", detail: enabled ? "enabled" : "disabled");
     }
 
     private void OnSquarePressed(int square)
@@ -591,6 +716,9 @@ public partial class GameRoot : Control
         if (_selected is null)
         {
             SelectIfOwnPiece(square);
+            RecordUiEvent(
+                _selected is null ? "selection_rejected" : "piece_selected",
+                square: SquareName(square));
             return;
         }
 
@@ -599,15 +727,17 @@ public partial class GameRoot : Control
             _selected = null;
             _targets.Clear();
             UpdateBoard();
+            RecordUiEvent("piece_deselected", square: SquareName(square));
             return;
         }
 
         if (_targets.Contains(square))
         {
+            var from = _selected.Value;
             MoveOutcome? outcome;
             try
             {
-                outcome = _session.TryMove(_selected.Value, square);
+                outcome = _session.TryMove(from, square);
             }
             catch (Exception error)
             {
@@ -621,12 +751,22 @@ public partial class GameRoot : Control
             if (outcome is null)
             {
                 UpdateBoard();
+                RecordUiEvent(
+                    "move_rejected",
+                    from: SquareName(from),
+                    to: SquareName(square));
                 return;
             }
 
             _lastPlayerMove = outcome;
             AppendMove("You", outcome);
             UpdateBoard();
+            RecordUiEvent(
+                "move_committed",
+                detail: outcome.San,
+                from: SquareName(from),
+                to: SquareName(square));
+            _ = RefreshStockfishAsync();
 
             if (_session.IsOver)
             {
@@ -639,6 +779,9 @@ public partial class GameRoot : Control
         }
 
         SelectIfOwnPiece(square);
+        RecordUiEvent(
+            _selected is null ? "selection_rejected" : "piece_selected",
+            square: SquareName(square));
     }
 
     private void SelectIfOwnPiece(int square)
@@ -656,6 +799,9 @@ public partial class GameRoot : Control
         var targets = _session.LegalTargetsFrom(square);
         if (targets.Count == 0)
         {
+            _selected = null;
+            _targets.Clear();
+            UpdateBoard();
             return;
         }
 
@@ -703,6 +849,7 @@ public partial class GameRoot : Control
                 _lastBotMove = outcome;
                 AppendMove(bot.Label, outcome);
                 UpdateBoard();
+                _ = RefreshStockfishAsync();
 
                 if (_session.IsOver)
                 {
@@ -786,6 +933,7 @@ public partial class GameRoot : Control
         var generation = _generation;
         _resignButton.Disabled = true;
         var result = _session.Result(_playerIsWhite);
+        RecordUiEvent("game_finished", detail: result.ResultText);
         _status.Text = result.PlayerWon == true
             ? "You win."
             : result.PlayerWon == false
@@ -795,6 +943,7 @@ public partial class GameRoot : Control
         AppendLog("Result", $"{result.ResultText}  ({result.Termination})");
         var pgn = _session.ToPgn("Player", _bot.Label);
         ArchiveMatch(pgn, result);
+        RecordTrainingGame();
 
         if (result.PlayerScore is { } score && _rating is not null)
         {
@@ -886,6 +1035,624 @@ public partial class GameRoot : Control
         _ratingLabel.Text =
             $"Rating {snapshot.Rating:0} ± {snapshot.RatingDeviation:0}{interval}\n" +
             $"{snapshot.RatedGames} rated game(s) · {state} · in-game scale";
+    }
+
+    private void RecordTrainingGame()
+    {
+        if (_narrative is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = _session.Result(_playerIsWhite);
+            var outcome = result.PlayerWon is true
+                ? ZeroPlayerResult.Win
+                : result.PlayerWon is false
+                    ? ZeroPlayerResult.Loss
+                    : ZeroPlayerResult.Draw;
+            var snapshot = _narrative.RecordCompletedGame(_matchId, outcome);
+            var progress = snapshot.Progress;
+            var status = snapshot.Recorded ? "counted" : "not counted";
+            var milestone = snapshot.PhaseAdvanced ? " · phase milestone" : string.Empty;
+            AppendLog(
+                "Training",
+                $"{progress.GamesCompleted}/{progress.TotalGames} games · " +
+                $"{progress.Phase} ({status}){milestone}");
+            if (snapshot.TaskAdvanced)
+            {
+                AppendZeroNotice(
+                    snapshot.Disclosure?.Task is { } next
+                        ? $"Task complete. Next: {next.Title} — {next.Instruction}"
+                        : "Task complete. All training tasks are finished.");
+            }
+
+            GD.Print(
+                $"zero training: games={progress.GamesCompleted}/{progress.TotalGames} " +
+                $"phase={progress.Phase} recorded={snapshot.Recorded} " +
+                $"phase_advanced={snapshot.PhaseAdvanced} " +
+                $"task_advanced={snapshot.TaskAdvanced} " +
+                $"task={snapshot.Disclosure?.Task?.TaskId ?? "complete"} " +
+                $"milestones={_narrative.SatisfiedMilestones.Count} " +
+                $"ledger={snapshot.Compilation.LedgerRevision} " +
+                $"facts={snapshot.Compilation.Canon.Facts.Count} " +
+                $"forbidden={snapshot.Compilation.Canon.ForbiddenSpoilerIds.Count}");
+            UpdateZeroPhaseLabel();
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"could not record Zero training game: {error.Message}");
+        }
+    }
+
+    private void OnZeroChatSubmitted()
+    {
+        if (_zeroBusy)
+        {
+            return;
+        }
+
+        var question = _zeroInput.Text.Trim();
+        if (question.Length == 0)
+        {
+            return;
+        }
+
+        if (_narrative is null || _zeroChat is null)
+        {
+            AppendZeroNotice("Zero is unavailable in this build.");
+            return;
+        }
+
+        _zeroInput.Text = string.Empty;
+        AppendZeroLine("You", question);
+
+        var before = _narrative.Disclosure;
+        var reflection = before.TaskAvailable &&
+            before.Task is { Kind: ZeroDisclosureTaskKind.Reflection } &&
+            ZeroChatIntentClassifier.LooksLikeReflection(question);
+        var intent = ZeroChatIntentClassifier.Classify(question);
+        ZeroNarrativeSnapshot? tracking = null;
+        try
+        {
+            tracking = _narrative.RecordChatRequest(intent, reflection);
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"zero interaction tracking failed: {error.Message}");
+            AppendZeroNotice("Zero could not record that request, but can still answer.");
+        }
+
+        var disclosure = _narrative.Disclosure;
+        if (tracking?.TaskAdvanced == true)
+        {
+            if (tracking.FinalAssessment is { } assessment)
+            {
+                AppendZeroNotice(
+                    $"Final assessment — skill {assessment.SkillLabel}, " +
+                    $"growth {assessment.GrowthLabel}.");
+                AppendZeroNotice(assessment.ReportToCoty);
+            }
+            else
+            {
+                var next = tracking.Disclosure?.Task;
+                AppendZeroNotice(next is null
+                    ? "Task complete. All training tasks are finished."
+                    : $"Task complete. Next: {next.Title} — {next.Instruction}");
+            }
+        }
+
+        RecordUiEvent("chat_submitted", detail: "question");
+
+        var progress = _narrative.Progress;
+        var observation = BuildZeroObservation(_narrative.Compilation.Canon, question);
+        var request = new ZeroChatRequest(
+            question,
+            _narrative.Compilation.Canon,
+            BuildZeroChatBoardFacts(),
+            progress,
+            disclosure,
+            _narrative.FinalAssessment,
+            observation);
+        var requestId = ++_zeroRequest;
+
+        _zeroBusy = true;
+        _zeroSend.Disabled = true;
+        _zeroSend.Text = "…";
+        _zeroInput.Editable = false;
+        UpdateZeroPhaseLabel();
+
+        GD.Print(
+            $"zero chat: phase={progress.Phase} " +
+            $"games={progress.GamesCompleted}/{progress.TotalGames} " +
+            $"ledger={_narrative.Compilation.LedgerRevision} " +
+            $"intent={intent} reflection={reflection} " +
+            $"task={disclosure.Task?.TaskId ?? "complete"} " +
+            $"unlocked={disclosure.UnlockedPhase?.ToString() ?? "none"} " +
+            $"assessment={request.FinalAssessment?.SkillLabel ?? "pending"}/" +
+            $"{request.FinalAssessment?.GrowthLabel ?? "pending"} " +
+            $"observation={request.Observation?.ObservationId ?? "fallback"} " +
+            $"analysis={request.Observation?.Analysis?.Engine ?? "none"} " +
+            $"ui_events={request.Observation?.RecentUiEvents.Count ?? 0} " +
+            $"audible={string.Join(',', request.AudibleFacts.Select(fact => fact.FactId))}");
+
+        _ = AskZeroAsync(request, requestId);
+    }
+
+    private async Task AskZeroAsync(ZeroChatRequest request, int requestId)
+    {
+        DialogueLine reply;
+        try
+        {
+            await EnsureLlmStartedAsync();
+            reply = await _zeroChat!.GenerateAsync(request);
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"zero chat: {error.Message}");
+            Callable.From(() =>
+            {
+                if (requestId != _zeroRequest)
+                {
+                    return;
+                }
+
+                FinishZeroChatUi();
+                AppendZeroNotice("Zero could not answer just now. Ask again in a moment.");
+            }).CallDeferred();
+            return;
+        }
+
+        Callable.From(() =>
+        {
+            if (requestId != _zeroRequest)
+            {
+                return;
+            }
+
+            FinishZeroChatUi();
+            AppendZeroLine("Zero", StripTags(reply.Speech));
+            _zeroInput.GrabFocus();
+        }).CallDeferred();
+    }
+
+    private void FinishZeroChatUi()
+    {
+        _zeroBusy = false;
+        _zeroSend.Text = "Ask";
+        _zeroSend.Disabled = _narrative is null || _zeroChat is null;
+        _zeroInput.Editable = _narrative is not null && _zeroChat is not null;
+        UpdateZeroPhaseLabel();
+    }
+
+    private void ResetZeroChatPending()
+    {
+        _zeroRequest++;
+        if (_zeroBusy)
+        {
+            AppendZeroNotice("The previous answer was discarded because a new game started.");
+        }
+
+        _zeroBusy = false;
+        _zeroSend.Text = "Ask";
+        _zeroSend.Disabled = _narrative is null || _zeroChat is null;
+        _zeroInput.Editable = _narrative is not null && _zeroChat is not null;
+    }
+
+    private void UpdateZeroPhaseLabel()
+    {
+        if (_zeroPhaseLabel is null)
+        {
+            return;
+        }
+
+        if (_narrative is null)
+        {
+            _zeroPhaseLabel.Text = "Zero unavailable";
+            _zeroTaskLabel.Text = "Zero unavailable";
+            _zeroInput.Editable = false;
+            _zeroSend.Disabled = true;
+            return;
+        }
+
+        var progress = _narrative.Progress;
+        var disclosure = _narrative.Disclosure;
+        var assessment = _narrative.FinalAssessment;
+        var prefix = _zeroBusy ? "Zero is thinking… · " : string.Empty;
+        _zeroPhaseLabel.Text =
+            $"{prefix}{progress.Phase} · {progress.GamesCompleted}/{progress.TotalGames} games · " +
+            $"{progress.Wins}W {progress.Draws}D {progress.Losses}L · " +
+            $"{disclosure.AudibleFacts.Count} lore topics open";
+        _zeroTaskLabel.Text = assessment is { } final
+            ? $"Final assessment — skill {final.SkillLabel}, growth {final.GrowthLabel}. " +
+                "Report to Coty ready."
+            : disclosure.Task is { } task
+                ? disclosure.TaskAvailable
+                    ? $"Task {disclosure.CompletedTasks + 1}/{disclosure.TotalTasks}: " +
+                        task.Instruction
+                    : $"Next at game {task.RequiredGamesCompleted}: {task.Instruction}"
+                : "All training tasks complete. Ask for the final assessment.";
+        _zeroInput.PlaceholderText = disclosure.Task is
+            { Kind: ZeroDisclosureTaskKind.Reflection, } && disclosure.TaskAvailable
+            ? "Tell Zero what you noticed…"
+            : disclosure.Task is { Kind: ZeroDisclosureTaskKind.Insight } &&
+                disclosure.TaskAvailable
+                ? "Ask Zero for an insight…"
+                : "Ask Zero about the position or training…";
+        if (!_zeroBusy)
+        {
+            _zeroInput.Editable = _zeroChat is not null;
+            _zeroSend.Disabled = _zeroChat is null;
+        }
+    }
+
+    private string ZeroGreeting()
+    {
+        if (_narrative?.FinalAssessment is { } assessment)
+        {
+            return $"I'm here, Uncle Rad. The final assessment is ready: skill " +
+                $"{assessment.SkillLabel}, growth {assessment.GrowthLabel}.";
+        }
+
+        var task = _narrative?.Disclosure.Task;
+        return task is { } pending
+            ? $"I'm here, Uncle Rad. Before I go deeper: {pending.Instruction}"
+            : "I'm here, Uncle Rad. All training tasks are complete; ask for the final assessment.";
+    }
+
+    private ZeroChatBoardFacts BuildZeroChatBoardFacts()
+    {
+        var over = _finished || _session.IsOver;
+        var result = over ? _session.Result(_playerIsWhite).ResultText : null;
+        var phase = over
+            ? "finished"
+            : _session.Ply < 16
+                ? "opening"
+                : _session.Ply > 60 ? "endgame" : "middlegame";
+
+        return new ZeroChatBoardFacts(
+            _bot.Label,
+            phase,
+            _session.Ply,
+            _lastPlayerMove?.San,
+            _lastPlayerMove?.CapturedPiece,
+            _lastBotMove?.San,
+            _lastBotMove?.CapturedPiece,
+            _session.MaterialBalance(_playerIsWhite),
+            _session.InCheck(_playerIsWhite),
+            _session.InCheck(!_playerIsWhite),
+            result);
+    }
+
+    private ObservationSnapshot? BuildZeroObservation(ZeroCanonFacts canon, string question)
+    {
+        try
+        {
+            var over = _finished || _session.IsOver;
+            var result = over ? _session.Result(_playerIsWhite) : null;
+            var moves = _session.MoveHistory.Select(ToZeroMove).ToArray();
+            var board = new ZeroBoardFacts(
+                _session.Fen,
+                _session.WhiteToMove ? ChessSide.White : ChessSide.Black,
+                _playerIsWhite ? ChessSide.White : ChessSide.Black,
+                _session.Ply,
+                over,
+                result?.ResultText,
+                result?.Termination,
+                _session.InCheck(true),
+                _session.InCheck(false),
+                _session.MaterialBalance(_playerIsWhite),
+                moves.Length > 0 ? moves[^1] : null,
+                moves,
+                _session.InitialFen,
+                _session.LegalUciMoves.ToArray());
+            var phase = over
+                ? GamePhase.Finished
+                : _session.Ply < 16
+                    ? GamePhase.Opening
+                    : _session.Ply > 60 ? GamePhase.Endgame : GamePhase.Middlegame;
+            var events = _uiEvents.ToArray();
+            var counts = _uiEventCounts
+                .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair => new ZeroUiEventCount(pair.Key, pair.Value))
+                .ToArray();
+            var topics = events
+                .Select(item => item.Type)
+                .Distinct(StringComparer.Ordinal)
+                .TakeLast(3)
+                .ToArray();
+            var analysis = _lastStockfishAnalysis is { } cached &&
+                cached.PositionVersion == _session.Ply
+                ? cached
+                : null;
+            var latest = events.LastOrDefault();
+            var observation = new ObservationSnapshot(
+                ZeroSchemas.Observation,
+                $"obs-{_matchId}",
+                _matchId,
+                _session.Ply,
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                latest?.EventId ?? "ui-none",
+                latest?.Type ?? "game_start",
+                phase,
+                board,
+                new ZeroClockFacts(null, null, null, Array.Empty<long>()),
+                events,
+                counts,
+                analysis,
+                Array.Empty<ZeroInsightFacts>(),
+                null,
+                canon,
+                new ZeroCommentaryContext(
+                    topics,
+                    null,
+                    Array.Empty<ZeroPoseOption>(),
+                    0,
+                    false,
+                    HintMode.None,
+                    CommentaryFrequency.Normal,
+                    question));
+            var errors = observation.Validate();
+            if (errors.Count == 0)
+            {
+                return observation;
+            }
+
+            GD.PushWarning($"zero observation rejected: {string.Join("; ", errors)}");
+            return null;
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"zero observation unavailable: {error.Message}");
+            return null;
+        }
+    }
+
+    private static ZeroMoveFacts ToZeroMove(MoveOutcome move) => new(
+        move.Uci,
+        move.San,
+        move.Ply,
+        move.IsCapture,
+        move.CapturedPiece,
+        move.IsCheck,
+        move.IsMate,
+        move.IsPromotion);
+
+    private void RecordUiEvent(
+        string type,
+        string? detail = null,
+        string? square = null,
+        string? from = null,
+        string? to = null)
+    {
+        if (_session is null)
+        {
+            return;
+        }
+
+        _uiSequence++;
+        _uiEvents.Add(new ZeroUiEvent(
+            $"ui-{_uiSequence:000}",
+            type,
+            _uiClock.ElapsedMilliseconds,
+            _session.Ply,
+            "GameRoot.ui",
+            square,
+            from,
+            to,
+            detail));
+        _uiEventCounts[type] = _uiEventCounts.GetValueOrDefault(type) + 1;
+        if (_uiEvents.Count > MaxUiEvents)
+        {
+            _uiEvents.RemoveAt(0);
+        }
+    }
+
+    private static string SquareName(int square) =>
+        $"{(char)('a' + square % 8)}{square / 8 + 1}";
+
+    private async Task RefreshStockfishAsync()
+    {
+        if (_stockfishUnavailable || _session is null)
+        {
+            return;
+        }
+
+        var generation = _generation;
+        var session = _session;
+        var ply = session.Ply;
+        var request = ++_stockfishRequest;
+        var analysis = await TryAnalyzeStockfishAsync(session, ply);
+
+        Callable.From(() =>
+        {
+            if (generation != _generation ||
+                request != _stockfishRequest ||
+                _session is null ||
+                _session.Ply != ply)
+            {
+                return;
+            }
+
+            _lastStockfishAnalysis = analysis;
+        }).CallDeferred();
+    }
+
+    private async Task<ZeroAnalysisFacts?> TryAnalyzeStockfishAsync(
+        GameSession session,
+        int ply)
+    {
+        var whiteToMove = session.WhiteToMove;
+        var playerIsWhite = _playerIsWhite;
+        var initialFen = session.InitialFen;
+        var moves = session.UciMoves.ToArray();
+        var engine = await EnsureStockfishAsync();
+        if (engine is null)
+        {
+            return null;
+        }
+
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            var analysis = await engine.AnalyzeAsync(
+                initialFen,
+                moves,
+                StockfishAnalysisNodes);
+            clock.Stop();
+            return BuildStockfishAnalysis(
+                analysis,
+                ply,
+                whiteToMove,
+                playerIsWhite,
+                clock.ElapsedMilliseconds);
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"zero stockfish analysis failed: {error.Message}");
+            return null;
+        }
+    }
+
+    private async Task<UciEngine?> EnsureStockfishAsync()
+    {
+        if (_stockfish is not null)
+        {
+            return _stockfish;
+        }
+
+        if (_stockfishUnavailable)
+        {
+            return null;
+        }
+
+        await _stockfishStartGate.WaitAsync();
+        try
+        {
+            if (_stockfish is not null)
+            {
+                return _stockfish;
+            }
+
+            if (_stockfishUnavailable)
+            {
+                return null;
+            }
+
+            var engine = new UciEngine(
+                EngineLocator.StockfishPath,
+                EngineLocator.RepositoryRoot,
+                "zero-stockfish");
+            await engine.StartAsync(new Dictionary<string, string>
+            {
+                ["Hash"] = "32",
+                ["Threads"] = "1",
+                ["MultiPV"] = "1",
+            });
+            _stockfish = engine;
+            return engine;
+        }
+        catch (Exception error)
+        {
+            _stockfishUnavailable = true;
+            GD.PushWarning($"zero stockfish unavailable: {error.Message}");
+            return null;
+        }
+        finally
+        {
+            _stockfishStartGate.Release();
+        }
+    }
+
+    private static ZeroAnalysisFacts? BuildStockfishAnalysis(
+        UciAnalysis analysis,
+        int positionVersion,
+        bool whiteToMove,
+        bool playerIsWhite,
+        long elapsedMs)
+    {
+        var sideToMove = whiteToMove ? ChessSide.White : ChessSide.Black;
+        var playerSide = playerIsWhite ? ChessSide.White : ChessSide.Black;
+        var playerToMove = sideToMove == playerSide;
+        var playerCentipawns = analysis.ScoreCentipawns is { } cp
+            ? (playerToMove ? cp : -cp)
+            : (int?)null;
+        var mateForPlayer = analysis.MateIn is { } mate && mate != 0
+            ? (playerToMove ? mate : -mate)
+            : (int?)null;
+        var score = mateForPlayer is not null
+            ? new ZeroScore(
+                ScoreKind.Mate,
+                analysis.MateIn!.Value,
+                sideToMove,
+                null,
+                mateForPlayer)
+            : playerCentipawns is not null
+                ? new ZeroScore(
+                    ScoreKind.Cp,
+                    analysis.ScoreCentipawns!.Value,
+                    sideToMove,
+                    playerCentipawns,
+                    null)
+                : null;
+        if (score is null)
+        {
+            return null;
+        }
+
+        var candidates = analysis.PrincipalVariation.Count > 0
+            ? new[]
+            {
+                new ZeroAnalysisCandidate(
+                    1,
+                    score,
+                    analysis.PrincipalVariation,
+                    Array.Empty<string>()),
+            }
+            : Array.Empty<ZeroAnalysisCandidate>();
+        return new ZeroAnalysisFacts(
+            analysis.EngineName ?? "Stockfish",
+            analysis.EngineName,
+            positionVersion,
+            elapsedMs,
+            analysis.Depth,
+            analysis.Nodes,
+            score,
+            candidates,
+            analysis.Depth >= 12 ? "normal" : "shallow",
+            new[]
+            {
+                "Fixed-node Stockfish assessment; it is an estimate, not a forced line.",
+            });
+    }
+
+    private static string TrainingLine(ZeroTrainingProgress progress) =>
+        $"{progress.GamesCompleted}/{progress.TotalGames} games · " +
+        $"{progress.Phase} · {progress.Wins}W {progress.Draws}D {progress.Losses}L · " +
+        $"{progress.Focus}";
+
+    private static ZeroNarrativeBackend? TryCreateNarrativeBackend()
+    {
+        try
+        {
+            var ledgerPath = Path.Combine(
+                EngineLocator.RepositoryRoot, "lore", "zero", "facts.json");
+            var statePath = OS.HasFeature("editor")
+                ? Path.Combine(
+                    EngineLocator.RepositoryRoot, "data", "zero", "training-state.json")
+                : ProjectSettings.GlobalizePath("user://zero/training-state.json");
+            var backend = new ZeroNarrativeBackend(ledgerPath, statePath);
+            GD.Print(
+                $"zero training: {backend.Progress.GamesCompleted}/{backend.Progress.TotalGames} " +
+                $"games, phase={backend.Progress.Phase}");
+            return backend;
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"zero training backend unavailable: {error.Message}");
+            return null;
+        }
     }
 
     private void ArchiveMatch(string pgn, GameResult result)
@@ -1029,6 +1796,17 @@ public partial class GameRoot : Control
     private void AppendLog(string who, string text)
     {
         _log.AppendText($"\n[color={Gold}]{who}[/color]  {Escape(text)}");
+    }
+
+    private void AppendZeroLine(string who, string text)
+    {
+        var color = who == "Zero" ? Gold : Ink;
+        _zeroLog.AppendText($"\n[color={color}]{who}[/color]  {Escape(text)}");
+    }
+
+    private void AppendZeroNotice(string text)
+    {
+        _zeroLog.AppendText($"\n[color={Muted}]{Escape(text)}[/color]");
     }
 
     private void AppendDialogue(DialogueLine line)

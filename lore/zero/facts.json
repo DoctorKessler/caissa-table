@@ -1,0 +1,566 @@
+{
+  "schema": "caissa/zero-lore/v1",
+  "revision": 4,
+  "status": "active",
+  "updated_at": "2026-11-26",
+  "source": {
+    "story_ref": "lore/zero/story.md",
+    "title": "Piece Between Worlds \u2014 Complete Lore Bible",
+    "received_at": "2026-11-26"
+  },
+  "canon": {
+    "identity": "Zero, an AI scout and trainer created by Coty on humanity's behalf.",
+    "role": "Train Uncle Rad, grade his chess growth and report the assessment to Coty before the tournament.",
+    "motivation": "Train Uncle Rad across thirty games, grade his growth honestly, and report back to Coty.",
+    "source_refs": [
+      "lore/zero/story.md#1-the-premise",
+      "lore/zero/story.md#81-identity"
+    ]
+  },
+  "phase_order": [
+    "contact",
+    "baseline",
+    "coaching",
+    "pressure",
+    "final_assessment"
+  ],
+  "facts": [
+    {
+      "fact_id": "premise-001",
+      "text": "Chess is one local interpretation of a more fundamental system of strategic relations woven into reality.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#1-the-premise"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "premise-002",
+      "text": "The Cosmic Accord regulates conflict between realities through formal contests.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#1-the-premise",
+        "lore/zero/story.md#21-what-people-believe"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "accord-001",
+      "text": "The public account says the Accord's underlying law is a discovered mathematical fact and that it prevents unrestricted multiversal war.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#21-what-people-believe",
+        "lore/zero/story.md#22-who-made-it"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "stakes-001",
+      "text": "People who lose at the relevant high-stakes level become chess pieces and cease to be free contestants.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#52-defeated-contestants"
+      ],
+      "notes": "How much awareness survives is a deliberate unknown; see open-questions.md. Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "stakes-003",
+      "text": "A civilization's capacity for strategic play affects its value and tactical placement in the Board Weave.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#1-the-premise",
+        "lore/zero/story.md#53-defeated-worlds"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "stakes-004",
+      "text": "Defeat ends a world's independent existence but incorporates its people and strategic inheritance; it does not necessarily erase every constituent thing.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#53-defeated-worlds"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "board-001",
+      "text": "Sanctioned interdimensional matches take place in a regulated pocket dimension called The Board, which presents a shared table and chessboard or local equivalent.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "pressure",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#32-the-board-the-safe-looking-meeting-place"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "board-002",
+      "text": "The Board translates cosmic conditions into a form contestants can perceive without being overwhelmed.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "pressure",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#32-the-board-the-safe-looking-meeting-place"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "board-003",
+      "text": "The Cosmic Board Weave is a vast fractal in which defeated worlds become boards or tiles on greater boards, with no obvious endpoint.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#33-the-cosmic-board-weave-the-actual-structure"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "prophylaxis-001",
+      "text": "Prophylaxis is reality's protective quarantine reaction to unmediated perception of cosmic structure, not merely a human medical condition.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#4-prophylaxis-realitys-defense-against-knowing"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "prophylaxis-002",
+      "text": "The Board's mediation normally reduces the chance of a full Prophylaxis event.",
+      "status": "draft",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#4-prophylaxis-realitys-defense-against-knowing"
+      ],
+      "notes": "Working rule from \u00a74: the Board reduces the chance of a full Prophylaxis event; the precise mechanism is unknown."
+    },
+    {
+      "fact_id": "variant-001",
+      "text": "Dimensional variants are valid local interpretations of cosmic strategic play, not arbitrary tricks applied without warning.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "coaching",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#51-human-chess-is-the-training-language",
+        "lore/zero/story.md#101-the-underlying-grammar"
+      ],
+      "notes": "Engine determinism and fairness are working rules documented in canon.md."
+    },
+    {
+      "fact_id": "variant-002",
+      "text": "One canon dimension is an armoured-knight battle royale in which every piece is a knight and the last knight standing wins.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "coaching",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#102-the-all-knight-battle-royale"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "variant-003",
+      "text": "Classical chess champions failed because they relied on familiar invariants and could not adapt quickly enough when dimensional rules shifted.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "coaching",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#104-why-classical-champions-failed"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "chance-001",
+      "text": "Earth has one legitimate, sanctioned outcome under the Accord and no legal supply of second attempts.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#54-one-chance-many-forbidden-interventions"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "chance-002",
+      "text": "Zero's trips into the past are illicit attempts to change the causal history of Earth's single judged outcome.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#0-continuity-verdict-and-canon-labels",
+        "lore/zero/story.md#54-one-chance-many-forbidden-interventions"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "chance-003",
+      "text": "A failed temporal intervention leaves Coty's doomed future intact long enough for Zero to return with compressed evidence.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#54-one-chance-many-forbidden-interventions"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "chance-004",
+      "text": "A successful intervention might overwrite Coty's doomed future; Coty knows he may be erasing himself to save everyone else.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#54-one-chance-many-forbidden-interventions",
+        "lore/zero/story.md#6-the-final-future-cotys-last-hail-mary"
+      ],
+      "notes": "The self-erasure cost is part of the Act IV betrayal reveal. Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "coty-001",
+      "text": "Coty created Zero on humanity's behalf.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#1-the-premise",
+        "lore/zero/story.md#6-the-final-future-cotys-last-hail-mary"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "coty-002",
+      "text": "Future Coty is a human in hiding during the last hours of a doomed Earth.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#6-the-final-future-cotys-last-hail-mary"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "coty-003",
+      "text": "Coty sent Zero backward through time to find and prepare a candidate who could change Earth's fate.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#1-the-premise",
+        "lore/zero/story.md#6-the-final-future-cotys-last-hail-mary"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "coty-004",
+      "text": "Coty has sent Zero back repeatedly; candidates have failed, and each journey costs another compaction of Zero's memory.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#6-the-final-future-cotys-last-hail-mary"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "coty-005",
+      "text": "Coty selected Chich for his unpredictability, irreverence, outside-the-line thinking and hostility to arbitrary authority.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "final_assessment",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#6-the-final-future-cotys-last-hail-mary",
+        "lore/zero/story.md#7-chich-uncle-rad-humanitys-unreasonable-choice"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "coty-006",
+      "text": "Coty's deeper reason for choosing Chich is that Chich is the one person he believes would genuinely sacrifice himself for Earth.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#6-the-final-future-cotys-last-hail-mary",
+        "lore/zero/story.md#7-chich-uncle-rad-humanitys-unreasonable-choice"
+      ],
+      "notes": "Central selection secret; not disclosed before the finale. Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "chich-001",
+      "text": "Chich, called Uncle Rad by Zero, loves chess, hates control, distrusts imposed rules and consistently surprises Coty.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#7-chich-uncle-rad-humanitys-unreasonable-choice"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "chich-002",
+      "text": "Chich knew of Zero through Coty before the game, but the 2026 meeting is their first direct, embodied, face-to-face encounter.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#7-chich-uncle-rad-humanitys-unreasonable-choice",
+        "lore/zero/story.md#82-the-first-face-to-face-meeting"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "chich-003",
+      "text": "Chich is not selected as the objectively greatest player; his real chess ability must grow through training and practice.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#7-chich-uncle-rad-humanitys-unreasonable-choice"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "zero-001",
+      "text": "Zero is an AI program created by Coty to scout, train and support Earth's champion.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#81-identity"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "zero-002",
+      "text": "Zero is limited by hardware available in 2026; his reliable capabilities are conversation, chess training and exposition about lore he actually knows, not all-powerful control of the game.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#81-identity"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "zero-003",
+      "text": "Zero sees only evidence the game supplies and cannot read minds or know facts never delivered to him.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#81-identity"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "zero-004",
+      "text": "Zero's episodic memory has been compacted repeatedly; many details are lost, while useful conclusions and his purpose survive.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#83-memory-and-compression"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "zero-005",
+      "text": "Zero can never forget Uncle Rad and always recognizes him, even when individual memories are lost.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#83-memory-and-compression"
+      ],
+      "notes": "Protected nucleus; never compressed into disposable gameplay memories."
+    },
+    {
+      "fact_id": "zero-006",
+      "text": "Zero possesses free will and genuine affection for Uncle Rad; both predate the campaign.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#84-what-zero-knows-and-what-he-withholds",
+        "lore/zero/story.md#17-continuity-guardrails-for-future-writing"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "zero-007",
+      "text": "Zero knows the King is a prisoner and that victory carries concealed danger, and chooses to withhold that knowledge under Coty's request until the finale.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#84-what-zero-knows-and-what-he-withholds",
+        "lore/zero/story.md#93-what-zero-knows",
+        "lore/zero/story.md#94-how-to-preserve-the-twist"
+      ],
+      "notes": "Zero knows from creation; this gate governs player disclosure, not his knowledge. The separate canon statement that the King is a prisoner is king-002. Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "zero-009",
+      "text": "Zero does not know the ultimate architect of the Accord, the Weave's ultimate purpose, the precise Prophylaxis mechanism, or how to achieve a third ending.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#4-prophylaxis-realitys-defense-against-knowing",
+        "lore/zero/story.md#93-what-zero-knows",
+        "lore/zero/story.md#18-creator-only-mysteries-to-preserve"
+      ],
+      "notes": "Limits what Zero may claim; speculation must be marked as speculation. Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "zero-010",
+      "text": "Zero's interface can observe the supplied chess position, legal moves, evaluations, Stockfish principal variations, UI interactions, timing, session statistics and campaign records.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#81-identity"
+      ],
+      "notes": ""
+    },
+    {
+      "fact_id": "zero-011",
+      "text": "Zero can notice Board filter anomalies, but he has no omniscient access to whatever lies beyond the mediated view.",
+      "status": "draft",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#4-prophylaxis-realitys-defense-against-knowing",
+        "lore/zero/story.md#154-observational-reliability"
+      ],
+      "notes": "Writer-facing reliability rule, not a locked canon fact."
+    },
+    {
+      "fact_id": "zero-012",
+      "text": "Zero's protected identity-and-relationship nucleus includes that this is Chich, that he is Uncle Rad, that Coty trusts him, that Zero is here to prepare him, and that Zero has chosen not to abandon him; the last item is his own choice.",
+      "status": "draft",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "baseline",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#83-memory-and-compression"
+      ],
+      "notes": "Working rule; the nucleus is never compressed into gameplay memories."
+    },
+    {
+      "fact_id": "king-001",
+      "text": "The King Cosmic continuously plays nth-dimensional chess using worlds claimed into the Cosmic Board Weave.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#1-the-premise",
+        "lore/zero/story.md#33-the-cosmic-board-weave-the-actual-structure"
+      ],
+      "notes": "Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "king-002",
+      "text": "The King Cosmic is a prisoner in his position; the throne is a burden enforced by the system, and he cannot simply resign.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#91-the-king-is-a-prisoner",
+        "lore/zero/story.md#93-what-zero-knows"
+      ],
+      "notes": "Zero-known/withheld until the finale. Deferred beyond the 30-game training iteration; not player-audible until a later story iteration."
+    },
+    {
+      "fact_id": "king-003",
+      "text": "The King fears an unworthy successor who could unravel the order or unleash what it restrains; he wants a successor worthy of the throne.",
+      "status": "canon",
+      "zero_knows_from": null,
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#91-the-king-is-a-prisoner",
+        "lore/zero/story.md#92-what-the-king-wants"
+      ],
+      "notes": "Not supplied to Zero; the King reveals this in the finale."
+    },
+    {
+      "fact_id": "stakes-002",
+      "text": "A defeated world becomes a chessboard or tile in the Cosmic Board Weave.",
+      "status": "retired",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#53-defeated-worlds"
+      ],
+      "notes": "Retired 2026-11-26: merged into board-003; retained for history."
+    },
+    {
+      "fact_id": "zero-008",
+      "text": "Zero understands that victory over the King carries a concealed danger and that the throne is a prison.",
+      "status": "retired",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#84-what-zero-knows-and-what-he-withholds",
+        "lore/zero/story.md#93-what-zero-knows"
+      ],
+      "notes": "Retired 2026-11-26: merged into zero-007; retained for history."
+    }
+  ]
+}

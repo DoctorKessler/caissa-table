@@ -1,0 +1,12 @@
+{
+  "schema": "caissa/zero-opportunity/v1",
+  "opportunity_id": "opportunity-sample-001",
+  "trigger": "move_committed",
+  "priority": "medium",
+  "position_version": 3,
+  "created_at_ms": 1764150000100,
+  "expires_at_ms": 1764150045100,
+  "evidence_ids": ["ui-004"],
+  "reason": "The bot completed a move and the player has not acted yet.",
+  "user_directed": false
+}

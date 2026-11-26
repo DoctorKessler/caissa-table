@@ -1,0 +1,168 @@
+# Zero lore and knowledge archive
+
+Status: **lore ingested and organized** (2026-11-26). The authored lore bible is
+archived verbatim; the canon digest, Zero bio, fact ledger and memory archive are
+populated.
+Owner: the project author and the narrative backend. Zero and the language model
+never write to this archive.
+
+This archive is the project's source of truth for the story behind Zero. It
+separates the story itself from the reviewed canon and from the small,
+phase-gated packet Zero is allowed to receive.
+
+## Contents
+
+| Path | Role |
+| --- | --- |
+| `story.md` | Verbatim story and author notes. The authority for everything else. |
+| `canon.md` | Reviewed digest: premise, world, Zero, cast, rules, chronology, glossary. |
+| `zero.md` | Zero's canon character sheet, protected memory nucleus and secret boundaries. |
+| `facts.json` | Atomic canonical facts with stable ids, source references and phase gates. |
+| `memories/` | Game-owned episodic memory protocol and empty log; never canon facts. |
+| `knowledge.md` | How facts become `ZeroCanonFacts`; what Zero knows and what the player may hear. |
+| `open-questions.md` | Gaps, contradictions and author decisions that must not be guessed. |
+
+`docs/zero-phase0-audit.md` documents the consuming contracts, and
+`src/Caissa.Core/Zero/ObservationSnapshot.cs` defines `ZeroLoreFact` and
+`ZeroCanonFacts`. `src/Caissa.Core/Zero/ZeroCanonCompiler.cs` compiles the
+ledger into a phase-scoped packet; `ZeroNarrativeBackend` calls it for the
+current training phase.
+
+## Rules
+
+1. **The story is authority.** `canon.md` is a digest and must cite the story.
+   When the story is silent, record the gap in `open-questions.md`; do not fill
+   it with invented lore.
+2. **Preserve the source verbatim.** `story.md` is not edited for style. Author
+   corrections are appended as dated notes, never silently substituted.
+3. **One fact per entry.** A fact is one atomic, checkable statement with a
+   stable id. Do not bundle several claims into one entry.
+4. **Ids never change and are never reused.** Retire a superseded fact with
+   `status: "retired"` and a reason; do not delete it or renumber the ledger.
+5. **Visibility is authored, not inferred by the model.** Every fact records
+   when Zero knows it and when the player may hear it. A fact Zero knows but may
+   not yet reveal becomes a forbidden spoiler id.
+6. **The archive is not the prompt.** Only a bounded packet derived for the
+   current narrative phase is sent to Zero. The model never receives the whole
+   archive.
+7. **No AI writes.** Zero may discuss a fact only after the backend supplies it.
+   It cannot add facts, unlock lore, change a disclosure phase or persist a
+   speculative claim.
+8. **No fixture is production canon.** The sample canon in
+   `tests/fixtures/zero/observation_sample.json` is synthetic contract data.
+9. **Canon and memory are separate.** A gameplay episode recorded in `memories/`
+   never becomes a canon fact, unlock or disclosure gate by existing.
+
+## Story intake workflow
+
+1. Save the full story in `story.md` with its title, provenance and date.
+2. Read it once without extracting, then list named characters, factions,
+   places, terms, rules and chronology in `canon.md`.
+3. Add atomic facts to `facts.json`, each citing a story section or line.
+4. Set `zero_knows_from` and `player_may_hear_from` for every fact.
+5. Record every contradiction, ambiguity and deliberate mystery in
+   `open-questions.md`; resolve it with the author before marking canon.
+6. Review the digest and the visibility gates together. Only then mark entries
+   `status: "canon"` and raise the ledger revision.
+7. `ZeroCanonCompiler` turns the canon entries visible in the current phase into
+   `ZeroCanonFacts`; backend-only facts are returned separately and never enter
+   the model packet.
+
+## Fact entry schema
+
+The ledger's top-level `canon` object supplies the fields Zero receives in every
+phase. These must be safe for Zero to say at `contact`; late revelations belong
+in gated facts, never here:
+
+```json
+{
+  "identity": "<who Zero is>",
+  "role": "<what Zero does>",
+  "motivation": "<what Zero wants now>",
+  "source_refs": ["lore/zero/story.md#<heading-anchor>"]
+}
+```
+
+`source_refs` follows the same non-empty, unique, repository-relative rules as a
+fact's source references. The fields are required and cannot be blank.
+
+The ledger also stores atomic facts separately from the readable digest.
+Illustrative shape only — this is not a canon entry:
+
+```json
+{
+  "fact_id": "fact-001",
+  "text": "<one atomic statement>",
+  "status": "draft",
+  "zero_knows_from": "contact",
+  "player_may_hear_from": "baseline",
+  "reveal_milestone": null,
+  "source_refs": ["lore/zero/story.md#<heading-anchor>"],
+  "notes": ""
+}
+```
+
+- `fact_id` matches `[a-z0-9][a-z0-9_-]{0,63}` and is never reused.
+- `status` is `draft`, `canon` or `retired`; only `canon` enters runtime.
+- `zero_knows_from` is a narrative phase, or `null` if Zero never learns it.
+- `player_may_hear_from` is a phase, or `null` if it is never disclosed. It
+  cannot precede `zero_knows_from`, and it must be `null` when Zero never knows
+  the fact.
+- `source_refs` is a non-empty, unique list of repository-relative Markdown
+  paths under `lore/zero`, each optionally followed by `#anchor` for a heading.
+  For example: `lore/zero/story.md#the-world`.
+- `reveal_milestone`, when present, is a stable id or `null` for a milestone the
+  narrative backend must have unlocked before disclosure. The id must be named
+  by an active canon fact with a player gate; `RecordMilestone` records it.
+- `notes` is an optional string for editorial context; it is never supplied to
+  Zero.
+
+While the ledger status is `awaiting_story`, `facts` must stay empty. Once the
+story is ingested, set the status to `active` before adding draft facts.
+
+Validate the archive after every edit:
+
+```bash
+./.venv/Scripts/python.exe scripts/validate_zero_lore.py
+./.venv/Scripts/python.exe scripts/validate_zero_lore.py --json
+./.venv/Scripts/python.exe -m pytest tests/test_zero_lore.py -q
+```
+
+The validator checks schema, ids, phases, source references and visibility
+order. It does not judge whether a fact is true or belongs to the story.
+
+## Story authority
+
+The authored lore bible in `story.md` supersedes the earlier design-spec premise.
+Where the bible and older design notes differ, the bible governs. The old
+provisional premise remains only in git history and must not be used as canon.
+
+`canon.md` is the digested world and cast reference. `zero.md` is Zero's
+character sheet. `facts.json` is the atomic, phase-gated ledger. `memories/` is
+for gameplay episodes, never canon facts. The five narrative phases now describe
+the **30-game training iteration** (`contact` → `baseline` → `coaching` →
+`pressure` → `final_assessment`). Zero still knows the whole lore; tournament,
+King, sacrifice and Ending III facts are deferred with `null` player gates until
+a later iteration re-gates them.
+
+## Current state
+
+| Field | Value |
+| --- | --- |
+| Story received | Yes — *Piece Between Worlds — Complete Lore Bible* v1.0 (2026-11-25), archived 2026-11-26 |
+| Canon digest | Populated: premise, cosmic order, tournament, Coty, Chich, Zero, King, variants, campaign, endings, chronology |
+| Ledger facts | 43 entries at revision 4: 41 active (38 canon, 3 working-rule drafts) and 2 retired; 40 active Zero-known, 1 backend-only |
+| Zero bio | `zero.md` |
+| Memory archive | `memories/` — empty until the first session |
+| Validator | `scripts/validate_zero_lore.py` (focused tests: `tests/test_zero_lore.py`) |
+| Memory validator | `scripts/validate_zero_memories.py` (focused tests: `tests/test_zero_memories.py`) |
+| Compiler | `src/Caissa.Core/Zero/ZeroCanonCompiler.cs` (focused tests: `tests/Caissa.Core.Tests/ZeroCanonCompilerTests.cs`) |
+| Narrative backend | `src/Caissa.Core/Zero/ZeroNarrativeBackend.cs` (focused tests: `tests/Caissa.Core.Tests/ZeroNarrativeBackendTests.cs`) |
+| Zero chat | `src/Caissa.Core/Zero/ZeroChatClient.cs` (focused tests: `tests/Caissa.Core.Tests/ZeroChatTests.cs`) |
+| Disclosure track | `src/Caissa.Core/Zero/ZeroDisclosure.cs` (focused tests: `tests/Caissa.Core.Tests/ZeroDisclosureTests.cs`) |
+| Narrative phase | `contact` at 0 completed games; `ZeroNarrativeBackend` advances from the persisted count |
+| Training iteration | `ZeroTrainingIteration`: 30 games; `contact` 0, `baseline` 1–5, `coaching` 6–20, `pressure` 21–29, `final_assessment` 30 |
+| Training state | `caissa/zero-training/v3`: games completed, last match, W/D/L, baseline/pressure result blocks, task position, interaction counters and satisfied disclosure milestones; v1/v2 files are read and migrated on the next write |
+| Disclosure tasks | Five ordered tasks: contact reflection, baseline reflection after game 2, coaching insight after game 7, pressure reflection after game 22, final insight at game 30 |
+| Final assessment | `src/Caissa.Core/Zero/ZeroFinalAssessment.cs`: typed `caissa/zero-final-assessment/v1` with skill/growth grades and a deterministic report to Coty; derived after 30 games and five tasks, never a memory or canon fact |
+| Next action | Author review of the training-iteration gates, task text and deferred saga material; then feed the compiled packet into the remaining unsolicited commentary/beat prompts |

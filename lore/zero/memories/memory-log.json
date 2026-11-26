@@ -1,0 +1,8 @@
+{
+  "schema": "caissa/zero-memories/v1",
+  "revision": 0,
+  "status": "empty",
+  "owner": "game-owned narrative backend",
+  "policy_ref": "lore/zero/memories/README.md",
+  "entries": []
+}

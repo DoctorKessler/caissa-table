@@ -68,6 +68,23 @@ public sealed class RefereeTests
     }
 
     [Fact]
+    public void Move_history_and_legal_moves_track_the_referee()
+    {
+        var game = new GameSession();
+
+        Assert.Equal(20, game.LegalUciMoves.Count);
+        var move = game.TryMove(Square("e2"), Square("e4"));
+
+        Assert.NotNull(move);
+        Assert.Single(game.MoveHistory);
+        Assert.Same(move, game.MoveHistory[0]);
+        Assert.Equal(1, move!.Ply);
+        Assert.Equal(game.UciMoves.Count, game.MoveHistory.Count);
+        Assert.Contains("e7e5", game.LegalUciMoves);
+        Assert.Equal(GameSession.StartFen, game.InitialFen);
+    }
+
+    [Fact]
     public void Repetition_is_detected_by_the_referee()
     {
         var game = new GameSession();

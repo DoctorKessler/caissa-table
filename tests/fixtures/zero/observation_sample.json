@@ -1,0 +1,223 @@
+{
+  "schema": "caissa/zero-observation/v1",
+  "observation_id": "obs-sample-001",
+  "game_id": "sample-game-1",
+  "position_version": 3,
+  "observed_at_ms": 1764150000000,
+  "event_id": "evt-004",
+  "event_type": "move_committed",
+  "game_phase": "opening",
+  "board": {
+    "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+    "side_to_move": "black",
+    "player_color": "white",
+    "ply": 3,
+    "is_over": false,
+    "result": null,
+    "termination": null,
+    "white_in_check": false,
+    "black_in_check": false,
+    "material_balance_player_pawns": 0,
+    "last_move": {
+      "uci": "g1f3",
+      "san": "Nf3",
+      "ply": 3,
+      "is_capture": false,
+      "captured_piece": null,
+      "is_check": false,
+      "is_mate": false,
+      "is_promotion": false
+    },
+    "moves": [
+      {
+        "uci": "e2e4",
+        "san": "e4",
+        "ply": 1,
+        "is_capture": false,
+        "captured_piece": null,
+        "is_check": false,
+        "is_mate": false,
+        "is_promotion": false
+      },
+      {
+        "uci": "c7c5",
+        "san": "c5",
+        "ply": 2,
+        "is_capture": false,
+        "captured_piece": null,
+        "is_check": false,
+        "is_mate": false,
+        "is_promotion": false
+      },
+      {
+        "uci": "g1f3",
+        "san": "Nf3",
+        "ply": 3,
+        "is_capture": false,
+        "captured_piece": null,
+        "is_check": false,
+        "is_mate": false,
+        "is_promotion": false
+      }
+    ]
+  },
+  "clocks": {
+    "player_clock_ms": null,
+    "opponent_clock_ms": null,
+    "current_turn_elapsed_ms": null,
+    "completed_move_durations_ms": []
+  },
+  "recent_ui_events": [
+    {
+      "event_id": "ui-001",
+      "type": "piece_selected",
+      "t_ms": 12000,
+      "position_version": 2,
+      "source": "GameRoot.board",
+      "square": "g1",
+      "from_square": null,
+      "to_square": null
+    },
+    {
+      "event_id": "ui-002",
+      "type": "legal_move_overlay_opened",
+      "t_ms": 12200,
+      "position_version": 2,
+      "source": "GameRoot.board",
+      "square": "g1",
+      "from_square": null,
+      "to_square": null
+    },
+    {
+      "event_id": "ui-003",
+      "type": "piece_selection_changed",
+      "t_ms": 14400,
+      "position_version": 2,
+      "source": "GameRoot.board",
+      "square": null,
+      "from_square": "g1",
+      "to_square": "e2"
+    },
+    {
+      "event_id": "ui-004",
+      "type": "move_committed",
+      "t_ms": 21100,
+      "position_version": 3,
+      "source": "GameRoot.board",
+      "square": null,
+      "from_square": "g1",
+      "to_square": "f3"
+    }
+  ],
+  "ui_event_counts": [
+    { "type": "piece_selected", "count": 1 },
+    { "type": "legal_move_overlay_opened", "count": 1 },
+    { "type": "piece_selection_changed", "count": 1 },
+    { "type": "move_committed", "count": 1 }
+  ],
+  "analysis": {
+    "engine": "Stockfish",
+    "engine_version": "19",
+    "position_version": 3,
+    "elapsed_ms": 180,
+    "depth": 18,
+    "nodes": 1200000,
+    "score": {
+      "kind": "cp",
+      "value": 24,
+      "perspective": "white",
+      "player_centipawns": 24,
+      "mate_in_for_player": null
+    },
+    "candidates": [
+      {
+        "rank": 1,
+        "score": {
+          "kind": "cp",
+          "value": 24,
+          "perspective": "white",
+          "player_centipawns": 24,
+          "mate_in_for_player": null
+        },
+        "pv_uci": ["e7e5", "b1c3"],
+        "pv_san": ["e5", "Nc3"]
+      },
+      {
+        "rank": 2,
+        "score": {
+          "kind": "cp",
+          "value": 18,
+          "perspective": "white",
+          "player_centipawns": 18,
+          "mate_in_for_player": null
+        },
+        "pv_uci": ["d7d6", "d2d4"],
+        "pv_san": ["d6", "d4"]
+      }
+    ],
+    "confidence": "normal",
+    "caveats": ["Single shallow analysis run; not a forced line."]
+  },
+  "deterministic_insights": [
+    {
+      "insight_id": "insight-opening",
+      "kind": "opening_transition",
+      "position_version": 3,
+      "evidence_ids": ["ui-004"],
+      "summary": "The game reached a Sicilian Defence structure after 2.Nf3."
+    }
+  ],
+  "player_stats": {
+    "pool_id": "standard-rapid-v1",
+    "scale": "in-game Glicko-2 (bot-calibrated, not FIDE)",
+    "rated_games": 7,
+    "games_played": 10,
+    "wins": 4,
+    "draws": 3,
+    "losses": 3,
+    "rating": 1642.0,
+    "rating_deviation": 92.0,
+    "interval95": [1490.0, 1794.0],
+    "provisional": true,
+    "curriculum_objective": "Reduce one-move threats in the middlegame.",
+    "preferred_openings": [],
+    "source": "data/rating.sqlite3"
+  },
+  "zero_canon": {
+    "phase": "contact",
+    "identity": "Zero, an AI recruitment and training program.",
+    "role": "Scout and prepare Earth's representative.",
+    "motivation": "Find a candidate who can survive the Piece Between Worlds and face The King Cosmic.",
+    "facts": [
+      {
+        "fact_id": "fact-001",
+        "text": "Zero is an AI recruitment program.",
+        "zero_knows": true,
+        "player_may_hear": true
+      },
+      {
+        "fact_id": "fact-002",
+        "text": "The victor of Piece Between Worlds faces The King Cosmic for their world's fate.",
+        "zero_knows": true,
+        "player_may_hear": false
+      },
+      {
+        "fact_id": "fact-003",
+        "text": "Earth's candidate is being assessed through chess.",
+        "zero_knows": true,
+        "player_may_hear": true
+      }
+    ],
+    "forbidden_spoiler_ids": ["fact-002"]
+  },
+  "commentary_context": {
+    "recent_topics": ["opening", "piece_selection"],
+    "last_pose_id": null,
+    "available_poses": [],
+    "cooldown_remaining_ms": 0,
+    "unsolicited_question_allowed": true,
+    "hint_mode": "subtle",
+    "frequency": "normal",
+    "player_question": null
+  }
+}
