@@ -30,7 +30,7 @@ public static class ZeroStockfishAssessment
     /// </exception>
     public static ZeroAnalysisFacts? Build(
         UciAnalysis analysis,
-        int positionVersion,
+        long positionVersion,
         bool whiteToMove,
         bool playerIsWhite,
         long elapsedMs)

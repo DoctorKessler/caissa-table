@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using System.Diagnostics;
 using Caissa.Core.Chess;
 using Caissa.Core.Dialogue;
+using Caissa.Core.Engines;
 using Caissa.Core.Zero;
 using Xunit;
 
@@ -132,6 +134,64 @@ public sealed class ZeroChatTests
         Assert.Contains("\"observation\"", prompt);
         Assert.DoesNotContain("\"analysis\"", prompt);
         Assert.DoesNotContain("Stockfish 19", prompt);
+    }
+
+    [Fact]
+    public async Task Live_stockfish_assessment_is_included_fresh_and_omitted_when_stale()
+    {
+        if (Environment.GetEnvironmentVariable("CAISSA_TEST_ENGINES") != "1")
+        {
+            return;
+        }
+
+        var request = Request();
+        var observation = Observation(request.Canon);
+        await using var engine = new UciEngine(
+            EngineLocator.StockfishPath,
+            EngineLocator.RepositoryRoot,
+            "zero-live-smoke");
+        await engine.StartAsync(new Dictionary<string, string>
+        {
+            ["Hash"] = "16",
+            ["Threads"] = "1",
+            ["MultiPV"] = "1",
+        });
+
+        var timer = Stopwatch.StartNew();
+        var analysis = await engine.AnalyzeAsync(
+            observation.Board.InitialFen ?? GameSession.StartFen,
+            observation.Board.Moves.Select(move => move.Uci).ToArray(),
+            20_000);
+        timer.Stop();
+        var assessment = ZeroStockfishAssessment.Build(
+            analysis,
+            observation.PositionVersion,
+            observation.Board.SideToMove == ChessSide.White,
+            observation.Board.PlayerColor == ChessSide.White,
+            timer.ElapsedMilliseconds);
+
+        Assert.NotNull(assessment);
+        Assert.NotNull(assessment!.Score);
+        Assert.True(assessment.Depth > 0);
+        Assert.NotEmpty(assessment.Candidates);
+
+        var freshPrompt = ZeroChatClient.RequestJson(request with
+        {
+            Observation = observation with { Analysis = assessment },
+        });
+        Assert.Contains("\"analysis\"", freshPrompt);
+        Assert.Contains(assessment.Engine, freshPrompt);
+
+        var staleAssessment = assessment with
+        {
+            PositionVersion = observation.PositionVersion - 1,
+        };
+        var stalePrompt = ZeroChatClient.RequestJson(request with
+        {
+            Observation = observation with { Analysis = staleAssessment },
+        });
+        Assert.DoesNotContain("\"analysis\"", stalePrompt);
+        Assert.DoesNotContain(assessment.Engine, stalePrompt);
     }
 
     private static ObservationSnapshot Observation(ZeroCanonFacts canon)
