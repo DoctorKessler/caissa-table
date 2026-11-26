@@ -114,6 +114,26 @@ public sealed class ZeroChatTests
         Assert.DoesNotContain("locked-fact", prompt);
     }
 
+    [Fact]
+    public void Stale_stockfish_analysis_is_omitted_from_the_chat_prompt()
+    {
+        var request = Request();
+        var observation = Observation(request.Canon);
+        var staleAnalysis = observation.Analysis! with
+        {
+            PositionVersion = observation.PositionVersion - 1,
+        };
+        request = request with
+        {
+            Observation = observation with { Analysis = staleAnalysis },
+        };
+
+        var prompt = ZeroChatClient.RequestJson(request);
+        Assert.Contains("\"observation\"", prompt);
+        Assert.DoesNotContain("\"analysis\"", prompt);
+        Assert.DoesNotContain("Stockfish 19", prompt);
+    }
+
     private static ObservationSnapshot Observation(ZeroCanonFacts canon)
     {
         var moves = new[]
