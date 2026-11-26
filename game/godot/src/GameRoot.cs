@@ -1501,7 +1501,7 @@ public partial class GameRoot : Control
                 moves,
                 StockfishAnalysisNodes);
             clock.Stop();
-            return BuildStockfishAnalysis(
+            return ZeroStockfishAssessment.Build(
                 analysis,
                 ply,
                 whiteToMove,
@@ -1563,68 +1563,6 @@ public partial class GameRoot : Control
         {
             _stockfishStartGate.Release();
         }
-    }
-
-    private static ZeroAnalysisFacts? BuildStockfishAnalysis(
-        UciAnalysis analysis,
-        int positionVersion,
-        bool whiteToMove,
-        bool playerIsWhite,
-        long elapsedMs)
-    {
-        var sideToMove = whiteToMove ? ChessSide.White : ChessSide.Black;
-        var playerSide = playerIsWhite ? ChessSide.White : ChessSide.Black;
-        var playerToMove = sideToMove == playerSide;
-        var playerCentipawns = analysis.ScoreCentipawns is { } cp
-            ? (playerToMove ? cp : -cp)
-            : (int?)null;
-        var mateForPlayer = analysis.MateIn is { } mate && mate != 0
-            ? (playerToMove ? mate : -mate)
-            : (int?)null;
-        var score = mateForPlayer is not null
-            ? new ZeroScore(
-                ScoreKind.Mate,
-                analysis.MateIn!.Value,
-                sideToMove,
-                null,
-                mateForPlayer)
-            : playerCentipawns is not null
-                ? new ZeroScore(
-                    ScoreKind.Cp,
-                    analysis.ScoreCentipawns!.Value,
-                    sideToMove,
-                    playerCentipawns,
-                    null)
-                : null;
-        if (score is null)
-        {
-            return null;
-        }
-
-        var candidates = analysis.PrincipalVariation.Count > 0
-            ? new[]
-            {
-                new ZeroAnalysisCandidate(
-                    1,
-                    score,
-                    analysis.PrincipalVariation,
-                    Array.Empty<string>()),
-            }
-            : Array.Empty<ZeroAnalysisCandidate>();
-        return new ZeroAnalysisFacts(
-            analysis.EngineName ?? "Stockfish",
-            analysis.EngineName,
-            positionVersion,
-            elapsedMs,
-            analysis.Depth,
-            analysis.Nodes,
-            score,
-            candidates,
-            analysis.Depth >= 12 ? "normal" : "shallow",
-            new[]
-            {
-                "Fixed-node Stockfish assessment; it is an estimate, not a forced line.",
-            });
     }
 
     private static string TrainingLine(ZeroTrainingProgress progress) =>
