@@ -18,9 +18,24 @@ phase-gated packet Zero is allowed to receive.
 | `canon.md` | Reviewed digest: premise, world, Zero, cast, rules, chronology, glossary. |
 | `zero.md` | Zero's canon character sheet, protected memory nucleus and secret boundaries. |
 | `facts.json` | Atomic canonical facts with stable ids, source references and phase gates. |
+| `personality.md` | Authored voice, relationship, narrative behavior and commentary constraints. |
+| `opening.json` | The 11-beat introduction, one stable clip id per beat, with semantic cues. |
+| `opening.md` | Human-readable performance script kept in sync with `opening.json`. |
+| `commentary.md` | Chess commentary selection bank with explicit backend evidence gates. |
+| `reactions.json` | Short authored reactions with triggers, gates and clip ids. |
+| `scripted-lines.json` | Fixed model-free fallback lines and their stable clip ids. |
+| `voice-pack.md` | Authoring and pose-resolution guide for the voice pack. |
+| `voice-manifest.json` | Generated candidate/approved clip manifest with voice, model, configuration, path, duration and text hash. |
 | `memories/` | Game-owned episodic memory protocol and empty log; never canon facts. |
 | `knowledge.md` | How facts become `ZeroCanonFacts`; what Zero knows and what the player may hear. |
 | `open-questions.md` | Gaps, contradictions and author decisions that must not be guessed. |
+
+The runtime copies under `game/godot/assets/zero/` are generated from
+`opening.json`, `reactions.json` and `scripted-lines.json` by
+`scripts/sync_zero_runtime_data.py`; that script resolves poses and runtime gate
+fields for the first two and copies the scripted lines verbatim. It never invents
+dialogue text. `docs/PHASE4_5_REPORT.md` records the Phase 4.5 integration,
+candidate voice status and remaining manual checks.
 
 `docs/zero-phase0-audit.md` documents the consuming contracts, and
 `src/Caissa.Core/Zero/ObservationSnapshot.cs` defines `ZeroLoreFact` and
@@ -52,6 +67,9 @@ current training phase.
    `tests/fixtures/zero/observation_sample.json` is synthetic contract data.
 9. **Canon and memory are separate.** A gameplay episode recorded in `memories/`
    never becomes a canon fact, unlock or disclosure gate by existing.
+10. **The voice pack is authored interpretation, not new canon.** Lines in
+    `opening.*`, `commentary.md` and `reactions.json` must stay within the facts
+    and gates already in this archive. A memorable line does not create a fact.
 
 ## Story intake workflow
 
@@ -165,4 +183,5 @@ a later iteration re-gates them.
 | Training state | `caissa/zero-training/v3`: games completed, last match, W/D/L, baseline/pressure result blocks, task position, interaction counters and satisfied disclosure milestones; v1/v2 files are read and migrated on the next write |
 | Disclosure tasks | Five ordered tasks: contact reflection, baseline reflection after game 2, coaching insight after game 7, pressure reflection after game 22, final insight at game 30 |
 | Final assessment | `src/Caissa.Core/Zero/ZeroFinalAssessment.cs`: typed `caissa/zero-final-assessment/v1` with skill/growth grades and a deterministic report to Coty; derived after 30 games and five tasks, never a memory or canon fact |
-| Next action | Author review of the training-iteration gates, task text and deferred saga material; then feed the compiled packet into the remaining unsolicited commentary/beat prompts |
+| Voice pack | `opening.json` (11 beats), `commentary.md` (gated reference library), `reactions.json` (20 short reactions), `personality.md` (voice rules) and `voice-pack.md` (pose/clip guide); authored, not auto-played or recorded |
+| Next action | Review the opening as a player-facing flow; record or synthesize its 11 clips; add verified insight producers before activating the dormant commentary gates |

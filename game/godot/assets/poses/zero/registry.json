@@ -1,0 +1,129 @@
+{
+  "schema": "caissa/character-pose-registry/v1",
+  "character_id": "zero",
+  "default_pose_id": "neutral_1",
+  "selection_seed": 23063,
+  "poses": [
+    {
+      "pose_id": "neutral_1",
+      "emotion_tags": ["neutral", "calm", "dry"],
+      "intent_tags": ["idle", "listen", "statement", "default", "calm"],
+      "idle": true,
+      "speaking": true,
+      "weight": 1.0,
+      "hold_min_seconds": 2.6,
+      "hold_max_seconds": 4.6,
+      "fallback_pose": null
+    },
+    {
+      "pose_id": "neutral_2",
+      "emotion_tags": ["neutral", "calm", "quiet"],
+      "intent_tags": ["idle", "listen", "attentive", "calm", "quiet"],
+      "idle": true,
+      "speaking": true,
+      "weight": 0.9,
+      "hold_min_seconds": 2.6,
+      "hold_max_seconds": 4.6,
+      "fallback_pose": "neutral_1"
+    },
+    {
+      "pose_id": "thinking",
+      "emotion_tags": ["thoughtful", "considering"],
+      "intent_tags": ["process", "consider", "reflect"],
+      "idle": false,
+      "speaking": false,
+      "weight": 1.0,
+      "hold_min_seconds": 1.5,
+      "hold_max_seconds": 3.0,
+      "fallback_pose": "neutral_1"
+    },
+    {
+      "pose_id": "eureka",
+      "emotion_tags": ["confident", "pleased", "surprised", "insightful"],
+      "intent_tags": ["insight", "reveal", "discovery"],
+      "idle": false,
+      "speaking": true,
+      "weight": 0.9,
+      "hold_min_seconds": 2.0,
+      "hold_max_seconds": 3.4,
+      "fallback_pose": "neutral_2"
+    },
+    {
+      "pose_id": "arms_folded",
+      "emotion_tags": ["skeptical", "annoyed", "frustrated", "guarded"],
+      "intent_tags": ["evaluate", "challenge", "doubt", "dry", "smug"],
+      "idle": true,
+      "speaking": true,
+      "weight": 0.7,
+      "hold_min_seconds": 2.4,
+      "hold_max_seconds": 4.2,
+      "fallback_pose": "neutral_1"
+    },
+    {
+      "pose_id": "hands_clasped",
+      "emotion_tags": ["concerned", "patient", "restrained", "quiet"],
+      "intent_tags": ["reassure", "concern", "wait", "quiet"],
+      "idle": true,
+      "speaking": true,
+      "weight": 0.7,
+      "hold_min_seconds": 2.4,
+      "hold_max_seconds": 4.2,
+      "fallback_pose": "neutral_1"
+    },
+    {
+      "pose_id": "talking_1",
+      "emotion_tags": ["neutral", "confident"],
+      "intent_tags": ["speak", "explain", "present", "calm"],
+      "idle": false,
+      "speaking": true,
+      "weight": 1.0,
+      "hold_min_seconds": 2.4,
+      "hold_max_seconds": 3.8,
+      "fallback_pose": "neutral_1"
+    },
+    {
+      "pose_id": "talking_2",
+      "emotion_tags": ["pleased", "confident", "warm"],
+      "intent_tags": ["speak", "explain", "invite", "question"],
+      "idle": false,
+      "speaking": true,
+      "weight": 0.9,
+      "hold_min_seconds": 2.4,
+      "hold_max_seconds": 3.8,
+      "fallback_pose": "neutral_1"
+    },
+    {
+      "pose_id": "talking_3",
+      "emotion_tags": ["confident", "measured"],
+      "intent_tags": ["speak", "emphasis", "coach", "measured"],
+      "idle": false,
+      "speaking": true,
+      "weight": 0.9,
+      "hold_min_seconds": 2.4,
+      "hold_max_seconds": 3.6,
+      "fallback_pose": "neutral_1"
+    },
+    {
+      "pose_id": "talking_4",
+      "emotion_tags": ["surprised", "heated", "animated"],
+      "intent_tags": ["speak", "emphasis", "surprise", "heated"],
+      "idle": false,
+      "speaking": true,
+      "weight": 0.7,
+      "hold_min_seconds": 2.2,
+      "hold_max_seconds": 3.4,
+      "fallback_pose": "neutral_1"
+    },
+    {
+      "pose_id": "talking_5",
+      "emotion_tags": ["amused", "smug", "wry"],
+      "intent_tags": ["speak", "shrug", "humor", "punctuation", "dry"],
+      "idle": false,
+      "speaking": true,
+      "weight": 0.45,
+      "hold_min_seconds": 2.2,
+      "hold_max_seconds": 3.2,
+      "fallback_pose": "neutral_1"
+    }
+  ]
+}

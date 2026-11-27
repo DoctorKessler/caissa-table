@@ -5,9 +5,11 @@ directory to a temporary location *outside the repository*, unsets every
 CAISSA_* override, then launches the exported executable headless. That makes
 EngineLocator use the only remaining rule: ``<exe dir>/engines`` and
 ``<exe dir>/config``. The game prints the resolved root and config path, which
-this script checks. It also runs the game's LLM smoke mode on a free loopback
-port: the exported game must start the bundled llama.cpp, get one JSON-schema
-dialogue line, stop the owned child, and leave the port closed. With
+this script checks. It also runs TTS and LLM smoke modes on free loopback ports:
+the exported game must synthesize a real WAV with the selected packaged voice,
+run Stockfish analysis and a rating write/read through the packaged Python in
+an isolated profile, start bundled llama.cpp, get one JSON-schema dialogue line,
+stop both owned children, and leave both ports closed. With
 ``--restart-smoke`` it also kills that owned child, waits for its PID and port
 to disappear, and requires the next dialogue to start and use a replacement.
 
@@ -22,10 +24,12 @@ Inputs
 Outputs
     A JSON summary on stdout (or human lines) and a staged smoke log on failure.
     Exit 0 only when:
-      * CaissaGame.exe, config, engine and ATTRIBUTION.md exist;
+      * CaissaGame.exe, config, engine, Zero lore ledger and ATTRIBUTION.md exist;
       * the engine answers UCI from the copied layout;
       * the bundled GPU and CPU llama.cpp runtimes and model are present;
       * the model is the pinned size (and hash unless skipped);
+      * every Chatterbox model file and the selected voice match their manifests;
+      * the game synthesizes mono 24 kHz PCM16 audio with the selected voice;
       * ATTRIBUTION.md names all four scene authors;
       * the exported game exits 0 and logs the staged root/config path;
       * the smoke dialogue comes from the model, not the fallback;
@@ -34,9 +38,9 @@ Outputs
         replacement child starts and produces the second dialogue.
 
 Failure modes
-    Missing files, an incomplete attribution notice, UCI timeout, model
-    mismatch, process timeout, crash, missing layout log, or a config load
-    failure. The staged directory is kept on failure
+    Missing files, dependency/model/voice hash mismatch, an incomplete
+    attribution notice, UCI timeout, model mismatch, process timeout, crash,
+    missing layout log, or a config load failure. The staged directory is kept on failure
     and its path is printed for inspection.
 """
 
@@ -55,6 +59,13 @@ import tempfile
 import time
 from pathlib import Path
 
+if __package__:
+    from . import windows_rating_runtime as game_runtime
+    from . import windows_tts_runtime as tts_runtime
+else:
+    import windows_rating_runtime as game_runtime
+    import windows_tts_runtime as tts_runtime
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BUILD = ROOT / "build" / "windows"
 MODEL_NAME = "qwen3.5-4b-q4_k_m.gguf"
@@ -66,10 +77,10 @@ GPU_SERVER = Path("llama") / "llama-server.exe"
 CPU_SERVER = Path("llama") / "cpu" / "llama-server.exe"
 GPU_DLLS = ("llama-server-impl.dll", "llama-common.dll", "ggml.dll", "ggml-cuda.dll", "cudart64_12.dll")
 CPU_DLLS = ("llama-common.dll", "ggml.dll", "ggml-cpu-x64.dll")
-NORMAL_QUIT_AFTER_MS = 6_000
-RESTART_QUIT_AFTER_MS = 300_000
-NORMAL_GAME_TIMEOUT_SECONDS = 240
-RESTART_GAME_TIMEOUT_SECONDS = 480
+NORMAL_QUIT_AFTER_MS = 720_000
+RESTART_QUIT_AFTER_MS = 900_000
+NORMAL_GAME_TIMEOUT_SECONDS = 720
+RESTART_GAME_TIMEOUT_SECONDS = 900
 RESTART_MARKER_PREFIX = "llm-smoke: restart_"
 RESTART_READY_PATTERN = (
     rf"{RESTART_MARKER_PREFIX}ready old_pid=(\d+) "
@@ -111,7 +122,7 @@ def _missing_scene_authors(text: str) -> list[str]:
 
 
 def _stage(build: Path) -> Path:
-    """Copy the layout outside the repo; hardlink only the multi-GB model."""
+    """Stage outside the repo, hardlinking read-only package files when possible."""
     staged = Path(tempfile.mkdtemp(prefix="caissa-export-smoke-"))
     for source in build.rglob("*"):
         relative = source.relative_to(build)
@@ -120,12 +131,11 @@ def _stage(build: Path) -> Path:
             target.mkdir(parents=True, exist_ok=True)
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        if source.suffix.lower() == ".gguf":
-            try:
-                os.link(source, target)
-                continue
-            except OSError:
-                pass
+        try:
+            os.link(source, target)
+            continue
+        except OSError:
+            pass
         shutil.copy2(source, target)
     return staged
 
@@ -191,17 +201,29 @@ def _run_game(
     exe: Path,
     staged: Path,
     smoke_port: int | None = None,
+    tts_smoke_port: int | None = None,
     restart_smoke: bool = False,
     backend: str = "auto",
 ) -> tuple[int, str, str]:
     log = staged / "smoke.log"
-    env = {key: value for key, value in os.environ.items() if not key.startswith("CAISSA_")}
+    env = {
+        key: value for key, value in os.environ.items()
+        if not key.upper().startswith("CAISSA_")
+        and key.upper() not in {"STOCKFISH_PATH", "PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV"}
+    }
     if smoke_port is not None:
+        profile = staged / "smoke-profile"
+        profile.mkdir()
+        env["APPDATA"] = str(profile)
+        env["CAISSA_PACKAGE_SMOKE"] = "1"
         env["CAISSA_LLM_SMOKE"] = "1"
         env["CAISSA_LLM_SMOKE_PORT"] = str(smoke_port)
         env["CAISSA_LLAMA_BACKEND"] = backend
         if restart_smoke:
             env["CAISSA_LLM_RESTART_SMOKE"] = "1"
+        if tts_smoke_port is not None:
+            env["CAISSA_TTS_SMOKE"] = "1"
+            env["CAISSA_TTS_SMOKE_PORT"] = str(tts_smoke_port)
     quit_after_ms = RESTART_QUIT_AFTER_MS if restart_smoke else NORMAL_QUIT_AFTER_MS
     timeout_seconds = (
         RESTART_GAME_TIMEOUT_SECONDS if restart_smoke else NORMAL_GAME_TIMEOUT_SECONDS
@@ -374,6 +396,147 @@ def _assess_llm_smoke(
     return llm, None
 
 
+def _verify_tts_payload(build: Path) -> dict:
+    """Validate the bundled Python, service, selected voice and pinned model.
+
+    Reads the TTS manifests and every pinned model file from the package. Returns
+    a compact receipt summary, or raises ``OSError``/``ValueError`` on missing,
+    drifted or hash-mismatched content.
+    """
+    manifest_path = build / "tts" / "TTS_MANIFEST.json"
+    model_manifest_path = build / "tts" / "model-manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        model_manifest = json.loads(model_manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError(f"TTS package manifests are missing or invalid: {error}") from error
+
+    if manifest.get("python_version") != tts_runtime.TTS_PYTHON_VERSION:
+        raise ValueError("TTS Python version does not match the pinned runtime")
+    required = (
+        build / "tts" / "python" / "python.exe",
+        build / "services" / "tts" / "app.py",
+        build / "services" / "tts" / "pyproject.toml",
+        build / "services" / "tts" / "requirements.txt",
+        build / "services" / "tts" / "requirements.lock.txt",
+        build / "services" / "tts" / "WEIGHTS_LICENSE.txt",
+        build / "services" / "tts" / "voices" / "README.md",
+        build / "licenses" / f"CPython-{tts_runtime.TTS_PYTHON_VERSION}.txt",
+        build / "licenses" / "Chatterbox-Turbo-MIT.txt",
+        build / "licenses" / "Chatterbox-Python-THIRD-PARTY.md",
+    )
+    missing = [str(path.relative_to(build)) for path in required if not path.is_file()]
+    if missing:
+        raise ValueError("TTS package is missing: " + ", ".join(missing))
+
+    model = manifest.get("model")
+    if not isinstance(model, dict) or model.get("repo_id") != tts_runtime.TTS_MODEL_REPO:
+        raise ValueError("TTS manifest does not identify the pinned Chatterbox repository")
+    if model.get("revision") != tts_runtime.TTS_MODEL_REVISION or model.get("license") != "MIT":
+        raise ValueError("TTS manifest model revision or license does not match the pinned release")
+    if model_manifest != model:
+        raise ValueError("TTS model manifest disagrees with the runtime manifest")
+    model_files = model.get("files")
+    if not isinstance(model_files, list) or [item.get("name") for item in model_files] != list(
+        tts_runtime.TTS_MODEL_FILES
+    ):
+        raise ValueError("TTS model manifest has an unexpected file list")
+    reference = (
+        build / "tts" / "models" / "hf" / "hub"
+        / ("models--" + tts_runtime.TTS_MODEL_REPO.replace("/", "--"))
+        / "refs" / "main"
+    )
+    if not reference.is_file() or reference.read_text(encoding="utf-8").strip() != tts_runtime.TTS_MODEL_REVISION:
+        raise ValueError("offline TTS model cache has a missing or mismatched revision reference")
+    snapshot = build / Path(model.get("snapshot_directory", ""))
+    checked_model_bytes = 0
+    for item in model_files:
+        path = snapshot / item["name"]
+        if not path.is_file():
+            raise ValueError(f"TTS model file is missing: {path.relative_to(build)}")
+        if path.stat().st_size != item.get("bytes") or _sha256(path) != item.get("sha256"):
+            raise ValueError(f"TTS model file hash/size mismatch: {path.relative_to(build)}")
+        checked_model_bytes += path.stat().st_size
+
+    voice = manifest.get("voice")
+    if not isinstance(voice, dict):
+        raise ValueError("TTS manifest has no selected voice")
+    voice_id = voice.get("id")
+    if not isinstance(voice_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,31}", voice_id):
+        raise ValueError(f"TTS manifest voice ID is invalid: {voice_id!r}")
+    voice_path = build / voice.get("path", "")
+    expected_voice_path = Path("services/tts/voices") / f"{voice_id}.wav"
+    if voice.get("path") != expected_voice_path.as_posix() or not voice_path.is_file():
+        raise ValueError("selected TTS voice path does not match its ID or is missing")
+    if voice.get("origin") != "original recording by project owner; distribution cleared by owner":
+        raise ValueError("selected TTS voice provenance is missing")
+    if voice_path.stat().st_size != voice.get("bytes") or _sha256(voice_path) != voice.get("sha256"):
+        raise ValueError("selected TTS voice hash/size mismatch")
+    included_voices = sorted(path.name for path in voice_path.parent.glob("*.wav"))
+    if included_voices != [voice_path.name]:
+        raise ValueError("TTS package includes WAV references outside the selected voice")
+    if manifest.get("offline_model_loading") is not True:
+        raise ValueError("TTS package is not marked for offline model loading")
+
+    return {
+        "python_version": manifest["python_version"],
+        "model_repo": model["repo_id"],
+        "model_revision": model["revision"],
+        "model_files": len(model_files),
+        "model_bytes": checked_model_bytes,
+        "voice_id": voice_id,
+        "voice_bytes": voice_path.stat().st_size,
+        "offline_model_loading": True,
+    }
+
+
+def _assess_tts_smoke(log: str, port: int, expected_voice: str) -> tuple[dict, str | None]:
+    """Validate that staged smoke started, synthesized with, and stopped its TTS child."""
+    start_re = re.compile(
+        r"tts-smoke: start pid=(\d+) owned=(true|false) "
+        r"url=http://127\.0\.0\.1:(\d+)", re.IGNORECASE
+    )
+    speech_re = re.compile(
+        r"package-smoke: tts=ok voice=([a-z0-9_-]+) sample_rate=(\d+) bytes=(\d+)",
+        re.IGNORECASE,
+    )
+    stop_re = re.compile(
+        r"tts-smoke: child_stopped=(true|false) pid=(\d+)", re.IGNORECASE
+    )
+    starts = list(start_re.finditer(log))
+    speeches = list(speech_re.finditer(log))
+    stops = list(stop_re.finditer(log))
+    start = starts[0] if starts else None
+    speech = speeches[0] if speeches else None
+    stop = stops[0] if stops else None
+    start_pid = int(start.group(1)) if start else None
+    stop_pid = int(stop.group(2)) if stop else None
+    child_pids = sorted({pid for pid in (start_pid, stop_pid) if pid is not None})
+    result = {
+        "owned": bool(start and start.group(2).lower() == "true"),
+        "port": int(start.group(3)) if start else None,
+        "voice": speech.group(1) if speech else None,
+        "sample_rate": int(speech.group(2)) if speech else None,
+        "wav_bytes": int(speech.group(3)) if speech else None,
+        "child_pids": child_pids,
+    }
+
+    error = None
+    if len(starts) != 1 or len(speeches) != 1 or len(stops) != 1:
+        error = "TTS smoke did not produce exactly one start, synthesis, and stop marker"
+    elif not result["owned"] or start_pid is None:
+        error = "TTS smoke did not start an owned Chatterbox child"
+    elif result["port"] != port:
+        error = f"TTS smoke used port {result['port']} instead of {port}"
+    elif result["voice"] != expected_voice:
+        error = f"TTS smoke used voice {result['voice']!r} instead of {expected_voice!r}"
+    elif result["sample_rate"] != 24_000 or result["wav_bytes"] is None or result["wav_bytes"] <= 44:
+        error = "TTS smoke did not produce mono 24 kHz WAV audio"
+    elif stop.group(1).lower() != "true" or stop_pid != start_pid:
+        error = "TTS smoke child PID did not remain stable through shutdown"
+    return result, error
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", default=str(DEFAULT_BUILD))
@@ -397,6 +560,7 @@ def main() -> int:
     executable = build / "CaissaGame.exe"
     config = build / "config" / "game-bots.json"
     engine = build / "engines" / "caissa" / "caissa.exe"
+    ledger = build / "lore" / "zero" / "facts.json"
     model = build / "models" / MODEL_NAME
     gpu_server = build / GPU_SERVER
     cpu_server = build / CPU_SERVER
@@ -411,7 +575,32 @@ def main() -> int:
     }
     missing = [
         str(path)
-        for path in (executable, config, engine, model, gpu_server, cpu_server, attribution)
+        for path in (
+            executable,
+            config,
+            engine,
+            ledger,
+            model,
+            gpu_server,
+            cpu_server,
+            attribution,
+            build / "README.md",
+            build / game_runtime.PYTHON_EXE,
+            build / "python" / "LICENSE.txt",
+            build / "python" / "rating" / "cli.py",
+            build / game_runtime.RATING_POOLS,
+            build / game_runtime.STOCKFISH_EXE,
+            build / game_runtime.STOCKFISH_EXE.parent / "SOURCE.md",
+            build / game_runtime.STOCKFISH_SOURCE / "Copying.txt",
+            build / game_runtime.STOCKFISH_SOURCE / "src" / "Makefile",
+            build / game_runtime.STOCKFISH_SOURCE / "src" / game_runtime.NETWORK_NAME,
+            build / "tts" / "TTS_MANIFEST.json",
+            build / "tts" / "model-manifest.json",
+            build / "tts" / "python" / "python.exe",
+            build / "services" / "tts" / "app.py",
+            build / "services" / "tts" / "requirements.lock.txt",
+            build / "services" / "tts" / "WEIGHTS_LICENSE.txt",
+        )
         if not path.is_file()
     ]
     if missing:
@@ -421,6 +610,14 @@ def main() -> int:
             print(json.dumps(result, indent=2))
         else:
             print("missing files:\n  " + "\n  ".join(missing), file=sys.stderr)
+        return 1
+
+    try:
+        tts_bundle = _verify_tts_payload(build)
+        result["tts_bundle"] = tts_bundle
+    except (OSError, ValueError) as error:
+        result["error"] = f"TTS package validation: {error}"
+        print(json.dumps(result, indent=2) if args.json else result["error"], file=sys.stderr)
         return 1
 
     try:
@@ -488,6 +685,17 @@ def main() -> int:
             print(json.dumps(result, indent=2) if args.json else result["error"], file=sys.stderr)
             return 1
 
+    for relative, expected in (
+        (game_runtime.STOCKFISH_EXE, game_runtime.STOCKFISH_EXE_SHA256),
+        (game_runtime.STOCKFISH_SOURCE / "src" / game_runtime.NETWORK_NAME,
+         game_runtime.NETWORK_SHA256),
+        *((Path("licenses") / name, digest) for name, _, digest in game_runtime.COMPONENT_NOTICES),
+    ):
+        if not (build / relative).is_file() or _sha256(build / relative) != expected:
+            result["error"] = f"SHA-256 mismatch: {relative.as_posix()}"
+            print(json.dumps(result, indent=2) if args.json else result["error"], file=sys.stderr)
+            return 1
+
     staged = _stage(build)
     result["staged"] = str(staged)
     try:
@@ -521,22 +729,38 @@ def main() -> int:
             return 1
 
         smoke_port = _free_port()
+        tts_smoke_port = _free_port()
         returncode, output, log = _run_game(
             staged / "CaissaGame.exe",
             staged,
             smoke_port,
+            tts_smoke_port=tts_smoke_port,
             restart_smoke=args.restart_smoke,
             backend=args.backend,
         )
-        result["game"] = {"returncode": returncode, "smoke_port": smoke_port}
+        result["game"] = {
+            "returncode": returncode,
+            "smoke_port": smoke_port,
+            "tts_smoke_port": tts_smoke_port,
+        }
         expected_root = f"root={staged}"
         expected_config = f"config={staged / 'config' / 'game-bots.json'}"
         layout_ok = expected_root in log and expected_config in log
         llm, smoke_error = _assess_llm_smoke(log, args.backend, args.restart_smoke)
+        tts, tts_smoke_error = _assess_tts_smoke(
+            log, tts_smoke_port, tts_bundle["voice_id"]
+        )
         child_pids = [int(pid) for pid in llm["child_pids"]]
+        tts_child_pids = [int(pid) for pid in tts["child_pids"]]
         result["actual_backend"] = llm["backend"]
         result["replacement_backend"] = llm["restart"].get("replacement_backend")
         result["game"]["layout_log"] = layout_ok
+        result["game"]["stockfish"] = (
+            f"package-smoke: stockfish=ok path={staged / game_runtime.STOCKFISH_EXE}" in log
+        )
+        result["game"]["rating"] = (
+            f"package-smoke: rating=ok path={staged / game_runtime.PYTHON_EXE}" in log
+        )
         port_closed = _wait_until(lambda: not _port_open(smoke_port))
         child_gone = bool(child_pids) and all(
             _wait_until(lambda pid=pid: not _process_alive(pid)) for pid in child_pids
@@ -544,13 +768,28 @@ def main() -> int:
         llm["port_closed"] = port_closed
         llm["child_gone"] = child_gone
         result["game"]["llm"] = llm
+        tts_port_closed = _wait_until(lambda: not _port_open(tts_smoke_port))
+        tts_child_gone = bool(tts_child_pids) and all(
+            _wait_until(lambda pid=pid: not _process_alive(pid)) for pid in tts_child_pids
+        )
+        tts["port_closed"] = tts_port_closed
+        tts["child_gone"] = tts_child_gone
+        result["game"]["tts"] = tts
         result["game"]["log_tail"] = (log or output)[-1500:]
         if returncode != 0:
             result["error"] = f"exported game exited {returncode}"
         elif not layout_ok:
             result["error"] = "exported game did not log the staged engine/config root"
+        elif not result["game"]["stockfish"] or not result["game"]["rating"]:
+            result["error"] = "exported game did not exercise the staged Stockfish and rating runtimes"
         elif smoke_error:
             result["error"] = smoke_error
+        elif tts_smoke_error:
+            result["error"] = tts_smoke_error
+        elif not result["game"]["tts"]["child_gone"]:
+            result["error"] = "owned Chatterbox child did not shut down"
+        elif not result["game"]["tts"]["port_closed"]:
+            result["error"] = "owned Chatterbox loopback port remained open"
         elif not result["game"]["llm"]["child_gone"]:
             result["error"] = "owned llama.cpp child did not shut down"
         elif result["game"]["llm"]["port_closed"] is False:
@@ -560,7 +799,7 @@ def main() -> int:
         else:
             result["ok"] = True
         if not result["ok"]:
-            for pid in child_pids:
+            for pid in sorted(set(child_pids + tts_child_pids)):
                 if _process_alive(pid):
                     subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
     finally:
@@ -600,6 +839,13 @@ def main() -> int:
                     f"ordered={restart.get('ordered')} "
                     f"replacement_dialogue={restart.get('replacement_dialogue_from_model')}"
                 )
+        tts = result.get("game", {}).get("tts", {})
+        if tts:
+            print(
+                f"  tts: voice={tts.get('voice')} sample_rate={tts.get('sample_rate')} "
+                f"owned={tts.get('owned')} child_stopped={tts.get('child_gone')} "
+                f"port_closed={tts.get('port_closed')}"
+            )
         print(f"  staged: {staged}")
         if not result["ok"]:
             print(result.get("error", "unknown failure"), file=sys.stderr)

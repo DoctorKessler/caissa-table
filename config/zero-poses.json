@@ -1,0 +1,101 @@
+[
+  {
+    "pose_id": "neutral_1",
+    "intent": "Default listening and factual statements",
+    "animation_state": "zero_neutral_1",
+    "fallback_pose": null,
+    "min_hold_seconds": 2.0,
+    "supports_talking": true,
+    "interruptibility": "any_time"
+  },
+  {
+    "pose_id": "neutral_2",
+    "intent": "Attentive listening with a softer stance",
+    "animation_state": "zero_neutral_2",
+    "fallback_pose": "neutral_1",
+    "min_hold_seconds": 2.0,
+    "supports_talking": true,
+    "interruptibility": "any_time"
+  },
+  {
+    "pose_id": "arms_folded",
+    "intent": "Skeptical, withholding or evaluating a claim",
+    "animation_state": "zero_arms_folded",
+    "fallback_pose": "neutral_1",
+    "min_hold_seconds": 2.4,
+    "supports_talking": true,
+    "interruptibility": "after_beat"
+  },
+  {
+    "pose_id": "hands_clasped",
+    "intent": "Patient, concerned or deliberately restrained",
+    "animation_state": "zero_hands_clasped",
+    "fallback_pose": "neutral_1",
+    "min_hold_seconds": 2.4,
+    "supports_talking": true,
+    "interruptibility": "after_beat"
+  },
+  {
+    "pose_id": "talking_1",
+    "intent": "Open conversational explanation",
+    "animation_state": "zero_talking_1",
+    "fallback_pose": "neutral_1",
+    "min_hold_seconds": 2.4,
+    "supports_talking": true,
+    "interruptibility": "after_beat"
+  },
+  {
+    "pose_id": "talking_2",
+    "intent": "Explaining while inviting a response",
+    "animation_state": "zero_talking_2",
+    "fallback_pose": "neutral_1",
+    "min_hold_seconds": 2.4,
+    "supports_talking": true,
+    "interruptibility": "after_beat"
+  },
+  {
+    "pose_id": "talking_3",
+    "intent": "Measured emphasis on a coaching point",
+    "animation_state": "zero_talking_3",
+    "fallback_pose": "neutral_1",
+    "min_hold_seconds": 2.4,
+    "supports_talking": true,
+    "interruptibility": "after_beat"
+  },
+  {
+    "pose_id": "talking_4",
+    "intent": "More animated emphasis or surprise",
+    "animation_state": "zero_talking_4",
+    "fallback_pose": "neutral_1",
+    "min_hold_seconds": 2.4,
+    "supports_talking": true,
+    "interruptibility": "after_beat"
+  },
+  {
+    "pose_id": "talking_5",
+    "intent": "Shrug or wry conversational punctuation",
+    "animation_state": "zero_talking_5",
+    "fallback_pose": "neutral_1",
+    "min_hold_seconds": 2.4,
+    "supports_talking": true,
+    "interruptibility": "after_beat"
+  },
+  {
+    "pose_id": "thinking",
+    "intent": "Considering a question or reflecting before answering",
+    "animation_state": "zero_thinking",
+    "fallback_pose": "neutral_1",
+    "min_hold_seconds": 1.5,
+    "supports_talking": false,
+    "interruptibility": "after_beat"
+  },
+  {
+    "pose_id": "eureka",
+    "intent": "A useful insight has landed and Zero names it",
+    "animation_state": "zero_eureka",
+    "fallback_pose": "neutral_2",
+    "min_hold_seconds": 2.0,
+    "supports_talking": true,
+    "interruptibility": "after_beat"
+  }
+]

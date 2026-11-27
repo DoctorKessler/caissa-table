@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/Blockout.tscn" id="1_base"]
+
+[node name="ZeroStage" instance=ExtResource("1_base")]
+CaptureOnReady = false
+DisplayStage = true
+MountZero = true
+InitialPov = 1

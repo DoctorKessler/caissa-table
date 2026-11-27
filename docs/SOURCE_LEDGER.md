@@ -52,6 +52,15 @@ an input to the entry; both are reproducible from the repo and the kit.
 | Caissa engine, Windows x64 AVX2/BMI2 | 2.0 | MIT | `5846245ddd8440a388119449f03e85c74587e8ef673d70f52685535be29aaa69` | https://github.com/Witek902/Caissa/releases/tag/2.0 |
 | Caissa evaluation net | eval-ml-8-152B-spsa (embedded in the 2.0 binary) | MIT | covered by the engine hash above | https://github.com/Witek902/Caissa-Nets/releases/tag/eval-ml-8-152B-spsa |
 | Stockfish engine, Windows x64 universal | 19 (sf_19) | GPLv3 | `45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0` | https://github.com/official-stockfish/Stockfish/releases/tag/sf_19 |
+| Stockfish release archive (binary, matching source and build instructions) | 19 (sf_19) | GPLv3 | `3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7` | https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip |
+| Stockfish embedded network, also shipped as a source build input | `nn-1a298aa575a0.nnue` | GPLv3 | `1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2` | https://tests.stockfishchess.org/api/nn/nn-1a298aa575a0.nnue |
+| CPython Windows embeddable x64 | 3.14.10 | PSF and included third-party notices | `90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159` | https://www.python.org/downloads/release/python-31410/ |
+
+The Windows package extracts those pinned archives with
+`scripts/windows_rating_runtime.py`. Stockfish's source tree accompanies the
+separate UCI binary. CPython runs the rating module with the standard library
+and a generated JSON copy of the measured YAML pools. The same script pins
+the upstream component notices copied to the package's `licenses/` directory.
 
 Caissa and Stockfish are gitignored. Caissa is the default shipped engine. Stockfish
 is GPLv3: it may be distributed with the game only as this distinct UCI executable,
@@ -91,15 +100,18 @@ recorded here before it ships.
 | llama.cpp CUDA runtime DLL zip | `b12651` | MIT | `8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6` | same release |
 | llama.cpp Windows CPU x64 runtime zip | `b12651` | MIT | `b2d794fa7587aba29f654d717ff9b73e31caeabf50a7766692903008bbe0855d` | same release |
 | Qwen3.5-4B Q4_K_M GGUF | `ggml-org` rev `8d43d974…` | Apache-2.0 | `217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14` | https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF |
-| Chatterbox Turbo weights | HF snapshot `749d1c1a46eb10492095d68fbcf55691ccf137cd` | MIT | snapshot hash is the revision; vendor before shipping | https://huggingface.co/ResembleAI/chatterbox-turbo |
-| Chatterbox Turbo Python package | `0.1.7` | MIT | pin in `services/tts/requirements.txt` | https://pypi.org/project/chatterbox-tts/0.1.7/ |
+| Chatterbox Turbo weights | HF snapshot `749d1c1a46eb10492095d68fbcf55691ccf137cd` | MIT | exact snapshot copied by `scripts/windows_tts_runtime.py`; notice at `services/tts/WEIGHTS_LICENSE.txt` | https://huggingface.co/ResembleAI/chatterbox-turbo |
+| Chatterbox Turbo Python package | `0.1.7` | MIT | direct pin in `services/tts/pyproject.toml`; full graph and hashes in `services/tts/requirements.lock.txt` | https://pypi.org/project/chatterbox-tts/0.1.7/ |
+| Zero voice reference `sam.wav` | original project-owner recording, 6.62 s, mono PCM16 24 kHz | project-owner distribution clearance | 317,804 bytes; SHA-256 `84f8503b62e59fb0430b15403bca008c3d7e67ca767f874e0747f117bd7353fd`; selected by `lore/zero/voice-manifest.json` | `services/tts/voices/sam.wav` |
+| Chatterbox service Python runtime | CPython `3.13.12` | PSF | dependency graph pinned by `services/tts/requirements.lock.txt`; package includes the runtime and third-party notices | python.org Windows runtime |
 | Gera.Chess referee | `1.2.0` | MIT | NuGet package pin in `src/Caissa.Core/Caissa.Core.csproj` | https://www.nuget.org/packages/Gera.Chess/1.2.0 |
 | Godot engine, .NET build | `4.7.2.stable` | MIT | installed at `C:/Users/cvmat/Desktop/Godot Stuff/Godot .Net/` | https://godotengine.org/download |
 | godot-mcp editor addon | `0.6.0` | no licence file in the local copy | copied under `game/godot/addons/godot_mcp`; editor tooling only | local install, audit or remove before shipping |
 
-The runtime and model files stay gitignored at the repository root, but the
-Windows package copies both llama.cpp trees and the GGUF under `build/windows/`;
-that generated export is also not committed. The three llama.cpp archives are enforced in `scripts/setup_ai.py` as
+The runtime and model caches stay gitignored in the repository, but the Windows
+package copies both llama.cpp trees, the GGUF, and the pinned Chatterbox Python
+runtime/model/selected voice under `build/windows/`; that generated export is
+also not committed. The three llama.cpp archives are enforced in `scripts/setup_ai.py` as
 `LLAMA_ASSETS` pins: **358,031,654 bytes / `1a6c090f…`** for the CUDA runtime,
 **391,443,627 bytes / `8c79a9b2…`** for the CUDA DLLs, and **25,096,571 bytes /
 `b2d794fa…`** for the CPU fallback. All three are verified before any archive is
@@ -123,8 +135,8 @@ exact copies that were inspected. The owner initially reported all four as
 CC-BY. That is correct for the tunnel, chess set and table; the fourth BlendSwap
 asset, the retired AlexanderLee trainer, is **CC-BY-SA 3.0**, as stated by the
 model's own `Usage` text block and its BlendSwap page. The current QBX trainer has
-no formal CC licence text; the author granted broad written permission to use
-the exact v1.1 files, and the official CC0/CC-BY designation is pending in
+no formal CC licence text; the author's written permission is recorded for the
+exact v1.1 files; no CC0/CC-BY licence has been agreed. See
 `QBX-LIC-PIN-01` below. Source URLs and author
 profiles were verified on BlendSwap on 2026-11-24.
 
@@ -149,13 +161,13 @@ permission are pinned in `QBX-LIC-PIN-01`, not treated as a named CC licence.
 
 The shipped notice is `game/ATTRIBUTION.md`. It names the QBX trainer, carries
 the closed `QBX-LIC-PIN-01`, and the release check requires Maxpath, Phuong2647,
-Kuimi3D.com and QBX. The pin is not a named CC licence; the official CC0/CC-BY
-designation remains the formalization item.
+Kuimi3D.com and QBX. The pin is not a named CC licence; no CC0/CC-BY licence has
+been agreed.
 
 Attribution line in the shipped notice: "Metro Tunnel by Maxpath (CC-BY), Chess
 set by Phuong2647 (CC-BY), Simple Classic Table by Kuimi3D.com (CC-BY), and
-Trainer body from QBX Pose Asset Pack v1.1 (no formal CC licence; author
-granted broad written permission; official CC0/CC-BY pending;
+Trainer body from QBX Pose Asset Pack v1.1 (no formal CC licence; author's
+written permission recorded; no CC0/CC-BY licence agreed;
 `QBX-LIC-PIN-01` closed); modified versions are
 described in `game/ATTRIBUTION.md`."
 
@@ -168,9 +180,9 @@ pieces are re-origined, scaled ×0.02236 and given new materials; the table is
 scaled ×1.30 and its textures downscaled to 2048; the trainer body is scaled to
 1.72 m, given one matte black material, its `Idle 01 F` pose baked into a static
 mesh, and exported with no animation. The QBX source has no formal licence
-text. Its exact v1.1 download is offered free of charge, and the author granted
-broad written permission to use it; the official CC0/CC-BY designation is
-pending in `QBX-LIC-PIN-01` below. The trainer is used under that recorded
+text. Its exact v1.1 download is offered free of charge, and the author's
+written permission is recorded for it; no CC0/CC-BY licence has been agreed, as
+recorded in `QBX-LIC-PIN-01` below. The trainer is used under that recorded
 permission and is not distributed under the retired trainer's CC-BY-SA terms.
 
 Exception: `Tunnel.blend` embeds `Bioshock-Infinite.jpg` on three small planes.
@@ -189,9 +201,9 @@ These were added to the owner's source folder for the pose exploration. The
 QBX pack is now the **selected trainer candidate**; the `ellie_animation` is a
 fallback fully modeled character; the rigged hand and chair are not used in the
 current camera-only plan. The QBX pack has no licence file in the supplied
-folder. The exact v1.1 download is offered free of charge; the author granted
-broad written permission to use it, while the official CC0/CC-BY designation
-remains pending in `QBX-LIC-PIN-01` below. The trainer is used under that
+folder. The exact v1.1 download is offered free of charge; the author's
+written permission is recorded for it; no CC0/CC-BY licence has been agreed, as
+recorded in `QBX-LIC-PIN-01` below. The trainer is used under that
 recorded permission. The
 `ellie_animation` is CC-BY from Blender.org, supplied by the creator of Sprite
 Fright; the rigged hand still needs its exact source confirmed. The resulting
@@ -200,7 +212,7 @@ applied or shipped.
 
 | Asset | File | Bytes | SHA-256 | Licence / source status |
 | --- | --- | ---: | --- | --- |
-| QBX pose asset pack v1.1 (**selected trainer**) | `poses/QBX Pose Asset Pack v1.1.blend` | 207,728,596 | `f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef` | No formal CC licence; exact v1.1 is offered at `$0+` on Gumroad (2026-11-25); author granted broad written permission; official CC0/CC-BY pending; see `QBX-LIC-PIN-01`; Blender Female/Male pose catalog |
+| QBX pose asset pack v1.1 (**selected trainer**) | `poses/QBX Pose Asset Pack v1.1.blend` | 207,728,596 | `f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef` | No formal CC licence; exact v1.1 is offered at `$0+` on Gumroad (2026-11-25); author's written permission recorded; no CC0/CC-BY licence agreed; see `QBX-LIC-PIN-01`; Blender Female/Male pose catalog |
 | Ellie animation reference | `poses/ellie_animation/ellie_animation.blend` | 25,591,121 | `20e00af5488721c5bf5a10534e7f6a5cef667849c671773daf8348b7c1237b9e` | CC-BY, Blender.org; supplied by the creator of Sprite Fright (owner note, 2026-11-24); exact page to record |
 | Rigged hand | `rigged hand (cc-by Human hand with rig xpau013 blendswap.com)/Human hand with rig.blend` | 722,168 | `ed95a6f7546295b6ab23a5c85100587827e931bb9f26d76f54a0834fd2d8f9a5` | Folder labels CC-BY, xpau013, BlendSwap; no licence file; exact BlendSwap URL to confirm |
 | Folding chair | `folding chair/Giovagiova_Folding_chair.blend` | 2,931,976 | `7fdf83530396b196040f3b051cc2e62acf9fff3ff3feb0b6935c2ea23f14bae4` | CC-BY 3.0, Giovagiova, BlendSwap 82003; `82003 - LICENSE.html` supplied |
@@ -223,7 +235,7 @@ character:
 | Pose data | 482 single-frame pose actions; selected `Idle 01 F`, applied through its legacy action slot |
 | Target scale | posed height 1.6898 m; ×1.0179 to 1.72 m; feet at z = 0; faces +Z |
 | Treatment | one matte black material (`#050505`, roughness 1.0, specular 0); unshaded black silhouette override in the blockout; pose baked; armature, male objects, cameras and all actions removed from the export |
-| Licence status | exact v1.1 offered free of charge on Gumroad (2026-11-25); no licence/terms file; author granted broad written permission; official CC0/CC-BY pending; see `QBX-LIC-PIN-01` |
+| Licence status | exact v1.1 offered free of charge on Gumroad (2026-11-25); no licence/terms file; author's written permission recorded; no CC0/CC-BY licence agreed; see `QBX-LIC-PIN-01` |
 
 ### Baked trainer export (2026-11-24)
 
@@ -258,9 +270,8 @@ preserved in its archived `trainer_*_pack.json` manifest.
 
 ### Licence pin — QBX (QBX-LIC-PIN-01)
 
-**Status: closed — author permission recorded; official CC type pending.**
-Free distribution of the exact v1.1 pack is confirmed; the author has not yet
-added a CC0/CC-BY declaration.
+**Status: closed for permission; no CC licence has been agreed.**
+Free distribution of the exact v1.1 pack is confirmed.
 
 Exact copy audited 2026-11-25: `QBX Pose Asset Pack v1.1.blend`, 207,728,596
 bytes, SHA-256 `f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef`.
@@ -270,36 +281,10 @@ catalog definitions, not terms. The `.blend` has no text blocks and no custom
 properties naming a licence (checked with Blender 5.3.0).
 
 The exact v1.1 product page (https://qbx.gumroad.com/l/qbxpap, accessed
-2026-11-25) states:
-
-- "$0+" and "Name a fair price" (the public product JSON reports
-  `price_cents: 0`, `is_pay_what_you_want: true`, `updated_at:
-  2025-11-04T17:56:09Z`).
-- "A free Pose Asset Pack for Blender."
-- "Free Pose Asset Pack v1.1 created and tested in Blender 3.6.0 and 4.5.4..."
-- "Includes: 3 files · BLEND, TXT, TXT~ · 198.1 MB"
-- "A .blend File containing Pose Assets"
-
+2026-11-25) lists it at "$0+" / "Name a fair price", calls it "Free Pose Asset
+Pack v1.1...", and lists "Includes: 3 files · BLEND, TXT, TXT~ · 198.1 MB".
 It has no licence/terms section, and the public product JSON has no licence
-field (`attributes` is empty, `refund_policy` is null).
-
-The creator's v1.1 release post (Reddit, 2024-08-21,
-https://www.reddit.com/user/qbxpapreddit/comments/1exq65o/qbx_pose_asset_pack_v11_now_with_categorized/)
-says: "The new version is now available on Gumroad for download as a ZIP file or
-as separate files" and "The .blend file and the 2 catalog files need to be in the
-same folder". It contains no usage grant; the separate permission recorded below
-is the authorization.
-
-Earlier v1.0 statements confirm the creator's free-of-charge intent, but they are
-not v1.1 terms and still do not grant redistribution or commercial use:
-
-- "The .blend file is up for free..." — Blender Artists, 2024-05-21,
-  https://blenderartists.org/t/is-there-a-pose-library-where-i-can-download-and-install-poses-into-blender/590923/8
-- "freely available QBX Pose Asset Pack for Blender." — Reddit, 2024-05-21,
-  https://www.reddit.com/user/qbxpapreddit/comments/1cxau91/free_pose_asset_pack_for_blender
-
-None of these public statements is a v1.1 usage grant; the separate written
-permission recorded below is the authorization.
+field.
 
 **Author permission (recorded 2026-11-25):** the project owner supplied QBX's
 exact written response:
@@ -307,28 +292,15 @@ exact written response:
 > "Yeah, man, you can use it however you'd like. I haven't touched it in a long
 > time."
 
-The author granted broad permission to use the pack; no restriction on use is
-stated. This is not a named or CC licence. The project still credits QBX in
-`game/ATTRIBUTION.md`.
+The response is the recorded permission for this project; no CC licence is
+named. QBX is credited in `game/ATTRIBUTION.md`.
 
-**Official CC type:** pending and non-blocking. The author has not yet added a
-CC0/CC-BY declaration. The owner plans to ask him to add one; if he declines,
-the owner plans to fork the project and add the chosen CC terms himself. Until
-that designation is recorded, do not label the pack CC0 or CC-BY.
+**CC formalization:** no CC0/CC-BY licence has been agreed. The owner plans to
+ask the author to add one, or fork and add it. Until a licence is recorded, do
+not label the pack CC0 or CC-BY.
 
-**Confirmed:** the exact v1.1 pack is offered free of charge; the download
-contains no licence/terms file and names no licence. The author granted broad
-written permission to use it however the project wishes.
-
-**Formalization items:**
-
-1. Official CC0/CC-BY designation: creator to add it, or owner to fork and add it.
-2. If the author states an attribution preference or adds a CC licence, update
-   the shipped notice.
-
-`QBX-LIC-PIN-01` is closed for permission. The official CC type is a separate
-formalization item; it is not a permission gate, and the pack is not yet labelled
-CC0 or CC-BY.
+`QBX-LIC-PIN-01` is closed for permission. The missing CC label is a separate
+formality, not a permission gate.
 
 
 This replaces the AlexanderLee trainer. That figure is a 33-bone custom rig with
@@ -338,5 +310,5 @@ and its renders are an obsolete experiment, not an input.
 
 The Ellie animation is a fully modeled, finished CC-BY character, but it carries
 a 1,867-bone production rig and a duplicated character/helper set. It is a
-fallback if a fully modeled trainer is required, or if the official CC type
-cannot be secured, not the current selection.
+fallback if a fully modeled trainer is required, or if no CC licence is agreed,
+not the current selection.

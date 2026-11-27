@@ -1,0 +1,54 @@
+{
+  "schema": "caissa/zero-scripted-lines/v1",
+  "character": "zero",
+  "revision": 1,
+  "clip_directory": "res://assets/voice/zero_scripted",
+  "note": "Fixed model-free fallback lines. Dynamic fact-bearing scripted lines remain live-synthesized; the runtime matches these exact normalized texts before falling back to TTS.",
+  "lines": [
+    {
+      "line_id": "session_start_default",
+      "clip_id": "zero_scripted_session_start",
+      "text": "I'm here, Uncle Rad. Let's begin."
+    },
+    {
+      "line_id": "direct_question",
+      "clip_id": "zero_scripted_direct_question",
+      "text": "I can see the board, but I can't answer that from the facts I have. Ask me for an evaluation, a hint, your last move, or your progress."
+    },
+    {
+      "line_id": "inactivity_no_evaluation",
+      "clip_id": "zero_scripted_inactivity_no_evaluation",
+      "text": "I'm still here. Take your time; I will not guess at the position."
+    },
+    {
+      "line_id": "evaluation_unavailable",
+      "clip_id": "zero_scripted_evaluation_unavailable",
+      "text": "I do not have a fresh engine evaluation for this position."
+    },
+    {
+      "line_id": "hint_unavailable",
+      "clip_id": "zero_scripted_hint_unavailable",
+      "text": "I do not have a fresh engine hint, and I will not guess a move."
+    },
+    {
+      "line_id": "last_move_none",
+      "clip_id": "zero_scripted_last_move_none",
+      "text": "You have not made a move in this game yet."
+    },
+    {
+      "line_id": "performance_insufficient",
+      "clip_id": "zero_scripted_performance_insufficient",
+      "text": "I do not have enough completed games to assess your performance yet, and I will not invent an assessment."
+    },
+    {
+      "line_id": "assistance_default",
+      "clip_id": "zero_scripted_assistance_default",
+      "text": "Ask me for an evaluation, a hint, your last move, or your progress."
+    },
+    {
+      "line_id": "unknown",
+      "clip_id": "zero_scripted_unknown",
+      "text": "I can only use the facts the table has verified."
+    }
+  ]
+}

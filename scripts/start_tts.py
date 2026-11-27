@@ -3,8 +3,8 @@
     python scripts/start_tts.py --check
     python scripts/start_tts.py --mock --port 8766
 
-Loads the model in the service process; the first start downloads weights into
-models/hf (gitignored). The game only talks to loopback HTTP.
+Loads the model in the service process. The shipping environment is locked in
+services/tts/requirements.lock.txt; the game only talks to loopback HTTP.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVICE = ROOT / "services" / "tts"
-PYTHON = SERVICE / ".venv" / "Scripts" / "python.exe"
+PYTHON = SERVICE / ".venv-shipping" / "Scripts" / "python.exe"
 LOG_FILE = ROOT / "tmp" / "tts-server.log"
 PID_FILE = ROOT / "tmp" / "tts-server.pid"
 
@@ -37,8 +37,8 @@ def _health(port: int, timeout: float = 2.0) -> dict | None:
 def start(port: int, mock: bool) -> subprocess.Popen:
     if not PYTHON.is_file():
         raise SystemExit(
-            "TTS environment missing. Follow services/tts/README.md to create "
-            "services/tts/.venv with Python 3.11 and install requirements.txt."
+            "TTS environment missing. Follow services/tts/README.md to sync "
+            "services/tts/.venv-shipping with Python 3.13.12 and uv."
         )
 
     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)

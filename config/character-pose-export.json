@@ -1,0 +1,112 @@
+{
+  "schema": "caissa/character-pose-export-config/v1",
+  "character_id": "zero",
+  "source_library": "artifacts/qbx_talking_pose_library_2026-11-25.blend",
+  "source_manifest": "artifacts/qbx_talking_pose_library_2026-11-25.json",
+  "rig_object": "Female",
+  "output_directory": "game/godot/assets/poses/zero",
+  "manifest_file": "manifest.json",
+  "groups": [
+    {
+      "id": "conversational",
+      "label": "Conversational",
+      "directory": "conversational"
+    },
+    {
+      "id": "emotional",
+      "label": "Emotional and attentive",
+      "directory": "emotional"
+    }
+  ],
+  "render": {
+    "engine": "BLENDER_EEVEE",
+    "frame": 0,
+    "width": 500,
+    "height": 700,
+    "resolution_percentage": 100,
+    "film_transparent": true,
+    "dither_intensity": 0.0,
+    "view_transform": "Standard",
+    "view_look": "None",
+    "png_compression": 15,
+    "camera": {
+      "type": "ORTHO",
+      "location": [0.0, -4.0, 1.0],
+      "target": [0.0, 0.0, 0.95],
+      "ortho_scale": 2.5,
+      "clip_start": 0.01,
+      "clip_end": 100.0
+    },
+    "world_origin_pixel": [250, 616],
+    "pixels_per_meter": 280.0,
+    "anchor_tolerance_px": 10
+  },
+  "poses": [
+    {
+      "id": "talking_1",
+      "action": "Talking Pose 1 F",
+      "group": "conversational",
+      "tags": ["talking", "explanation", "open", "presenting"]
+    },
+    {
+      "id": "talking_2",
+      "action": "Talking Pose 2 F",
+      "group": "conversational",
+      "tags": ["talking", "explanation", "inviting", "both_hands"]
+    },
+    {
+      "id": "talking_3",
+      "action": "Talking Pose 3 F",
+      "group": "conversational",
+      "tags": ["talking", "emphasis", "measured", "chest"]
+    },
+    {
+      "id": "talking_4",
+      "action": "Talking Pose 4 F",
+      "group": "conversational",
+      "tags": ["talking", "emphasis", "animated", "palm_up"]
+    },
+    {
+      "id": "talking_5",
+      "action": "Talking Pose 5 F (Shrug)",
+      "group": "conversational",
+      "tags": ["talking", "shrug", "wry", "punctuation"]
+    },
+    {
+      "id": "thinking",
+      "action": "Thinking F",
+      "group": "emotional",
+      "tags": ["emotional", "thinking", "considering", "reflective"]
+    },
+    {
+      "id": "eureka",
+      "action": "Eureka F",
+      "group": "emotional",
+      "tags": ["emotional", "eureka", "insight", "discovery"]
+    },
+    {
+      "id": "neutral_1",
+      "action": "Neutral 1 F",
+      "group": "emotional",
+      "tags": ["neutral", "idle", "listening", "default"]
+    },
+    {
+      "id": "neutral_2",
+      "action": "Neutral 2 F",
+      "group": "emotional",
+      "tags": ["neutral", "listening", "attentive", "softer"]
+    },
+    {
+      "id": "arms_folded",
+      "action": "Arms Folded F",
+      "group": "emotional",
+      "tags": ["emotional", "skeptical", "evaluating", "guarded"]
+    },
+    {
+      "id": "hands_clasped",
+      "action": "Hands Clasped F",
+      "group": "emotional",
+      "tags": ["emotional", "patient", "concerned", "restrained"]
+    }
+  ]
+}

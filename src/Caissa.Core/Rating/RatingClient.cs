@@ -37,31 +37,29 @@ public sealed record RatingSnapshot(
     string Scale);
 
 /// <summary>
-/// Development bridge to <c>python -m rating.cli</c>, the single rating authority.
+/// Bridge to <c>python -m rating.cli</c>, the single rating authority.
 /// It passes the finished PGN's SHA-256 so the ledger can reject tampered results.
 /// </summary>
-/// <remarks>
-/// This requires the workspace Python. A shipping build must either bundle an
-/// audited CPython for this CLI or port the Glicko-2 service to C#; until then the
-/// game hides the rating panel instead of inventing a number.
-/// </remarks>
 public sealed class RatingClient
 {
     private readonly string _pythonPath;
     private readonly string _databasePath;
     private readonly string _workingDirectory;
     private readonly string _poolId;
+    private readonly string? _poolsPath;
 
     public RatingClient(
         string pythonPath,
         string databasePath,
         string workingDirectory,
-        string poolId = "standard-rapid-v1")
+        string poolId = "standard-rapid-v1",
+        string? poolsPath = null)
     {
         _pythonPath = pythonPath;
         _databasePath = databasePath;
         _workingDirectory = workingDirectory;
         _poolId = poolId;
+        _poolsPath = poolsPath;
     }
 
     /// <summary>Record one finished game and return the player's new snapshot.</summary>
@@ -121,8 +119,8 @@ public sealed class RatingClient
         if (!File.Exists(_pythonPath))
         {
             throw new RatingException(
-                $"rating backend not found at '{_pythonPath}'. Run the workspace setup, " +
-                "or play unrated until the shipping rating runtime is chosen.");
+                $"rating backend not found at '{_pythonPath}'. Restore the packaged runtime " +
+                "or run the workspace setup.");
         }
 
         var startInfo = new ProcessStartInfo
@@ -136,10 +134,16 @@ public sealed class RatingClient
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
+        startInfo.ArgumentList.Add("-B");
         startInfo.ArgumentList.Add("-m");
         startInfo.ArgumentList.Add("rating.cli");
         startInfo.ArgumentList.Add("--db");
         startInfo.ArgumentList.Add(_databasePath);
+        if (_poolsPath is not null)
+        {
+            startInfo.ArgumentList.Add("--pools");
+            startInfo.ArgumentList.Add(_poolsPath);
+        }
         foreach (var argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);

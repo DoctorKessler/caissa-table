@@ -36,6 +36,7 @@ tests/**/obj/
 
 # Dedicated Chatterbox Python 3.11 environment.
 services/tts/.venv/
+services/tts/.venv-shipping/
 services/tts/__pycache__/
 
 # Blender autosaves and review renders; the .blend source and accepted GLBs are
@@ -60,5 +61,6 @@ engines/networks/*.pnn
 build/
 dist/
 
-# Pinned lab-only Stockfish (GPL): never bundled in a share package or the game.
+# Local Stockfish (GPL). The Windows game packager stages the pinned release
+# separately with its source; bot share packages still exclude it.
 engines/stockfish/*.exe

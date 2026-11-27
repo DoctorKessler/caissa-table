@@ -13,6 +13,7 @@ Inputs
     --build-dir DIR      export directory, default build/windows
     --model FILE         GGUF model, default models/qwen3.5-4b-q4_k_m.gguf
     --runtime DIR        llama.cpp runtime root, default tools/llama.cpp
+    --runtime-cache DIR  pinned CPython and Stockfish cache, default tools/windows-runtime
     --hardlink-model     link instead of copy (local smoke only; not a portable
                          distribution layout)
     --json               emit one JSON object
@@ -20,22 +21,31 @@ Inputs
 Outputs
     build/windows/ATTRIBUTION.md
     build/windows/config/game-bots.json
+    build/windows/config/zero-poses.json
     build/windows/engines/caissa/caissa.exe
+    build/windows/engines/stockfish/stockfish.exe and source tree
+    build/windows/python/ (isolated CPython, SQLite, rating module and license)
+    build/windows/config/rating-pools.json (generated from the lab YAML)
+    build/windows/lore/zero/facts.json
     build/windows/models/qwen3.5-4b-q4_k_m.gguf
     build/windows/models/manifest.json
     build/windows/llama/llama-server.exe and DLLs
     build/windows/llama/cpu/llama-server.exe and DLLs
+    build/windows/services/tts/ and voices/<selected voice>.wav
+    build/windows/tts/python/ and models/hf/ (offline Chatterbox runtime)
+    build/windows/tts/TTS_MANIFEST.json and licenses/
     build/windows/COPY_MANIFEST.json
 
 Failure modes
     Missing exported executable, engine, config, model, either llama.cpp
-    server, or the scene attribution notice; a failed copy; a read/write error.
+    server, the Zero lore ledger, or the scene attribution notice; a failed
+    copy; a read/write error.
     Exits non-zero and does not claim a complete layout.
 
 Not copied by this script
-    Chatterbox/TTS environment and weights, Python and the rating ledger,
-    Stockfish, voice references. Those need separate shipping decisions; the
-    receipt lists them so a release cannot silently omit them.
+    Player rating data (created in the per-user game directory) and scene source
+    .blend files. The rating data is created at runtime; scene source is covered
+    by the shipped asset attribution notice.
 """
 
 from __future__ import annotations
@@ -46,7 +56,15 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
+
+if __package__:
+    from . import windows_rating_runtime as game_runtime
+    from . import windows_tts_runtime as tts_runtime
+else:
+    import windows_rating_runtime as game_runtime
+    import windows_tts_runtime as tts_runtime
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BUILD = ROOT / "build" / "windows"
@@ -55,6 +73,7 @@ DEFAULT_RUNTIME = ROOT / "tools" / "llama.cpp"
 MODEL_SIZE = 3_032_091_584
 MODEL_SHA256 = "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14"
 ATTRIBUTION = ROOT / "game" / "ATTRIBUTION.md"
+PLAYER_README = ROOT / "game" / "WINDOWS_README.md"
 
 
 def _resolve(value: str) -> Path:
@@ -76,8 +95,10 @@ def _copy(source: Path, target: Path, link: bool = False) -> str:
         # Metadata is not proof of content: a stale DLL can preserve both
         # size and mtime. Reuse only when the bytes are the same.
         if os.path.samefile(source, target):
-            return "existing"
-        if (
+            if link or source.resolve() == target.resolve():
+                return "existing"
+            # Replace a previous local smoke hardlink with a standalone copy.
+        elif (
             target.stat().st_size == source.stat().st_size
             and _sha256(source) == _sha256(target)
         ):
@@ -131,6 +152,10 @@ def main() -> int:
     parser.add_argument("--build-dir", default=str(DEFAULT_BUILD))
     parser.add_argument("--model", default=str(DEFAULT_MODEL))
     parser.add_argument("--runtime", default=str(DEFAULT_RUNTIME))
+    parser.add_argument(
+        "--runtime-cache", default=str(ROOT / "tools" / "windows-runtime"),
+        help="cache for pinned CPython and Stockfish downloads",
+    )
     parser.add_argument("--hardlink-model", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -141,6 +166,9 @@ def main() -> int:
     executable = build / "CaissaGame.exe"
     engine = ROOT / "engines" / "caissa" / "caissa.exe"
     config = ROOT / "config" / "game-bots.json"
+    pose_config = ROOT / "config" / "zero-poses.json"
+    ledger = ROOT / "lore" / "zero" / "facts.json"
+    voice_manifest = ROOT / "lore" / "zero" / "voice-manifest.json"
     gpu_server = runtime / "llama-server.exe"
     cpu_server = runtime / "cpu" / "llama-server.exe"
     attribution = ATTRIBUTION
@@ -149,10 +177,15 @@ def main() -> int:
         "exported executable": executable,
         "engine": engine,
         "config": config,
+        "Zero pose registry": pose_config,
+        "Zero lore ledger": ledger,
+        "Zero voice manifest": voice_manifest,
         "model": model,
         "GPU llama-server": gpu_server,
         "CPU llama-server": cpu_server,
         "scene attribution": attribution,
+        "player README": PLAYER_README,
+        "model manifest": ROOT / "models" / "manifest.json",
     }
     missing = [f"{label}: {path}" for label, path in required.items() if not path.is_file()]
     if missing:
@@ -175,8 +208,12 @@ def main() -> int:
 
     files = [_copy_attribution(build)]
     for source, relative in (
+        (PLAYER_README, Path("README.md")),
         (config, Path("config") / "game-bots.json"),
+        (pose_config, Path("config") / "zero-poses.json"),
         (engine, Path("engines") / "caissa" / "caissa.exe"),
+        (ledger, Path("lore") / "zero" / "facts.json"),
+        (voice_manifest, Path("lore") / "zero" / "voice-manifest.json"),
         (ROOT / "models" / "manifest.json", Path("models") / "manifest.json"),
     ):
         target = build / relative
@@ -207,6 +244,44 @@ def main() -> int:
             }
         )
 
+    try:
+        with tempfile.TemporaryDirectory(prefix="caissa-runtime-") as prepared:
+            payload = Path(prepared)
+            game_runtime.prepare(ROOT, _resolve(args.runtime_cache), payload)
+            for source in sorted(path for path in payload.rglob("*") if path.is_file()):
+                relative = source.relative_to(payload)
+                target = build / relative
+                mode = _copy(source, target)
+                files.append({
+                    "path": relative.as_posix(),
+                    "bytes": target.stat().st_size,
+                    "sha256": _sha256(target),
+                    "mode": mode,
+                    "role": "packaged rating or analysis runtime",
+                })
+    except (OSError, ValueError) as error:
+        print(f"cannot package rating and analysis runtime: {error}", file=sys.stderr)
+        return 1
+
+    try:
+        python_base, site_packages = tts_runtime.resolve_environment(ROOT)
+        tts_receipt = tts_runtime.prepare(
+            ROOT,
+            build,
+            python_base=python_base,
+            site_packages=site_packages,
+        )
+        files.extend(
+            {
+                **item,
+                "mode": "package",
+            }
+            for item in tts_receipt["files"]
+        )
+    except (OSError, ValueError) as error:
+        print(f"cannot package Chatterbox runtime: {error}", file=sys.stderr)
+        return 1
+
     model_target = build / "models" / model.name
     model_mode = _copy(model, model_target, link=args.hardlink_model)
     files.append(
@@ -231,20 +306,48 @@ def main() -> int:
             "backend_selection": "GPU device probe, then CPU fallback",
         },
         "not_included": [
-            "Chatterbox Turbo Python 3.11 environment and weights (services/tts, models/hf)",
-            "Python rating runtime and data/rating.sqlite3",
-            "Stockfish (optional GPLv3 separate executable)",
-            "licensed voice reference clips",
+            "Player rating data (created in the per-user game directory)",
             "scene source .blend files (the shipped notice covers the exported assets)",
         ],
-        "rating_runtime": "decision-required: bundle CPython or port Glicko-2 to C#",
+        "tts_runtime": {
+            "python_version": tts_receipt["python"]["version"],
+            "python_executable": tts_receipt["python"]["executable"],
+            "service_script": tts_receipt["service"]["script"],
+            "model": tts_receipt["model"],
+            "voice": tts_receipt["voice"],
+            "offline_model_loading": tts_receipt["offline_model_loading"],
+            "licenses": tts_receipt["licenses"],
+        },
+        "rating_runtime": {
+            "version": game_runtime.PYTHON_VERSION,
+            "executable": game_runtime.PYTHON_EXE.as_posix(),
+            "pools": game_runtime.RATING_POOLS.as_posix(),
+            "archive_sha256": game_runtime.PYTHON_SHA256,
+            "database": "user://rating.sqlite3",
+        },
+        "stockfish": {
+            "version": game_runtime.STOCKFISH_VERSION,
+            "executable": game_runtime.STOCKFISH_EXE.as_posix(),
+            "source": game_runtime.STOCKFISH_SOURCE.as_posix(),
+            "archive_sha256": game_runtime.STOCKFISH_SHA256,
+        },
         "required_beside_executable": [
             "ATTRIBUTION.md",
             "config/game-bots.json",
+            "config/zero-poses.json",
             "engines/caissa/caissa.exe",
+            "engines/stockfish/stockfish.exe and source/",
+            "python/ (embedded interpreter, rating module, license)",
+            "config/rating-pools.json",
+            "lore/zero/facts.json",
             "models/qwen3.5-4b-q4_k_m.gguf",
             "llama/llama-server.exe (and DLLs)",
             "llama/cpu/llama-server.exe (and DLLs)",
+            "services/tts/app.py and requirements.lock.txt",
+            "tts/python/ (isolated Chatterbox runtime)",
+            "tts/models/hf/ (pinned offline Chatterbox Turbo model)",
+            "services/tts/voices/<voice>.wav (project-owner recording)",
+            "tts/TTS_MANIFEST.json and licenses/ (runtime and notices)",
         ],
         "embedded_in_executable": [
             "Godot runtime and project PCK",
@@ -254,7 +357,7 @@ def main() -> int:
         "external_services": {
             "llama_url": "http://127.0.0.1:8080",
             "tts_url": "http://127.0.0.1:8765",
-            "note": "llama.cpp is bundled and supervised by CaissaGame; Chatterbox remains external and the game degrades to text-only if absent",
+            "note": "llama.cpp and Chatterbox are bundled and supervised by CaissaGame; both bind to loopback, and Zero uses text-only dialogue when speech is unavailable",
         },
     }
     receipt_path = build / "COPY_MANIFEST.json"

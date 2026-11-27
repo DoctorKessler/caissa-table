@@ -24,13 +24,16 @@ public sealed record DialogueFacts(
 /// <summary>
 /// A validated, short reply plus the animation enums Godot may apply. <see cref="Source"/>
 /// is <c>llm</c> when the model produced it, otherwise the fallback reason.
+/// <see cref="PoseId"/> is set only for Zero replies whose model-selected
+/// semantic pose matched the registry-backed available set.
 /// </summary>
 public sealed record DialogueLine(
     string Speech,
     string Expression,
     string Delivery,
     string Source,
-    bool FromModel);
+    bool FromModel,
+    string? PoseId = null);
 
 /// <summary>Client options for a llama.cpp OpenAI-compatible server on loopback.</summary>
 public sealed record LlmOptions(

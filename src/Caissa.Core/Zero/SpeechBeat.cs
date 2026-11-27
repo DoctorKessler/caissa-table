@@ -85,7 +85,7 @@ public sealed record SpeechBeatPlan(
             }
         }
 
-        ZeroCheck.StableId(errors, "topic", Topic);
+        ZeroCheck.SnakeCaseName(errors, "topic", Topic);
         return errors;
     }
 

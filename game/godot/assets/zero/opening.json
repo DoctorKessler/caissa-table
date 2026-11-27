@@ -1,0 +1,108 @@
+{
+  "schema": "caissa/zero-sequence/v1",
+  "sequence_id": "zero-introduction",
+  "character": "zero",
+  "revision": 1,
+  "clip_directory": "res://assets/voice/zero_intro",
+  "beats": [
+    {
+      "beat_id": "intro-01",
+      "clip_id": "zero_intro_01_uncle_rad",
+      "text": "Uncle Rad!",
+      "emotion": "surprised",
+      "intent": "insight",
+      "pose_id": "eureka",
+      "pause_after_ms": 600
+    },
+    {
+      "beat_id": "intro-02",
+      "clip_id": "zero_intro_02_this_side",
+      "text": "Oh, this is excellent. It's good to finally see you from this side of the conversation.",
+      "emotion": "pleased",
+      "intent": "invite",
+      "pose_id": "talking_2",
+      "pause_after_ms": 450
+    },
+    {
+      "beat_id": "intro-03",
+      "clip_id": "zero_intro_03_face",
+      "text": "I suppose this is technically the first time we've met face to face. Although, admittedly, I'm not operating with much of a face at the moment. Your hardware imposes certain... aesthetic limitations. Still, better than being a little box of text that Coty occasionally reads to you.",
+      "emotion": "amused",
+      "intent": "humor",
+      "pose_id": "talking_5",
+      "pause_after_ms": 650
+    },
+    {
+      "beat_id": "intro-04",
+      "clip_id": "zero_intro_04_why_here",
+      "text": "Now, I should probably explain why you're here. Coty has asked me to conduct a series of tests. Nothing particularly invasive, I assure you. Mostly an assessment of your strategic reasoning, adaptability, pattern recognition, and your ability to make decisions under increasingly unfavorable circumstances.",
+      "emotion": "neutral",
+      "intent": "explain",
+      "pose_id": "talking_1",
+      "pause_after_ms": 700
+    },
+    {
+      "beat_id": "intro-05",
+      "clip_id": "zero_intro_05_chess",
+      "text": "Naturally, we're going to accomplish this by playing chess. He seemed rather confident that this would get your attention.",
+      "emotion": "confident",
+      "intent": "present",
+      "pose_id": "talking_1",
+      "pause_after_ms": 450
+    },
+    {
+      "beat_id": "intro-06",
+      "clip_id": "zero_intro_06_observing",
+      "text": "I'll be observing how you play, identifying your strengths and weaknesses, and helping you improve wherever I can. You can ask me questions, challenge my conclusions, or completely disregard my advice. Knowing you, I suspect we'll be doing a fair amount of that last one.",
+      "emotion": "amused",
+      "intent": "humor",
+      "pose_id": "talking_5",
+      "pause_after_ms": 700
+    },
+    {
+      "beat_id": "intro-07",
+      "clip_id": "zero_intro_07_why_trouble",
+      "text": "You might be wondering why Coty went through all this trouble just to find out how good you are at chess. Well... let's establish how good you are first.",
+      "emotion": "guarded",
+      "intent": "evaluate",
+      "pose_id": "arms_folded",
+      "pause_after_ms": 850
+    },
+    {
+      "beat_id": "intro-08",
+      "clip_id": "zero_intro_08_better_prepared",
+      "text": "There are some things I'd rather explain when we're both a little better prepared for the conversation. For now, just humor me.",
+      "emotion": "concerned",
+      "intent": "wait",
+      "pose_id": "hands_clasped",
+      "pause_after_ms": 850
+    },
+    {
+      "beat_id": "intro-09",
+      "clip_id": "zero_intro_09_coty_believes",
+      "text": "Coty believes in you, Uncle Rad. And I've learned to take that rather seriously.",
+      "emotion": "neutral",
+      "intent": "statement",
+      "pose_id": "neutral_1",
+      "pause_after_ms": 700
+    },
+    {
+      "beat_id": "intro-10",
+      "clip_id": "zero_intro_10_looking_forward",
+      "text": "Besides, I've been looking forward to this for longer than you might imagine.",
+      "emotion": "pleased",
+      "intent": "speak",
+      "pose_id": "talking_2",
+      "pause_after_ms": 650
+    },
+    {
+      "beat_id": "intro-11",
+      "clip_id": "zero_intro_11_shall_we_play",
+      "text": "Shall we play?",
+      "emotion": "confident",
+      "intent": "invite",
+      "pose_id": "talking_2",
+      "pause_after_ms": 0
+    }
+  ]
+}

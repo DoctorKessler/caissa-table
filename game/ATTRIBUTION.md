@@ -9,39 +9,6 @@ the scene-asset licences and permission below. Each entry identifies the
 original work, its author, the licence or permission recorded for it, and the
 changes made for this game.
 
-## Licence pin — QBX trainer (QBX-LIC-PIN-01)
-
-Status: **closed** — the author granted broad written permission to use the
-exact v1.1 pack; the official CC0/CC-BY designation is pending as a separate
-formality.
-
-The trainer is the QBX Pose Asset Pack v1.1. The exact download contains one
-`.blend` and two Blender asset-catalog files (`blender_assets.cats.txt` and its
-backup); it contains no licence or terms file, and the `.blend` has no embedded
-licence text. The Gumroad page (accessed 2026-11-25) lists the pack at "$0+" /
-"Name a fair price" and says "Free Pose Asset Pack v1.1..." and "Includes: 3
-files · BLEND, TXT, TXT~ · 198.1 MB". The creator's v1.1 release post (Reddit,
-2024-08-21, https://www.reddit.com/user/qbxpapreddit/comments/1exq65o/qbx_pose_asset_pack_v11_now_with_categorized/)
-says the `.blend` and two catalog files must stay together. These confirm
-free-of-charge distribution; the author's written permission is the current
-basis for use. No CC licence is named yet.
-
-Author permission (recorded 2026-11-25): the project owner supplied QBX's exact
-written response:
-
-> "Yeah, man, you can use it however you'd like. I haven't touched it in a long
-> time."
-
-The author granted broad permission to use the pack; no restriction on use is
-stated. This is not a named or CC licence. The project still credits QBX here.
-
-The official CC0/CC-BY designation is pending. The author may add it, or the
-owner may fork the project and add the chosen CC terms. Do not label this pack
-CC0 or CC-BY until that designation is recorded.
-
-**Pin:** closed for permission. The official CC type remains a formalization
-item; it does not restrict the recorded permission.
-
 ## Metro Tunnel — Maxpath
 
 - Source: https://blendswap.com/blend/10986
@@ -72,9 +39,12 @@ item; it does not restrict the recorded permission.
 
 - Source: https://qbx.gumroad.com/l/qbxpap
 - Author: QBX — https://qbx.gumroad.com/
-- Licence: no formal CC licence text; the author granted broad written
-  permission to use the exact v1.1 pack (recorded 2026-11-25). The official
-  CC0/CC-BY designation is pending. See `QBX-LIC-PIN-01`, status **closed**.
+- Permission (`QBX-LIC-PIN-01`): **closed** (recorded 2026-11-25). QBX's exact
+  written response was:
+  > "Yeah, man, you can use it however you'd like. I haven't touched it in a long
+  > time."
+  No CC0/CC-BY licence has been agreed, so the pack is not labelled as one.
+  QBX is credited here.
 - Changes: selected the `Female` blank body and `Idle 01 F` pose; applied the
   armature and corrective-smooth modifiers to bake the pose; removed the
   armature, male meshes, cameras and all pose actions; joined the blank body and
@@ -89,11 +59,8 @@ item; it does not restrict the recorded permission.
 - The three CC-BY entries use the licence published on their BlendSwap pages.
   Those pages label it "CC-BY" without a version number, so no version is
   asserted here.
-- The trainer has no formal CC licence. It is used under the author's recorded
-  written permission; the official CC0/CC-BY designation remains a pending
-  formalization item. `QBX-LIC-PIN-01` is closed for permission.
 - CC-BY requires credit, a licence link and an indication of changes; this file
   provides them for the three BlendSwap scene assets. The trainer is not labelled
-  CC0 or CC-BY until the official designation is recorded.
+  CC0 or CC-BY until a licence is agreed.
 - The source `.blend` files are not redistributed. Their hashes are recorded in
   the project's `docs/SOURCE_LEDGER.md`.

@@ -249,3 +249,38 @@ def test_attribution_check_reports_missing_authors() -> None:
         "Kuimi3D.com",
         "QBX",
     ]
+
+
+def test_tts_smoke_verifier_accepts_real_synthesis_and_child_shutdown() -> None:
+    assess = getattr(verify_windows_export, "_assess_tts_smoke", None)
+    assert callable(assess), "the Windows export verifier must validate a bundled TTS smoke"
+
+    log = "\n".join(
+        (
+            "tts-smoke: start pid=801 owned=True url=http://127.0.0.1:19765",
+            "package-smoke: tts=ok voice=sam sample_rate=24000 bytes=197804",
+            "tts-smoke: child_stopped=true pid=801",
+        )
+    )
+    tts, error = assess(log, port=19765, expected_voice="sam")
+
+    assert error is None
+    assert tts["child_pids"] == [801]
+    assert tts["sample_rate"] == 24000
+    assert tts["wav_bytes"] == 197804
+
+
+def test_tts_smoke_verifier_rejects_voice_or_pid_mismatch() -> None:
+    assess = getattr(verify_windows_export, "_assess_tts_smoke", None)
+    assert callable(assess), "the Windows export verifier must validate a bundled TTS smoke"
+
+    log = "\n".join(
+        (
+            "tts-smoke: start pid=801 owned=True url=http://127.0.0.1:19765",
+            "package-smoke: tts=ok voice=default sample_rate=24000 bytes=197804",
+            "tts-smoke: child_stopped=true pid=802",
+        )
+    )
+    _, error = assess(log, port=19765, expected_voice="sam")
+
+    assert error is not None

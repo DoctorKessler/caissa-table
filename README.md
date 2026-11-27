@@ -103,13 +103,14 @@ these numbers. `forge/spec.py` validates it before any build.
 ## Status
 
 - **Game:** a playable Godot .NET vertical slice exists. It has a perft-tested
-  C# referee, five calibrated Caissa opponents, local LLM lines, Chatterbox
-  Turbo voice, match archives and in-game Glicko-2 via the Python ledger. A
+  C# referee, five calibrated Caissa opponents, local LLM lines, a task-gated
+  Zero chat, Chatterbox Turbo voice, match archives and in-game Glicko-2 via the
+  Python ledger. A
   pinned Windows export-template installer, preset and headless smoke verifier
   are checked in; the exported 190 MB single-file exe starts with Caissa, the
-  catalog and the GGUF beside it.
-  `docs/GAME_RUNTIME.md` lists the remaining gaps (rating runtime, external
-  AI/TTS packaging, voice rights, final art).
+  catalog and the GGUF beside it. The Windows package also carries the rating
+  interpreter and the separate Stockfish analysis executable.
+  `docs/GAME_RUNTIME.md` covers the package layout and optional voice service.
 - **Art:** `blender/caissa_table.blend` is the project-relative staging scene
   (Blender 5.2.3 LTS), with a verified MCP listener on `127.0.0.1:9876` and a GLB
   path into `game/godot/assets/models/`. See `blender/README.md`.

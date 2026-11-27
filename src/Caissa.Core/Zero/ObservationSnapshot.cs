@@ -151,7 +151,18 @@ public sealed record ZeroAnalysisFacts(
     [property: JsonPropertyName("score")] ZeroScore? Score,
     [property: JsonPropertyName("candidates")] IReadOnlyList<ZeroAnalysisCandidate> Candidates,
     [property: JsonPropertyName("confidence")] string Confidence,
-    [property: JsonPropertyName("caveats")] IReadOnlyList<string> Caveats);
+    [property: JsonPropertyName("caveats")] IReadOnlyList<string> Caveats,
+    [property: JsonPropertyName("status")] string Status = ZeroAnalysisStatus.Completed,
+    [property: JsonPropertyName("fen")] string? Fen = null);
+
+/// <summary>Completion states for a bounded engine search.</summary>
+public static class ZeroAnalysisStatus
+{
+    public const string Completed = "completed";
+    public const string Interrupted = "interrupted";
+    public const string Unavailable = "unavailable";
+}
+
 
 /// <summary>A deterministic, rule-grounded fact. Its evidence can be checked in the snapshot.</summary>
 public sealed record ZeroInsightFacts(
@@ -219,7 +230,9 @@ public sealed record ZeroCommentaryContext(
     [property: JsonPropertyName("unsolicited_question_allowed")] bool UnsolicitedQuestionAllowed,
     [property: JsonPropertyName("hint_mode")] HintMode HintMode,
     [property: JsonPropertyName("frequency")] CommentaryFrequency Frequency,
-    [property: JsonPropertyName("player_question")] string? PlayerQuestion);
+    [property: JsonPropertyName("player_question")] string? PlayerQuestion,
+    [property: JsonPropertyName("assistance_level")]
+    ZeroAssistanceLevel AssistanceLevel = ZeroAssistanceLevel.None);
 
 /// <summary>
 /// The single read-only view Zero receives: immutable once built, versioned by
@@ -247,7 +260,11 @@ public sealed record ObservationSnapshot(
     [property: JsonPropertyName("player_stats")] ZeroPlayerStats? PlayerStats,
     [property: JsonPropertyName("zero_canon")] ZeroCanonFacts ZeroCanon,
     [property: JsonPropertyName("commentary_context")]
-    ZeroCommentaryContext CommentaryContext)
+    ZeroCommentaryContext CommentaryContext,
+    [property: JsonPropertyName("verified_observations")]
+    IReadOnlyList<ZeroObservation>? VerifiedObservations = null,
+    [property: JsonPropertyName("player_assessment")]
+    ZeroAssessmentSummary? PlayerAssessment = null)
 {
     /// <summary>True only when the analysis was run for this exact position version.</summary>
     [JsonIgnore]
@@ -263,7 +280,10 @@ public sealed record ObservationSnapshot(
         }
 
         return RecentUiEvents?.Any(item => item.EventId == evidenceId) == true ||
-            DeterministicInsights?.Any(item => item.InsightId == evidenceId) == true;
+            DeterministicInsights?.Any(item => item.InsightId == evidenceId) == true ||
+            VerifiedObservations?.Any(item =>
+                item.ObservationId == evidenceId ||
+                item.SupportingFacts.Contains(evidenceId, StringComparer.Ordinal)) == true;
     }
 
     /// <summary>Every contract violation, in a stable order.</summary>
@@ -302,6 +322,8 @@ public sealed record ObservationSnapshot(
         ValidateUi(RecentUiEvents, UiEventCounts, PositionVersion, errors);
         ValidateAnalysis(Analysis, PositionVersion, errors);
         ValidateInsights(DeterministicInsights, PositionVersion, errors);
+        ValidateObservations(VerifiedObservations, GameId, PositionVersion, errors);
+        ValidateAssessment(PlayerAssessment, GameId, errors);
         ValidateStats(PlayerStats, errors);
 
         if (ZeroCanon is null)
@@ -602,6 +624,19 @@ public sealed record ObservationSnapshot(
         {
             errors.Add("analysis.caveats is required (use an empty array)");
         }
+
+        if (analysis.Status is not (ZeroAnalysisStatus.Completed or
+            ZeroAnalysisStatus.Interrupted or ZeroAnalysisStatus.Unavailable))
+        {
+            errors.Add("analysis.status must be completed, interrupted or unavailable");
+        }
+
+        if (analysis.Fen is not null &&
+            (string.IsNullOrWhiteSpace(analysis.Fen) ||
+                analysis.Fen.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length != 6))
+        {
+            errors.Add("analysis.fen must contain six FEN fields when present");
+        }
     }
 
     private static void ValidateScore(ZeroScore? score, string field, List<string> errors)
@@ -685,6 +720,114 @@ public sealed record ObservationSnapshot(
         {
             errors.Add("deterministic_insights[].insight_id must be unique");
         }
+    }
+
+    private static void ValidateObservations(
+        IReadOnlyList<ZeroObservation>? observations,
+        string gameId,
+        long positionVersion,
+        List<string> errors)
+    {
+        if (observations is null)
+        {
+            return;
+        }
+
+        var ids = new List<string>();
+        foreach (var observation in observations)
+        {
+            if (observation is null)
+            {
+                errors.Add("verified_observations entries must not be null");
+                continue;
+            }
+
+            ids.Add(observation.ObservationId);
+            ZeroCheck.StableId(errors, "verified_observations[].observation_id", observation.ObservationId);
+            ZeroCheck.StableId(errors, "verified_observations[].session_id", observation.SessionId);
+            ZeroCheck.NonNegative(errors, "verified_observations[].board_revision", observation.BoardRevision);
+            ZeroCheck.NotBlank(errors, "verified_observations[].detection_method", observation.DetectionMethod);
+            ZeroCheck.NotBlank(errors, "verified_observations[].summary", observation.Summary);
+            if (!string.Equals(observation.SessionId, gameId, StringComparison.Ordinal))
+            {
+                errors.Add("verified_observations[].session_id must equal the snapshot game_id");
+            }
+
+            if (observation.BoardRevision > positionVersion)
+            {
+                errors.Add("verified_observations[].board_revision cannot be newer than the snapshot");
+            }
+
+            if (observation.SupportingFacts is null || observation.SupportingFacts.Count == 0)
+            {
+                errors.Add("verified_observations[].supporting_facts must contain at least one id");
+            }
+
+            if (observation.SkillCategories is null)
+            {
+                errors.Add("verified_observations[].skill_categories is required (use an empty array)");
+            }
+
+            if (observation.EligibleReactionKeys is null)
+            {
+                errors.Add("verified_observations[].eligible_reaction_keys is required (use an empty array)");
+            }
+
+            if (observation.Limitations is null)
+            {
+                errors.Add("verified_observations[].limitations is required (use an empty array)");
+            }
+
+            if (observation.Analysis is not null)
+            {
+                ZeroCheck.NotBlank(errors, "verified_observations[].analysis.engine", observation.Analysis.Engine);
+                ZeroCheck.NonNegative(errors, "verified_observations[].analysis.depth", observation.Analysis.Depth);
+                ZeroCheck.NonNegative(errors, "verified_observations[].analysis.nodes", observation.Analysis.Nodes);
+                ZeroCheck.NonNegative(
+                    errors,
+                    "verified_observations[].analysis.position_version",
+                    observation.Analysis.PositionVersion);
+            }
+        }
+
+        if (!ZeroCheck.AllUnique(ids))
+        {
+            errors.Add("verified_observations[].observation_id must be unique");
+        }
+    }
+
+    private static void ValidateAssessment(
+        ZeroAssessmentSummary? assessment,
+        string gameId,
+        List<string> errors)
+    {
+        if (assessment is null)
+        {
+            return;
+        }
+
+        if (!string.Equals(assessment.SessionId, gameId, StringComparison.Ordinal))
+        {
+            errors.Add("player_assessment.session_id must equal the snapshot game_id");
+        }
+
+        ZeroCheck.NonNegative(errors, "player_assessment.board_revision", assessment.BoardRevision);
+        ZeroCheck.NonNegative(errors, "player_assessment.opportunity_count", assessment.OpportunityCount);
+        ZeroCheck.NonNegative(errors, "player_assessment.assisted_opportunities", assessment.AssistedOpportunities);
+        ZeroCheck.NonNegative(errors, "player_assessment.independent_opportunities", assessment.IndependentOpportunities);
+        if (assessment.Skills is null)
+        {
+            errors.Add("player_assessment.skills is required (use an empty array)");
+        }
+
+        if (assessment.ObservedStrengths is null || assessment.ObservedWeaknesses is null ||
+            assessment.RecurringMistakeCategories is null || assessment.Examples is null ||
+            assessment.Limitations is null)
+        {
+            errors.Add("player_assessment collections must not be null");
+        }
+
+        ZeroCheck.NotBlank(errors, "player_assessment.recommended_training_focus", assessment.RecommendedTrainingFocus);
     }
 
     private static void ValidateStats(ZeroPlayerStats? stats, List<string> errors)

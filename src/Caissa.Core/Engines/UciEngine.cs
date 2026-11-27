@@ -12,6 +12,14 @@ public sealed class UciException : Exception
     public UciException(string message) : base(message) { }
 }
 
+/// <summary>Whether a reported score is exact or only a bound.</summary>
+public enum UciScoreBound
+{
+    None,
+    Lower,
+    Upper,
+}
+
 /// <summary>
 /// One bounded UCI search result. The score is from the side-to-move's point of
 /// view, exactly as UCI reports it; callers that show a player-perspective value
@@ -24,7 +32,8 @@ public sealed record UciAnalysis(
     int? ScoreCentipawns,
     int? MateIn,
     IReadOnlyList<string> PrincipalVariation,
-    string? EngineName);
+    string? EngineName,
+    UciScoreBound ScoreBound = UciScoreBound.None);
 
 /// <summary>
 /// Runs one UCI engine (Caissa, Stockfish, ...) as a separate operating-system
@@ -299,6 +308,7 @@ public sealed class UciEngine : IAsyncDisposable
         long nodes = 0;
         int? scoreCentipawns = null;
         int? mateIn = null;
+        var scoreBound = UciScoreBound.None;
         IReadOnlyList<string> principalVariation = Array.Empty<string>();
 
         foreach (var line in lines)
@@ -361,6 +371,13 @@ public sealed class UciEngine : IAsyncDisposable
                                     mateIn = score;
                                     scoreCentipawns = null;
                                 }
+
+                                scoreBound = tokens.ElementAtOrDefault(index + 3) switch
+                                {
+                                    "lowerbound" => UciScoreBound.Lower,
+                                    "upperbound" => UciScoreBound.Upper,
+                                    _ => UciScoreBound.None,
+                                };
                             }
 
                             index += 2;
@@ -381,7 +398,8 @@ public sealed class UciEngine : IAsyncDisposable
             scoreCentipawns,
             mateIn,
             principalVariation,
-            engineName);
+            engineName,
+            scoreBound);
     }
 
     public async ValueTask DisposeAsync()

@@ -37,58 +37,24 @@
     "seated_pov_capture": "blender/renders/blockout_trainer.png",
     "seated_pov_capture_bytes": 6790,
     "seated_pov_capture_sha256": "4629c94b1fa9001c501ea42514354197858dfc4881b6d3279c06dbff65783bf5",
-    "licence": "Author granted broad written permission ('use it however you'd like'); no formal CC licence yet; official CC0/CC-BY pending; QBX-LIC-PIN-01 closed.",
+    "licence": "QBX gave written permission; no CC0/CC-BY licence agreed; see QBX-LIC-PIN-01 (closed for permission).",
     "licence_pin": {
       "id": "QBX-LIC-PIN-01",
-      "formal_licence": null,
       "status": "closed",
+      "status_scope": "permission",
       "creator": "QBX",
+      "exact_version": "1.1",
+      "source": "https://qbx.gumroad.com/l/qbxpap",
+      "audited": "2026-11-25",
+      "source_sha256": "f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef",
       "permission": {
         "status": "granted",
         "recorded": "2026-11-25",
-        "quote": "Yeah, man, you can use it however you'd like. I haven't touched it in a long time.",
-        "scope": "use however you'd like; no stated restriction",
-        "quote_in_repo": true
+        "quote": "Yeah, man, you can use it however you'd like. I haven't touched it in a long time."
       },
       "official_licence": null,
-      "official_licence_pending": "CC0 or CC-BY (formalization only; not a permission gate)",
-      "formalization_plan": "Creator to add CC0/CC-BY; if he declines, the owner plans to fork the project and add the chosen CC terms.",
-      "exact_version": "1.1",
-      "audited": "2026-11-25",
-      "source_sha256": "f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef",
-      "gumroad_product_updated_at": "2025-11-04T17:56:09Z",
-      "confirmed": [
-        "Gumroad offers the exact v1.1 pack at $0+ / 'Name a fair price' and calls it 'Free Pose Asset Pack v1.1...'.",
-        "The download contains one .blend and two Blender asset-catalog TXT files; no licence/terms file.",
-        "The .blend has no text blocks or custom properties naming a licence.",
-        "The creator's v1.1 Reddit post says the .blend and 2 catalog files must stay together; it grants no usage rights.",
-        "The author granted broad written permission: 'Yeah, man, you can use it however you'd like. I haven't touched it in a long time.' (recorded 2026-11-25)."
-      ],
-      "formalization_items": [
-        "Official CC0/CC-BY designation (creator to add it, or owner to fork and add it).",
-        "If the author states an attribution preference or adds a CC licence, update the shipped notice."
-      ],
-      "public_statements": [
-        {
-          "source": "Gumroad product page",
-          "url": "https://qbx.gumroad.com/l/qbxpap",
-          "quote": "Free Pose Asset Pack v1.1 created and tested in Blender 3.6.0 and 4.5.4...",
-          "date": "2026-11-25"
-        },
-        {
-          "source": "Gumroad product page",
-          "url": "https://qbx.gumroad.com/l/qbxpap",
-          "quote": "Includes: 3 files · BLEND, TXT, TXT~ · 198.1 MB",
-          "date": "2026-11-25"
-        },
-        {
-          "source": "Reddit v1.1 release post",
-          "url": "https://www.reddit.com/user/qbxpapreddit/comments/1exq65o/qbx_pose_asset_pack_v11_now_with_categorized/",
-          "quote": "The .blend file and the 2 catalog files need to be in the same folder",
-          "date": "2024-08-21"
-        }
-      ],
-      "release_action": "No permission gate remains; record the official CC0/CC-BY designation if/when available; keep the author's quote and QBX credit in the notice."
+      "official_licence_status": "not_agreed",
+      "release_action": "Do not label the pack CC0/CC-BY until a licence is agreed."
     }
   },
   "pose_pass": {

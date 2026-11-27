@@ -89,7 +89,7 @@ public sealed class ZeroChatTests
         using var client = new ZeroChatClient(
             new LlmOptions("http://127.0.0.1:8080", "test-model"),
             new HttpClient(handler));
-        var request = Request();
+        var request = Request() with { AssistanceLevel = ZeroAssistanceLevel.FullSolution };
         request = request with { Observation = Observation(request.Canon) };
 
         var line = await client.GenerateAsync(request);
@@ -117,6 +117,153 @@ public sealed class ZeroChatTests
     }
 
     [Fact]
+    public async Task Model_pose_is_validated_against_the_observation_registry()
+    {
+        var poses = new[]
+        {
+            new ZeroPoseOption("thinking", "Consider the question."),
+            new ZeroPoseOption("talking_1", "Talk through the answer."),
+        };
+        var handler = new CapturingHandler(ValidResponse("I am considering it.", "thinking", "ui-001"));
+        using var client = new ZeroChatClient(
+            new LlmOptions("http://127.0.0.1:8080", "test-model"),
+            new HttpClient(handler));
+
+        var request = Request();
+        request = request with { Observation = Observation(request.Canon, poses) };
+        var reply = await client.GeneratePlanAsync(request);
+        var line = reply.Line;
+
+        Assert.True(line.FromModel);
+        Assert.Equal("thinking", line.PoseId);
+        Assert.NotNull(reply.Plan);
+        Assert.Single(reply.Plan!.Beats);
+        Assert.Equal("thinking", reply.Plan.Beats[0].PoseId);
+        Assert.Equal("ui-001", reply.Plan.EvidenceIds[0]);
+        Assert.Equal("player_question", reply.Plan.Topic);
+        Assert.NotNull(handler.Body);
+        using var outer = JsonDocument.Parse(handler.Body);
+        var schema = outer.RootElement
+            .GetProperty("response_format")
+            .GetProperty("json_schema")
+            .GetProperty("schema");
+        var prompt = outer.RootElement
+            .GetProperty("messages")[1]
+            .GetProperty("content")
+            .GetString();
+        Assert.NotNull(prompt);
+        Assert.Contains("\"available_poses\"", prompt);
+        Assert.Contains("thinking", prompt);
+        Assert.Contains(
+            "thinking",
+            schema.GetProperty("properties")
+                .GetProperty("beats")
+                .GetProperty("items")
+                .GetProperty("properties")
+                .GetProperty("pose_id")
+                .GetProperty("enum")
+                .ToString());
+        Assert.Equal(
+            1,
+            schema.GetProperty("properties").GetProperty("beats").GetProperty("maxItems").GetInt32());
+        Assert.Contains(
+            "pose_id",
+            schema.GetProperty("properties")
+                .GetProperty("beats")
+                .GetProperty("items")
+                .GetProperty("required")
+                .EnumerateArray()
+                .Select(item => item.GetString()));
+    }
+
+    [Fact]
+    public async Task Unregistered_model_pose_uses_a_safe_registered_fallback()
+    {
+        var poses = new[]
+        {
+            new ZeroPoseOption("neutral_1", "Default listening."),
+            new ZeroPoseOption("thinking", "Consider the question."),
+        };
+        var handler = new CapturingHandler(ValidResponse("I am considering it.", "invented_pose"));
+        using var client = new ZeroChatClient(
+            new LlmOptions("http://127.0.0.1:8080", "test-model"),
+            new HttpClient(handler));
+
+        var request = Request();
+        request = request with { Observation = Observation(request.Canon, poses) };
+        var reply = await client.GeneratePlanAsync(request);
+        var line = reply.Line;
+
+        Assert.True(line.FromModel);
+        Assert.Equal("neutral_1", line.PoseId);
+        Assert.NotNull(reply.Plan);
+        Assert.Equal("neutral_1", reply.Plan!.Beats[0].PoseId);
+    }
+
+    [Fact]
+    public async Task Malformed_model_plan_returns_a_safe_line_and_single_beat_plan()
+    {
+        var poses = new[]
+        {
+            new ZeroPoseOption("neutral_1", "Default listening."),
+        };
+        var handler = new CapturingHandler(Envelope(JsonSerializer.Serialize(new
+        {
+            speech = "This is the old shape.",
+            expression = "neutral",
+            delivery = "calm",
+        })));
+        using var client = new ZeroChatClient(
+            new LlmOptions("http://127.0.0.1:8080", "test-model"),
+            new HttpClient(handler));
+
+        var request = Request();
+        request = request with { Observation = Observation(request.Canon, poses) };
+        var reply = await client.GeneratePlanAsync(request);
+
+        Assert.False(reply.Line.FromModel);
+        Assert.Equal("llm-invalid", reply.Line.Source);
+        Assert.NotNull(reply.Plan);
+        Assert.Single(reply.Plan!.Beats);
+        Assert.Equal("neutral_1", reply.Plan.Beats[0].PoseId);
+        Assert.Equal("ui-001", reply.Plan.EvidenceIds[0]);
+    }
+
+    [Fact]
+    public async Task Multiple_model_beats_are_rejected_in_favour_of_a_safe_plan()
+    {
+        var poses = new[]
+        {
+            new ZeroPoseOption("neutral_1", "Default listening."),
+            new ZeroPoseOption("talking_1", "Talk through the answer."),
+        };
+        var content = JsonSerializer.Serialize(new
+        {
+            beats = new[]
+            {
+                new { say = "First beat.", pose_id = "talking_1" },
+                new { say = "Second beat.", pose_id = "neutral_1" },
+            },
+            evidence_ids = new[] { "ui-001" },
+            topic = "player_question",
+            expression = "neutral",
+            delivery = "calm",
+        });
+        var handler = new CapturingHandler(Envelope(content));
+        using var client = new ZeroChatClient(
+            new LlmOptions("http://127.0.0.1:8080", "test-model"),
+            new HttpClient(handler));
+
+        var request = Request();
+        request = request with { Observation = Observation(request.Canon, poses) };
+        var reply = await client.GeneratePlanAsync(request);
+
+        Assert.False(reply.Line.FromModel);
+        Assert.Single(reply.Plan!.Beats);
+        Assert.Equal("neutral_1", reply.Plan.Beats[0].PoseId);
+    }
+
+    [Fact]
     public void Stale_stockfish_analysis_is_omitted_from_the_chat_prompt()
     {
         var request = Request();
@@ -136,6 +283,173 @@ public sealed class ZeroChatTests
         Assert.DoesNotContain("Stockfish 19", prompt);
     }
 
+    [Theory]
+    [InlineData("other-game", 2)]
+    [InlineData("game-test", 1)]
+    public async Task Mismatched_current_evidence_never_reaches_transport(
+        string sessionId, int revision)
+    {
+        var handler = new CapturingHandler(ValidResponse("Unused."));
+        using var client = new ZeroChatClient(
+            new LlmOptions("http://127.0.0.1:8080", "test-model"),
+            new HttpClient(handler));
+        var request = Request();
+        request = request with
+        {
+            Observation = Observation(request.Canon),
+            Evidence = new[]
+            {
+                new ZeroEvidenceFact(
+                    "position_fact", ZeroEvidenceScope.CurrentPosition,
+                    "This fact belongs to another position.", "test", sessionId, revision),
+            },
+        };
+
+        var reply = await client.GenerateAsync(request);
+
+        Assert.False(reply.FromModel);
+        Assert.StartsWith("llm-invalid:evidence:", reply.Source);
+        Assert.Null(handler.Body);
+        Assert.Throws<ZeroContractException>(() => ZeroChatClient.RequestJson(request));
+    }
+
+    [Fact]
+    public async Task Unexpected_model_evidence_id_is_rejected_even_without_a_pose()
+    {
+        var handler = new CapturingHandler(
+            ValidResponse("I am considering it.", evidenceId: "ui-999"));
+        using var client = new ZeroChatClient(
+            new LlmOptions("http://127.0.0.1:8080", "test-model"),
+            new HttpClient(handler));
+
+        var reply = await client.GenerateAsync(Request());
+
+        Assert.False(reply.FromModel);
+        Assert.Equal("llm-invalid", reply.Source);
+    }
+
+    [Fact]
+    public void Teaching_contracts_expand_each_level_without_escalation()
+    {
+        var none = ZeroTeachingDisclosure.Contract(ZeroAssistanceLevel.None);
+        Assert.True(none.Allows(ZeroTeachingInformation.Observation));
+        Assert.False(none.Allows(ZeroTeachingInformation.GuidingQuestion));
+        Assert.False(none.Allows(ZeroTeachingInformation.NamedSquare));
+        Assert.False(none.Allows(ZeroTeachingInformation.TacticName));
+
+        var directional = ZeroTeachingDisclosure.Contract(ZeroAssistanceLevel.DirectionalHint);
+        Assert.True(directional.Allows(ZeroTeachingInformation.NamedSquare));
+        Assert.False(directional.Allows(ZeroTeachingInformation.TacticName));
+        Assert.False(directional.Allows(ZeroTeachingInformation.LegalMove));
+
+        var tactical = ZeroTeachingDisclosure.Contract(ZeroAssistanceLevel.TacticalExplanation);
+        Assert.True(tactical.Allows(ZeroTeachingInformation.TacticName));
+        Assert.True(tactical.Allows(ZeroTeachingInformation.EvaluationNumber));
+        Assert.False(tactical.Allows(ZeroTeachingInformation.LegalMove));
+
+        var recommended = ZeroTeachingDisclosure.Contract(ZeroAssistanceLevel.RecommendedMove);
+        Assert.True(recommended.Allows(ZeroTeachingInformation.LegalMove));
+        Assert.False(recommended.Allows(ZeroTeachingInformation.PrincipalVariation));
+
+        var full = ZeroTeachingDisclosure.Contract(ZeroAssistanceLevel.FullSolution);
+        Assert.True(full.Allows(ZeroTeachingInformation.PrincipalVariation));
+        Assert.True(full.Allows(ZeroTeachingInformation.CompleteSolution));
+    }
+
+    [Fact]
+    public void Teaching_filter_removes_analysis_moves_and_lines_at_the_wrong_level()
+    {
+        var request = Request();
+        var snapshot = Observation(request.Canon);
+
+        var hidden = ZeroTeachingDisclosure.Filter(snapshot, ZeroAssistanceLevel.None);
+        Assert.Null(hidden.Analysis);
+        Assert.Null(hidden.Board.LegalUciMoves);
+        var evaluationFact = new ZeroEvidenceFact(
+            "position_evaluation",
+            ZeroEvidenceScope.CurrentPosition,
+            "Stockfish at depth 18 rates the position at +0.24 pawns for you.",
+            "Stockfish:current-position",
+            "game-test",
+            2);
+        var hiddenRequest = request with
+        {
+            Observation = snapshot,
+            Evidence = new[] { evaluationFact },
+        };
+        var hiddenPrompt = ZeroChatClient.RequestJson(hiddenRequest);
+        Assert.DoesNotContain("\"analysis\"", hiddenPrompt);
+        Assert.DoesNotContain("\"legal_uci_moves\"", hiddenPrompt);
+        Assert.DoesNotContain("g1f3", hiddenPrompt);
+        Assert.DoesNotContain("position_evaluation", hiddenPrompt);
+        Assert.DoesNotContain("position_evaluation", hiddenRequest.AvailableEvidenceIds);
+
+        var tactical = ZeroTeachingDisclosure.Filter(
+            snapshot,
+            ZeroAssistanceLevel.TacticalExplanation);
+        Assert.NotNull(tactical.Analysis);
+        Assert.Empty(tactical.Analysis!.Candidates);
+        Assert.Null(tactical.Board.LegalUciMoves);
+
+        var recommended = ZeroTeachingDisclosure.Filter(
+            snapshot,
+            ZeroAssistanceLevel.RecommendedMove);
+        var candidate = Assert.Single(recommended.Analysis!.Candidates);
+        Assert.Single(candidate.PvUci);
+        Assert.Equal(new[] { "g1f3" }, recommended.Board.LegalUciMoves);
+
+        var full = ZeroTeachingDisclosure.Filter(
+            snapshot,
+            ZeroAssistanceLevel.FullSolution);
+        Assert.Equal(2, full.Board.LegalUciMoves!.Count);
+        Assert.Equal(2, full.Analysis!.Candidates[0].PvUci.Count);
+    }
+
+    [Fact]
+    public void Teaching_authored_guidance_respects_the_supplied_level()
+    {
+        var hidden = ZeroTeachingAuthoring.Compose(
+            ZeroAssistanceLevel.None,
+            "Nf3",
+            "+0.24",
+            null);
+        Assert.DoesNotContain("Nf3", hidden.Speech);
+        Assert.DoesNotContain("0.24", hidden.Speech);
+
+        var recommended = ZeroTeachingAuthoring.Compose(
+            ZeroAssistanceLevel.RecommendedMove,
+            "Nf3",
+            "+0.24",
+            null);
+        Assert.Contains("Nf3", recommended.Speech);
+        Assert.DoesNotContain("0.24", recommended.Speech);
+
+        var full = ZeroTeachingAuthoring.Compose(
+            ZeroAssistanceLevel.FullSolution,
+            "Nf3",
+            "+0.24",
+            null,
+            new ZeroAnalysisFacts(
+                "Stockfish",
+                "test",
+                2,
+                10,
+                12,
+                1_000,
+                null,
+                new[]
+                {
+                    new ZeroAnalysisCandidate(
+                        1,
+                        new ZeroScore(ScoreKind.Cp, 24, ChessSide.White, 24, null),
+                        new[] { "g1f3", "g8f6" },
+                        new[] { "Nf3", "Nf6" }),
+                },
+                "normal",
+                Array.Empty<string>()));
+        Assert.Contains("Nf3 Nf6", full.Speech);
+    }
+
     [Fact]
     public async Task Live_stockfish_assessment_is_included_fresh_and_omitted_when_stale()
     {
@@ -144,7 +458,7 @@ public sealed class ZeroChatTests
             return;
         }
 
-        var request = Request();
+        var request = Request() with { AssistanceLevel = ZeroAssistanceLevel.TacticalExplanation };
         var observation = Observation(request.Canon);
         await using var engine = new UciEngine(
             EngineLocator.StockfishPath,
@@ -194,7 +508,9 @@ public sealed class ZeroChatTests
         Assert.DoesNotContain(assessment.Engine, stalePrompt);
     }
 
-    private static ObservationSnapshot Observation(ZeroCanonFacts canon)
+    internal static ObservationSnapshot Observation(
+        ZeroCanonFacts canon,
+        IReadOnlyList<ZeroPoseOption>? availablePoses = null)
     {
         var moves = new[]
         {
@@ -255,12 +571,53 @@ public sealed class ZeroChatTests
             new ZeroCommentaryContext(
                 Array.Empty<string>(),
                 null,
-                Array.Empty<ZeroPoseOption>(),
+                availablePoses ?? Array.Empty<ZeroPoseOption>(),
                 0,
                 false,
                 HintMode.None,
                 CommentaryFrequency.Normal,
                 "What is happening?"));
+    }
+
+    [Fact]
+    public void Snapshot_accepts_current_observations_and_rejects_stale_ones()
+    {
+        var observation = new ZeroObservation(
+            "obs_move_quality_2",
+            ZeroObservationKind.MoveQuality,
+            "game-test",
+            2,
+            "g1f3",
+            ZeroObservationActor.Player,
+            ChessSide.White,
+            new[] { "position_evaluation" },
+            "compatible test analyses",
+            null,
+            ZeroObservationStatus.Verified,
+            new[] { ZeroSkillDimension.TacticalRecognition },
+            new[] { "move_quality.good" },
+            "A verified test move.",
+            Array.Empty<string>(),
+            "move_quality_2",
+            ZeroOpportunityOutcome.Successful,
+            false,
+            "Nf3",
+            2);
+        var assessment = ZeroAssessmentBuilder.Build("game-test", 2, new[] { observation });
+        var snapshot = Observation(Request().Canon) with
+        {
+            VerifiedObservations = new[] { observation },
+            PlayerAssessment = assessment,
+        };
+
+        Assert.Empty(snapshot.Validate());
+
+        var stale = snapshot with
+        {
+            VerifiedObservations = new[] { observation with { BoardRevision = 3 } },
+        };
+        Assert.Contains(stale.Validate(), error =>
+            error.Contains("cannot be newer"));
     }
 
     [Fact]
@@ -320,7 +677,8 @@ public sealed class ZeroChatTests
         var line = await client.GenerateAsync(request);
 
         Assert.False(line.FromModel);
-        Assert.Equal("llm-invalid", line.Source);
+        Assert.StartsWith("llm-invalid:", line.Source);
+        Assert.Contains("canon-phase", line.Source);
         Assert.Null(handler.Body);
     }
 
@@ -485,22 +843,28 @@ public sealed class ZeroChatTests
                 0,
                 ZeroPlayerResult.Unknown));
 
-    private static string ValidResponse(string speech) =>
+    private static string ValidResponse(
+        string speech, string? poseId = "thinking", string evidenceId = "ui-none") =>
+        Envelope(JsonSerializer.Serialize(new
+        {
+            beats = new[]
+            {
+                new { say = speech, pose_id = poseId },
+            },
+            evidence_ids = new[] { evidenceId },
+            topic = "player_question",
+            expression = "neutral",
+            delivery = "calm",
+        }));
+
+    private static string Envelope(string content) =>
         JsonSerializer.Serialize(new
         {
             choices = new[]
             {
                 new
                 {
-                    message = new
-                    {
-                        content = JsonSerializer.Serialize(new
-                        {
-                            speech,
-                            expression = "neutral",
-                            delivery = "calm",
-                        }),
-                    },
+                    message = new { content },
                 },
             },
         });

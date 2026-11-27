@@ -3,8 +3,8 @@
 The game calls this over loopback HTTP and receives 16-bit PCM WAV. The model is
 loaded lazily in a background thread so ``/health`` answers while weights load.
 
-    services/tts/.venv/Scripts/python.exe services/tts/app.py
-    services/tts/.venv/Scripts/python.exe services/tts/app.py --check
+    services/tts/.venv-shipping/Scripts/python.exe services/tts/app.py
+    services/tts/.venv-shipping/Scripts/python.exe services/tts/app.py --check
 
 Contracts
     GET  /health  -> {"ready": bool, "device": str, "error": str|null, ...}
@@ -44,6 +44,8 @@ VOICE_DIR = Path(os.environ.get("TTS_VOICE_DIR", SERVICE_DIR / "voices"))
 OUTPUT_DIR = Path(os.environ.get("TTS_OUTPUT_DIR", ROOT / "data" / "audio"))
 DEVICE = os.environ.get("TTS_DEVICE", "cuda")
 MOCK = os.environ.get("TTS_MOCK", "0") == "1"
+SAVE_OUTPUT = os.environ.get("TTS_SAVE_OUTPUT", "1") == "1"
+MODEL_DIR = os.environ.get("TTS_MODEL_DIR")
 MAX_CHARS = 400
 
 # Keep Chatterbox weights inside the workspace (models/ is gitignored) instead of
@@ -65,11 +67,40 @@ def _load() -> None:
     global _model, _ready, _error
     try:
         import torch
+        import numpy as np
+        import chatterbox.tts_turbo as chatterbox_turbo
         from chatterbox.tts_turbo import ChatterboxTurboTTS
 
         if DEVICE == "cuda" and not torch.cuda.is_available():
             raise RuntimeError("TTS_DEVICE=cuda but torch.cuda.is_available() is false")
-        _model = ChatterboxTurboTTS.from_pretrained(device=DEVICE)
+        if MODEL_DIR:
+            model_directory = Path(MODEL_DIR)
+            if not model_directory.is_dir():
+                raise FileNotFoundError(f"TTS_MODEL_DIR does not exist: {model_directory}")
+            _model = ChatterboxTurboTTS.from_local(model_directory, device=DEVICE)
+        else:
+            _model = ChatterboxTurboTTS.from_pretrained(device=DEVICE)
+
+        # Chatterbox TTS 0.1.7's librosa resampler can return float64 reference
+        # audio, while its voice encoder and S3 mel frontend use float32 weights.
+        # Normalize the resampled reference before either model consumes it.
+        librosa_resample = chatterbox_turbo.librosa.resample
+
+        def resample_float32(*args, **kwargs):
+            return np.asarray(librosa_resample(*args, **kwargs), dtype=np.float32)
+
+        chatterbox_turbo.librosa.resample = resample_float32
+
+        # Also normalize arrays passed directly to the tokenizer's audio helper.
+        tokenizer = _model.s3gen.tokenizer
+        tokenizer._mel_filters = tokenizer._mel_filters.to(dtype=torch.float32)
+        tokenizer.window = tokenizer.window.to(dtype=torch.float32)
+        prepare_audio = tokenizer._prepare_audio
+
+        def prepare_audio_float32(wavs):
+            return [wav.to(dtype=torch.float32) for wav in prepare_audio(wavs)]
+
+        tokenizer._prepare_audio = prepare_audio_float32
         _ready = True
         print(f"[tts] Chatterbox Turbo ready on {DEVICE}", flush=True)
     except Exception as exc:  # noqa: BLE001 - reported to the caller
@@ -190,18 +221,21 @@ def speak(request: SpeechRequest) -> Response:
         except Exception as exc:  # noqa: BLE001 - surface synthesis failure
             raise HTTPException(status_code=500, detail=f"synthesis failed: {exc}") from exc
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    name = f"{uuid.uuid4().hex}.wav"
-    (OUTPUT_DIR / name).write_bytes(wav_bytes)
+    headers = {
+        "X-Sample-Rate": str(sample_rate),
+        "X-Voice": request.voice or "default",
+    }
+    if SAVE_OUTPUT:
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        name = f"{uuid.uuid4().hex}.wav"
+        output_path = OUTPUT_DIR / name
+        output_path.write_bytes(wav_bytes)
+        headers["X-Audio-Path"] = str(output_path)
 
     return Response(
         content=wav_bytes,
         media_type="audio/wav",
-        headers={
-            "X-Audio-Path": str(OUTPUT_DIR / name),
-            "X-Sample-Rate": str(sample_rate),
-            "X-Voice": request.voice or "default",
-        },
+        headers=headers,
     )
 
 

@@ -1,0 +1,99 @@
+{
+  "schema": "caissa/zero-phase5-fixtures/v1",
+  "note": "Curated legal FENs used by the Phase 5 detector tests. Expected kinds are the observation contract, not a claim that every geometric pattern is tactically winning.",
+  "fixtures": [
+    {
+      "id": "knight-fork-positive-geometric",
+      "fen": "4k3/8/2r3r1/4N3/8/8/8/4K3 w - - 0 1",
+      "player_color": "white",
+      "revision": 1,
+      "legal_moves": [],
+      "expected": {
+        "contains_kinds": ["knight_fork_geometry"],
+        "geometric_kinds": ["knight_fork_geometry"],
+        "assessment_opportunities": 0
+      }
+    },
+    {
+      "id": "knight-fork-is-not-a-winning-tactic",
+      "fen": "4k3/8/2r3r1/4N3/8/8/8/4K3 w - - 0 1",
+      "player_color": "white",
+      "revision": 1,
+      "legal_moves": [],
+      "expected": {
+        "contains_kinds": ["knight_fork_geometry"],
+        "absent_opportunity_outcomes": ["successful"],
+        "assessment_opportunities": 0
+      }
+    },
+    {
+      "id": "attacked-piece-no-legal-capture",
+      "fen": "4k3/8/8/8/8/8/1q6/R3K3 b - - 0 1",
+      "player_color": "white",
+      "revision": 1,
+      "legal_moves": [],
+      "expected": {
+        "contains_kinds": ["attacked_pieces"],
+        "absent_kinds": ["capturable_pieces"],
+        "notes": "An attacked piece is not labelled hanging when no favorable legal capture is supplied."
+      }
+    },
+    {
+      "id": "absolute-pin-positive",
+      "fen": "4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1",
+      "player_color": "white",
+      "revision": 1,
+      "legal_moves": [],
+      "expected": {
+        "contains_kinds": ["absolute_pin_geometry"],
+        "geometric_kinds": ["absolute_pin_geometry"]
+      }
+    },
+    {
+      "id": "legal-capture-against-player",
+      "fen": "4k3/8/8/8/8/8/4q3/R3R2K b - - 0 1",
+      "player_color": "white",
+      "revision": 1,
+      "legal_moves": ["e2e1"],
+      "expected": {
+        "contains_kinds": ["capturable_pieces", "immediate_threat"],
+        "note": "The capture is verified by the legal-move list; it is not called winning."
+      }
+    },
+    {
+      "id": "discovered-attack-line",
+      "fen": "7k/8/8/8/2Pq4/8/1B6/4K3 w - - 0 2",
+      "previous_fen": "7k/8/8/8/3q4/2P5/1B6/4K3 w - - 0 1",
+      "player_color": "white",
+      "revision": 2,
+      "last_move_uci": "c3c4",
+      "last_move_san": "c4",
+      "legal_moves": [],
+      "expected": {
+        "contains_kinds": ["discovered_attack_geometry"],
+        "geometric_kinds": ["discovered_attack_geometry"]
+      }
+    },
+    {
+      "id": "pawn-structure",
+      "fen": "4k3/8/8/8/8/8/P1P4K/q7 w - - 0 4",
+      "player_color": "white",
+      "revision": 4,
+      "legal_moves": [],
+      "expected": {
+        "contains_kinds": ["isolated_pawns", "passed_pawns", "open_files"]
+      }
+    },
+    {
+      "id": "empty-assessment",
+      "fen": "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+      "player_color": "white",
+      "revision": 1,
+      "legal_moves": [],
+      "expected": {
+        "assessment_opportunities": 0,
+        "assessment_sufficient": false
+      }
+    }
+  ]
+}

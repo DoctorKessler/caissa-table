@@ -36,6 +36,14 @@ public static class ZeroStockfishAssessment
         long elapsedMs)
     {
         ArgumentNullException.ThrowIfNull(analysis);
+        // A UCI lowerbound/upperbound is not an exact evaluation. Omit it from
+        // the model-facing projection rather than present a bound as a score; the
+        // tactical confirmation record retains the bound for provenance.
+        if (analysis.ScoreBound != UciScoreBound.None)
+        {
+            return null;
+        }
+
         if (positionVersion < 0)
         {
             throw new ArgumentOutOfRangeException(

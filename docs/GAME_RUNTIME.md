@@ -1,7 +1,11 @@
 # Game runtime
 
 The playable product added beside the arena. Read this before changing
-`game/`, `src/Caissa.Core` or `services/tts`.
+`game/`, `src/Caissa.Core` or `services/tts`. The Phase 3 dialogue
+coordinator, event policy, playable stage and provider validation are in
+`docs/ZERO_INTERACTION.md`; the character/pose layer is in
+`docs/ZERO_PRESENTATION.md`. Phase 4 measurements, runtime changes, visual review,
+sustained-test results and export verification are in `docs/PHASE4_REPORT.md`.
 
 ## Components and trust boundaries
 
@@ -11,6 +15,7 @@ The playable product added beside the arena. Read this before changing
 | `Caissa.Core` referee | `src/Caissa.Core/Chess` | legal moves, FEN/PGN, results, material, check | trust an engine move without validating |
 | UCI bridge | `src/Caissa.Core/Engines/UciEngine.cs` | engine process, `position … moves`, `go nodes` | link engine code, read a clock |
 | Dialogue | `src/Caissa.Core/Dialogue` | bounded facts → one short line | choose moves, write state, reveal ratings |
+| Interaction coordinator | `game/godot/src/Interaction` | policy, one dialogue transaction, validation, voice preparation, playback and presentation phases | know chess, evaluate a position, implement inference or rendering |
 | Zero chat | `src/Caissa.Core/Zero/ZeroChatClient.cs` | task-unlocked canon + sanitized game observation and Stockfish assessment → one short answer | choose moves, reveal locked lore or hidden ratings |
 | LLM supervisor | `src/Caissa.Core/Dialogue/LocalLlmServer.cs` | reuse or start loopback llama.cpp, stop only its own child | kill an external server, expose the model to the client |
 | Speech | `src/Caissa.Core/Speech` + `services/tts` | text → 16-bit PCM WAV | accept unvalidated markup |
@@ -28,37 +33,77 @@ untouched; nothing here reads or writes the entry.
    and `go nodes <budget>`; it never pairs the current FEN with that history.
 4. The returned move is validated again by `GameSession.ApplyUci`. An illegal
    reply is shown as an engine error, not played.
-5. Interesting events (capture, check, mate, opening, every sixth ply) build
-   `DialogueFacts` from referee data only.
-6. `LocalLlmServer` reuses a healthy loopback service or starts the bundled
-   llama.cpp child, then `DialogueClient` posts a JSON-schema request, validates the
-   reply (`speech`, `expression`, `delivery`), strips unapproved tags and rejects
-   any rating mention. Failure → `FallbackLines`.
-7. `TtsClient` posts the validated line to Chatterbox; the WAV is played through
-   `AudioStreamWav`. Failure is silent.
+5. Every accepted move increments the board revision and mirrors referee
+   occupancy into the 3D stage. A significant player move is recorded; its
+   comment is requested after the opponent's stable reply. Routine selection
+   and mouse/UI activity never create a dialogue request.
+6. `GameRoot.Interaction` builds a `CharacterDialogueRequest` from referee,
+   training, rating and (when fresh) Stockfish facts. `CharacterInteractionCoordinator`
+   applies cooldowns/priorities, then the `ScriptedDialogueProvider` or the
+   existing `LocalLlmDialogueProvider`/`ZeroChatClient` produces an untrusted line.
+7. The coordinator validates speech, cue and pose, prepares voice through
+   `SilentVoiceProvider`, `PrerecordedVoiceProvider` or `ChatterboxVoiceProvider`,
+   starts the dedicated voice player, and gates `AudioStreamPlayer.Finished` to
+   the active transaction. A text-only line holds an explicit lifetime. Failure,
+   cancellation or a new session restores Idle.
 8. On game end: PGN + metadata are archived, then `RatingClient` records the
-   score and displays the returned snapshot.
-9. The player can ask Zero a question at any time. `ZeroNarrativeBackend`
-   records the request intent and, when applicable, completes the current
-   disclosure task. `ZeroChatClient` serializes only task-unlocked facts, the
-   safe canon header, the current task and a sanitized `ObservationSnapshot`
-   (board/FEN, full move history, legal moves, UI events, clocks and optional
-   Stockfish analysis). Locked fact text and ids are never in the prompt; a
-   rating mention is rejected.
+   score and displays the returned snapshot. Match completion is a dialogue
+   transaction, not a second audio path.
+9. The player can ask Zero a free-form question at any time, or use the
+   Evaluate/Tactics/Hint/Last move/Progress buttons. `ZeroNarrativeBackend` records the
+   request intent and, when applicable, completes the current disclosure task.
+   `ZeroChatClient` serializes only task-unlocked facts, the safe canon header,
+   the current task and a sanitized `ObservationSnapshot` (board/FEN, up to 40
+   recent plies, UI events, clocks, and legal moves or Stockfish analysis when
+   permitted by the teaching level).
+   Locked fact text and ids are never in the prompt; a rating mention is
+   rejected. Evaluate, Tactics and Hint use the scripted provider. Evaluate
+   uses a completed Stockfish score for the exact board and ply. Tactics can
+   describe a verified knight fork or absolute pin and states the limits of
+   the evidence. Both expire if the board changes and are withheld until the
+   player commits during strict assessment. Ordinary model chat receives the
+   observation-only view in the game. The speech validator also rejects model
+   replies that use recognized evaluation or tactic language. Progress uses
+   the ledger and reports when there is insufficient evidence.
 
 ## Ports and processes
 
 | Service | Address | Start | Required? |
 | --- | --- | --- | --- |
 | llama.cpp | `http://127.0.0.1:8080` | CaissaGame owns bundled GPU/CPU runtime; `scripts/start_llm.py` is the dev equivalent | no; fallback lines |
-| Chatterbox Turbo | `http://127.0.0.1:8765` | `python scripts/start_tts.py` | no; silent |
+| Chatterbox Turbo | `http://127.0.0.1:8765` | bundled runtime is supervised by CaissaGame; `python scripts/start_tts.py` is the dev launcher | no; text-only |
 | Godot MCP server | `ws://127.0.0.1:6505` | external server | editor tooling only |
 | Blender MCP | `127.0.0.1:9876` (raw JSON over TCP, not HTTP) | Blender addon | asset work only |
 
 All AI endpoints are loopback. There is no cloud model call in the game.
-Every owned child process — llama.cpp, the UCI engine and the development rating
-CLI — is assigned to a Windows job object while it runs, so a forced game exit
-terminates it instead of leaving an orphan.
+Every owned child process — llama.cpp, Chatterbox, the UCI engine and the
+development rating CLI — is assigned to a Windows job object while it runs, so
+a forced game exit terminates it instead of leaving an orphan.
+
+### Bundled Chatterbox lifecycle
+
+When `CAISSA_TTS_URL` is not explicitly set and the adjacent package contains
+`tts/python/python.exe`, `services/tts/app.py`, `tts/models/hf/` and the selected
+voice, `GameRoot` creates a `LocalTtsServer`. It reuses an already healthy
+loopback service or starts the packaged Python child, binds it to
+`127.0.0.1`, points Hugging Face at the packaged cache and enables offline mode.
+It loads the exact snapshot path from `tts/TTS_MANIFEST.json` with Chatterbox's
+  local loader and waits up to seven minutes for the Turbo weights. The service
+  converts Chatterbox's resampled reference audio to float32 before voice
+  conditioning and reports a load error from `/health` immediately. The game takes WAV
+bytes from the response and does not persist one file per line. An owned child
+is killed on shutdown; an external service is left running. An explicit
+`CAISSA_TTS_URL` disables bundled startup. If the service or a compatible CUDA
+device is unavailable, speech degrades to text.
+
+The runtime is CPython `3.13.12`, `chatterbox-tts==0.1.7`, and the full pinned
+dependency graph in `services/tts/requirements.lock.txt`. `sam.wav` is the
+original project-owner recording selected by `lore/zero/voice-manifest.json`.
+The package includes only that selected reference, the pinned Turbo snapshot,
+the Python runtime, and their license notices. `scripts/windows_tts_runtime.py`
+validates the interpreter and dependency lock before copying them. The export
+smoke starts the staged service, checks the selected voice, synthesizes a real
+mono 24 kHz PCM16 WAV, then confirms that the child exits and the port closes.
 
 ### Bundled llama.cpp lifecycle
 
@@ -80,7 +125,9 @@ device or CUDA startup/health fails, it starts the CPU build with `-ngl 0`.
 `CAISSA_LLAMA_BACKEND=cpu` forces the fallback. The child uses the model's Jinja
 template, one request slot, no web UI and no agent/tool switches:
 `--jinja --parallel 1 --no-webui --no-agent`; it waits up to 90 seconds for
-`/health`. The health response must be JSON with `"status": "ok"` or
+`/health`. The context window is `-c 8192` so a long game's bounded observation
+fits without llama.cpp rejecting the request; the observation is capped to the
+last 40 plies and 16 UI events. The health response must be JSON with `"status": "ok"` or
 `"status": "no slot available"`; a bare HTTP 200 is not treated as llama.cpp.
 The startup log reports `requested_backend` (`auto` unless overridden); the
 actual selected backend is reported when the child starts.
@@ -172,15 +219,19 @@ the canon identity/role/motivation, the current disclosure task, interaction
 counters, facts whose `player_may_hear` is true **and** unlocked by a completed
 task, the typed final assessment once ready, and a sanitized
 `ObservationSnapshot`. That observation includes current and initial FEN, side to
-move, player colour, full move history, legal UCI moves, result/termination,
-checks, material, null clocks for the untimed game, recent UI events and counts,
-and an optional Stockfish assessment. Stockfish runs as a separate fixed-node
+move, player colour, bounded recent move history (last 40 plies), legal UCI
+moves, result/termination, checks, material, null clocks for the untimed game,
+recent UI events (last 16) and counts, and an optional Stockfish assessment. Stockfish runs as a separate fixed-node
 UCI process (20,000 nodes) and reports engine/version, depth, nodes, UCI PV,
 side-to-move score normalized to the player, and a caveat that it is an estimate.
 The analysis is omitted when it is stale for the snapshot's `position_version`.
 The compact `ZeroChatBoardFacts` object is also sent for the opponent label and
 compatibility; the full observation remains the primary game source when it is
-available.
+available. Scoped current facts must match the snapshot's game and position.
+The chat client checks model citations against the IDs supplied for that turn.
+For accepted model replies with a speech plan, the interaction log records
+the topic and cited IDs. These show what the model cited. The speech validator
+separately checks supported claim patterns.
 
 The client never sends `zero_canon` (with its `forbidden_spoiler_ids`), locked
 fact text, the opponent's hidden rating or a game mutation. A blank or
@@ -201,13 +252,192 @@ the join key for future skill breakdowns; do not renumber or rewrite archives.
 
 `src/Caissa.Core/Zero` defines the read-only Zero contracts: `ObservationSnapshot`,
 `SpeechBeatPlan`, `PoseRegistryEntry` and `CommentaryOpportunity`. They are
-snake_case JSON records with validation; the game's dialogue still does not
-consume these Phase 0 contracts, and it still speaks through `DialogueClient`.
-The Zero chat consumes the compiled `ZeroCanonFacts` packet but not the
-observation/speech contracts. Pose entries are schema samples only: no pose art,
-animation state or registry is wired. Sample fixtures live in
+snake_case JSON records with validation. The playable dialogue still speaks
+through `DialogueClient`; the Zero chat consumes the compiled `ZeroCanonFacts`
+packet and `ObservationSnapshot`, and now returns that reply as a one-beat
+`SpeechBeatPlan`. The semantic pose registry is `config/zero-poses.json`;
+`ZeroPoseRegistry.Load` validates its entries. GameRoot loads the registry at
+startup, exposes its `pose_id`/`intent` options as
+`commentary_context.available_poses`, and uses the model-authored beat directly.
+The model returns exactly one beat with `say` and `pose_id`. A registered pose is
+used unchanged. A missing or unregistered pose is replaced with a registered
+safe fallback pose, and a malformed or multi-beat reply becomes a safe
+single-beat plan; speech from a malformed reply falls back to the existing
+deterministic line. Selection is therefore model-authored and registry-checked,
+with no independent opening, phase-palette or comma/word-duration cycling. No
+animation state, GLB, `AnimationTree` or GameRoot pose host is wired, so this
+validates semantic selection only. Sample fixtures live in
 `tests/fixtures/zero/`; the audit and field-by-field contract notes are in
 `docs/zero-phase0-audit.md`.
+
+#### Character animation host
+
+`game/godot/src/Presentation/Characters/` contains the reusable static-pose
+presentation layer for a character. `CharacterAnimationHost` is a `Node2D` that
+selects an inspector-authored `PoseGroup` from validated emotion, dialogue type,
+speech phase and optional semantic cue, then cycles its transparent PNG frames.
+Selection is deterministic: cue > phase > emotion > dialogue type, every
+non-wildcard selector must match, and ties resolve in inspector order. A group
+change starts at frame zero; repeating the resolved group does not reset its
+hold. `StaticPoseRenderer` owns the 2D two-sprite bounded cross-fade,
+`Sprite3DPoseRenderer` owns the equivalent two-`Sprite3D` presentation in the
+existing 3D scene, and `IPoseRenderer` is the renderer contract accepted by the
+host. `PoseRenderer` is the 2D base class.
+
+`Main.tscn` remains a 2D `Control`, but Phase 3 mounts the existing blockout
+room in its left column through `GameStageView`: the view loads `Blockout.tscn`
+with `CaptureOnReady=false`, `DisplayStage=false`, `MountZero=true`,
+`MirrorBoard=true` and `InitialPov=SeatedTrainer`, then displays the blockout's
+own `SubViewport` texture. The approved silhouette package is composed by
+`res://scenes/ZeroProjection.tscn` under the environment-owned `ZeroAnchor` at
+`(0, 0, -1.90)`: the existing host, the production `Sprite3DPoseRenderer`, the
+semantic `CharacterPoseRegistry` and the `CharacterPresentationController`. The
+controller translates Idle, Listening, Processing, Speaking and Settling into
+host requests, resolves only registered poses, applies authored weights and hold
+windows, prevents immediate repetition and follows the authored fallback pose
+then the package default. The LLM can supply a validated emotion/intent cue or a
+registered pose id, never a scene node, path, timer or renderer property. Audio
+playback is authoritative for Speaking when the controller is bound to an
+`AudioStreamPlayer`; a text-only line ends the speech explicitly. The full
+contract, dev stage and panel are in `docs/ZERO_PRESENTATION.md`; the dialogue
+transactions, policy and production validation are in `docs/ZERO_INTERACTION.md`.
+
+The host still requires a nonempty wildcard fallback group plus the
+per-character groups; `ZeroProjection` builds one single-frame group per
+registered pose and a wildcard fallback. Without it the host logs an error and
+stays inert rather than rendering an invisible or unpredictable character.
+There is no GLB, `AnimationPlayer`, `AnimationTree` or lip sync in this layer.
+`CharacterInteractionCoordinator` now supplies the automatic dialogue wiring.
+
+### Silhouette export pipeline
+
+`config/character-pose-export.json` maps the eleven approved actions in
+`artifacts/qbx_talking_pose_library_2026-11-25.blend` to the semantic ids in
+`config/zero-poses.json`. `scripts/export_character_poses.py` renders every
+action through Blender's headless EEVEE path with the fixed approved camera,
+500x700 RGBA canvas, transparent film and an unlit black emission override. It
+does not save the source `.blend` or alter an action. The output is grouped as:
+
+```
+game/godot/assets/poses/zero/
+  manifest.json
+  conversational/  talking_1 … talking_5
+  emotional/       thinking, eureka, neutral_1, neutral_2, arms_folded, hands_clasped
+```
+
+The manifest records each id, action, group, relative texture path and tags,
+plus the shared camera, canvas, world-origin anchor and source hashes. The
+renderer settings for the package are `PixelsPerMeter = 280` and
+`AnchorPixelY = 616`; place a `Sprite3DPoseRenderer` node at the character's
+feet and give it the package's textures through the host's `PoseGroup` frames.
+Keep the renderer's `Billboard` enabled for a moving 3D camera; disable it when
+the camera and character facing are fixed.
+
+Run the full export and validation with the Pillow-enabled environment:
+
+```bash
+./.venv/Scripts/python.exe scripts/export_character_poses.py
+```
+
+`scripts/validate_character_pose_export.py` checks every PNG for exact
+dimensions, RGBA transparency, pure-black RGB, empty-canvas margins, the fixed
+anchor/foot baseline, missing or unreferenced assets, and alignment against the
+approved silhouette study renders. It writes
+`artifacts/character_pose_export_validation.json` and exits nonzero on drift.
+The renderer never crops or recenters a pose; all transparent padding and the
+world-space origin are shared by the whole set.
+
+The development harness is
+`res://scenes/dev/CharacterAnimationHostSmoke.tscn`. It generates 8×8 textures
+at runtime and asserts initialization, selector precedence, unknown-cue
+fallback, looping and non-looping frame cycles, bounded fade backlog, and the
+two-layer Sprite3D path without using production art. Run it with the installed
+Godot console executable:
+
+```bash
+Godot_v4.7.2-stable_mono_win64_console.exe --headless --path game/godot \
+  res://scenes/dev/CharacterAnimationHostSmoke.tscn
+```
+
+It exits 0 on success and 1 with a failing assertion. It is a development scene,
+not referenced by `Main.tscn`, and is excluded from the playable flow.
+
+#### 3D pose preview
+
+`res://scenes/dev/Sprite3DPosePreview.tscn` is the visual check for the
+production silhouette package and `Sprite3DPoseRenderer`. It reads
+`res://assets/poses/zero/manifest.json` for the shared texture-foot anchor
+(`250,616`), `PixelsPerMeter` (280), 500x700 canvas, camera target and
+orthographic scale. The manifest anchor is a texture anchor, not a world
+position; the scene places the renderer at the documented preview origin
+`(0,0,0)` in a dev-only reconstruction of the blockout room and table. The
+camera uses the manifest's orthographic scale `2.5` and target height `0.95`,
+with the character framed full-body; it does not modify the approved export
+camera or the source poses. A dark contrast card and foot bracket make the
+pure-black silhouette, floor contact and anchor visible in the existing room.
+
+The scene uses the real `CharacterAnimationHost` with a wildcard `PoseGroup`
+containing `neutral_1` and `eureka`, so the HUD's front/back opacities, visible
+layer count and `busy` flag exercise the same two-layer fade path as production.
+Press Space to pause cycling. It is not referenced by `Main.tscn`.
+
+```bash
+Godot_v4.7.2-stable_mono_win64_console.exe --path game/godot \
+  res://scenes/dev/Sprite3DPosePreview.tscn
+```
+
+Set `CAISSA_POSE_PREVIEW_CAPTURE=1` to save
+`artifacts/sprite3d_pose_preview.png` after the fade starts and quit; the same
+scene can be loaded headless with `--quit-after` for a smoke check. `PreviewOrigin`,
+`PoseAId`, `PoseBId` and `ManifestPath` are inspector exports.
+
+#### Production Zero stage and development panel
+
+`res://scenes/dev/ZeroStage.tscn` inherits `Blockout.tscn` and sets
+`CaptureOnReady = false`, `DisplayStage = true`, `MountZero = true` and
+`InitialPov = SeatedTrainer`. `Blockout` creates the environment-owned
+`ZeroAnchor` marker at `(0, 0, -1.90)`, replaces the static placeholder trainer
+with `ZeroProjection.tscn`, and adds the development panel only when
+`OS.IsDebugBuild()` is true. The production POVs are unchanged; the panel adds a
+dev-only `CharacterInspection` lens at the seated trainer eye position for
+full-body review. An optional contrast card behind the silhouette is available
+with `CAISSA_ZERO_REVIEW_BACKDROP=1`; it is off by default so the stage shows the
+actual room.
+
+```bash
+Godot_v4.7.2-stable_mono_win64_console.exe --path game/godot \
+  --resolution 1280x820 res://scenes/dev/ZeroStage.tscn
+```
+
+The panel exposes every registered pose, emotion/intent cue selection, the five
+lifecycle states, pause, transition duration, renderer comparison, camera
+presets and live resolution/renderer diagnostics. Its simulated line plays a
+generated tone through a real `AudioStreamPlayer`, so the controller's
+audio-finished path drives Speaking -> Settling -> Idle. The panel is debug-gated
+and is not referenced by `Main.tscn`.
+
+Capture helpers: `CAISSA_ZERO_STAGE_CAPTURE=1` writes
+`artifacts/zero_production_stage.png` (production trainer POV, 780x650),
+`CAISSA_ZERO_POSE_MATRIX=1` writes `artifacts/zero_pose_matrix.png` (3x4 sheet of
+all eleven poses with the dev inspection lens), and
+`CAISSA_ZERO_STAGE_UI_CAPTURE=1` writes `artifacts/zero_stage_ui.png` (whole
+stage including the panel).
+
+```bash
+# Presentation acceptance (no LLM/TTS required)
+Godot_v4.7.2-stable_mono_win64_console.exe --headless --path game/godot \
+  res://scenes/dev/ZeroPresentationSmoke.tscn
+
+# Renderer comparison (needs a real renderer, not --headless)
+Godot_v4.7.2-stable_mono_win64_console.exe --path game/godot \
+  --resolution 640x320 res://scenes/dev/PoseRendererComparisonSmoke.tscn
+```
+
+The comparison measured a fully translucent two-sprite mid-fade (min alpha
+0.49) against a fully opaque single-plane mask fade (min alpha 1.0). The
+two-sprite renderer remains the production default; the single-plane shader is a
+dev-selectable prototype. Details, the registry table, lifecycle contract,
+production wiring and unresolved items are in `docs/ZERO_PRESENTATION.md`.
 
 Production narrative canon is archived under `lore/zero/`. The archive separates
 the verbatim lore bible (`story.md`), the reviewed digest (`canon.md`), Zero's
@@ -279,9 +509,9 @@ retention and disclosure fields without creating a memory.
 | llama.cpp Windows CUDA 12.4 | `b12651` | MIT | `tools/llama.cpp` (gitignored) |
 | llama.cpp Windows CPU x64 | `b12651` | MIT | `tools/llama.cpp/cpu` (gitignored) |
 | Qwen3.5-4B Q4_K_M GGUF | `ggml-org`, revision `8d43d97…` | Apache-2.0 | `models/qwen3.5-4b-q4_k_m.gguf` (gitignored) |
-| Chatterbox Turbo | `chatterbox-tts==0.1.7` | MIT | `services/tts/.venv`, weights under `models/hf` |
+| Chatterbox Turbo | `chatterbox-tts==0.1.7`, model revision `749d1c1a…` | MIT | `services/tts/.venv-shipping`, `tts/models/hf` in the export |
 | Caissa | 2.0 | MIT | `engines/caissa/caissa.exe` |
-| Stockfish | 19 (optional) | GPLv3 | `engines/stockfish/stockfish.exe`, separate UCI process |
+| Stockfish | 19 | GPLv3 | `engines/stockfish/stockfish.exe`, separate UCI process |
 | Gera.Chess | 1.2.0 | MIT | NuGet, linked into `Caissa.Core` |
 | Godot | 4.7.2 .NET | MIT | installed outside the repo |
 
@@ -304,10 +534,10 @@ Verified model SHA-256:
 (3,032,091,584 bytes). `scripts/setup_ai.py --verify` re-hashes it and checks
 the installed manifests.
 
-Chatterbox weights are downloaded on first load into `models/hf` via `HF_HOME`;
-a shipping build must vendor the exact snapshot and add its revision/hash to
-`docs/SOURCE_LEDGER.md`. Do not redistribute NVIDIA's prebuilt Chatterbox plugin
-pack; this integration uses the MIT Python/ONNX upstream only.
+The development environment uses the local Hugging Face cache under
+`models/hf`. The Windows export vendors only the selected pinned Turbo snapshot
+and starts in offline mode. The included model and service license notices are
+under `licenses/`; no NVIDIA Chatterbox plugin pack is redistributed.
 
 ## Measured on this machine (2026-11-23)
 
@@ -325,6 +555,26 @@ pack; this integration uses the MIT Python/ONNX upstream only.
   machine's CPU with the GPU idle; it is not a guarantee for a low-end laptop.
 - Chatterbox Turbo: a 3.68 s, 24 kHz mono PCM_16 WAV in roughly 2 s of generation.
 - Caissa and Stockfish both answered through the same C# UCI bridge in tests.
+
+## Interaction validation (2026-11-26)
+
+These are single-session observations in the playable `Main` scene, not a soak.
+The full commands and caveats are in `docs/ZERO_INTERACTION.md`.
+
+- `InteractionSmoke`: **PASS** for policy, cooldowns, interruption, validation,
+  all five question kinds, failure/cancellation, stale revision, a full
+  Fool's-mate match, the 3D stage mirror and the prerecorded WAV. The 1.4 s WAV
+  measured **1434 ms** of playback.
+- Scripted + silent `Main`: stage at `SeatedTrainer`, Zero at `(0, 0, -1.9)`,
+  32 mirrored pieces, session-start line completed in **6670 ms**, and a
+  post-reply `e4` comment completed in **2339 ms**.
+- Real Qwen3.5-4B + silent: GPU backend, `from_model=True`, generation
+  **1560 ms**, text lifetime **4001 ms**.
+- Real Qwen3.5-4B + real Chatterbox Turbo (CUDA, `mock=false`): a gameplay
+  comment after `e4` used pose `talking_1`, generation **1529 ms**, voice
+  preparation **2059 ms**, playback **3199 ms**. Free-form runs measured
+  **1507/4585/4482 ms** and **1514/6664/6169 ms**. The TTS service became ready
+  after its first model load (21 two-second health polls, about 42 s wall).
 
 ## Dialogue model decision (2026-11-23)
 
@@ -397,9 +647,12 @@ reference. Blender and its addon are development tooling and are not shipped.
 (`4.7.2.stable.mono`, 1,202,598,411 bytes, SHA-256 `92f8681e…`). The Windows
 preset is `game/godot/export_presets.cfg`: x86_64, embedded PCK, embedded .NET
 build outputs, no console wrapper, MCP addon excluded. The release executable is
-self-contained `CaissaGame.exe`; .NET does not need to be installed on the
-target machine. The package tree beside it carries the engine, model and both
-llama.cpp runtimes.
+self-contained `CaissaGame.exe` for the .NET runtime; .NET does not need to be
+installed on the target machine. The package tree beside it carries the engine,
+model, both llama.cpp runtimes, embedded rating CPython, the Chatterbox Python
+runtime and pinned offline weights, the selected owner-recorded voice, and
+Stockfish as a separate analysis executable. The export preset excludes
+`assets/voice/*/candidates/*` so unapproved voice clips cannot ship.
 
 `scripts/package_windows_export.py` copies the scene attribution notice to
 `ATTRIBUTION.md`, then copies `config/game-bots.json`,
@@ -408,25 +661,31 @@ llama.cpp runtimes.
 `COPY_MANIFEST.json`. The archive `.zip` files are excluded; the runtime DLLs,
 server executables, model and receipt are included. Existing targets are reused
 only after a SHA-256 comparison, so a same-size, same-mtime stale runtime cannot
-be shipped. `scripts/verify_windows_export.py`
-Existing targets are reused only after a SHA-256 comparison, so a same-size,
-same-mtime stale runtime cannot be shipped. `scripts/verify_windows_export.py`
-stages that tree outside the repository, clears `CAISSA_*` overrides, verifies
+be shipped. It also checks the TTS Python lock, copies the exact required model
+snapshot files, and writes `tts/TTS_MANIFEST.json` plus license notices.
+`scripts/verify_windows_export.py` stages that tree outside the repository,
+clears `CAISSA_*` overrides, verifies
 Caissa UCI from the copied engine, checks the runtime DLLs and model's pinned
 size/SHA-256, requires `ATTRIBUTION.md` to name all four scene authors, then
-runs the game headless with the LLM smoke mode. The smoke must
-start the bundled child on a free loopback port, receive a model-authored line,
-stop the owned PID, and leave the port closed. The verifier gives the OS a short
+runs the game headless with the LLM and TTS smoke modes. The smoke starts the
+bundled TTS child on a free loopback port, checks voice `sam`, synthesizes a real
+PCM16 WAV, then starts llama.cpp and receives a model-authored line. It stops
+both owned PIDs and requires both ports to close. The verifier gives the OS a short
 bounded window to release the PID and port before failing. The .NET single-file host materializes
 `%LOCALAPPDATA%/data_CaissaGame_windows_x86_64` on first launch; that directory
 is a runtime cache and does not need to be copied.
 
 The game resolves the GGUF and starts the bundled `llama-server`; it no longer
-needs `scripts/start_llm.py` on the target machine. The TTS service and weights
-are separate, and a shipping build must decide whether to bundle those or
-document them as external. The rating bridge is not shipped by the current layout: `RatingClient` looks for
-`<root>/.venv/Scripts/python.exe` and `data/rating.sqlite3`, so the panel is
-unavailable in the export until the runtime decision below is made.
+needs `scripts/start_llm.py` or `scripts/start_tts.py` on the target machine.
+The prerecorded fixture is imported as PCM and
+`PrerecordedVoiceProvider` falls back to the imported `AudioStreamWav` in an
+export, where the raw `.wav` is not present beside the PCK. In an export,
+`RatingClient` runs `python/python.exe -B -m rating.cli` with the measured pools
+generated from the YAML as `config/rating-pools.json` and writes to
+`user://rating.sqlite3`. The editor continues to use the workspace interpreter
+and ledger. The export verifier requires a real Glicko-2 record and readback
+in an isolated profile and a fixed-node Stockfish search with a referee-legal
+result and usable score.
 
 ## Failure behaviour
 
@@ -438,8 +697,8 @@ unavailable in the export until the runtime decision below is made.
 | GPU unsupported/unavailable | CPU-generated line, slower | supervisor selects `llama/cpu`; `CAISSA_LLAMA_BACKEND=cpu` forces it |
 | Bundled LLM cannot start | canned in-character line | inspect `caissa-llama-server.log`; set `CAISSA_LLM_URL` for an external server |
 | LLM malformed/rating reveal | fallback line | prompt/schema fix |
-| TTS offline | text only | start service; no restart needed |
-| Python rating missing | "Rating unavailable: …" | run from the workspace, or finish shipping runtime |
+| TTS service or CUDA unavailable | text only | check `caissa-chatterbox.log`; set `CAISSA_TTS_URL` for an external loopback service |
+| Python rating missing | "Rating unavailable: …" | restore the packaged `python/` and rating config |
 | Config missing | fatal panel naming the file | restore `config/game-bots.json` |
 
 The game never crashes on a missing AI process, and never fabricates a rating or
@@ -447,23 +706,23 @@ a chess claim to cover for one.
 
 ## Shipping checklist
 
-1. Decide the rating runtime: bundle audited CPython or port Glicko-2 to C# and
-   replay-test it against `data/rating.sqlite3`. Do not fork the algorithm
-   silently. The current export intentionally starts without a rating runtime and
-   reports "Rating unavailable" rather than inventing a number.
+1. Verify the bundled Python rating CLI with a fresh per-user database. Keep
+   the packaged JSON generated from the measured YAML pools.
 2. Run `python scripts/install_godot_templates.py` on each build machine; export
    with the checked-in `Windows Desktop` preset; run
    `python scripts/package_windows_export.py` and
    `python scripts/verify_windows_export.py`. The .NET single-file runtime cache
    was exercised by deleting it before launch; repeat that clean-cache check on
    the target machine. The cache is generated, not copied.
-3. Vendor the exact Chatterbox snapshot and voice references with rights.
-4. Keep Stockfish a distinct executable with GPLv3 source/offer if it is shipped;
-   otherwise exclude it from the installer.
-5. Add MIT/Apache notices for Godot, Caissa, Gera.Chess, llama.cpp, Qwen and
-   Chatterbox. The scene-asset notice is `game/ATTRIBUTION.md`, copied to the
+3. Sync the Chatterbox runtime from its pinned lock, then package and verify the
+   offline model snapshot and the selected project-owner recording.
+4. Keep the Stockfish executable beside its exact source, matching NNUE and
+   GPLv3 notice under `engines/stockfish/` in the distributed folder.
+5. Retain the packaged notices in `licenses/`, `python/LICENSE.txt`, and
+   `engines/stockfish/source/Copying.txt`. The scene-asset notice is
+   `game/ATTRIBUTION.md`, copied to the
    package root; it records three CC-BY assets and the QBX trainer under the
-   author's recorded written permission, with the official CC0/CC-BY pending.
+   author's recorded written permission; no CC0/CC-BY licence has been agreed.
    Audit `addons/godot_mcp` (version 0.6.0, no licence file found in the local
    copy) before shipping it; it is editor tooling, not game runtime.
 6. Repeat the CPU latency measurement on the actual GPU-less target, with the
@@ -473,12 +732,8 @@ a chess claim to cover for one.
 7. Replace the letter-tile board with Blender-authored GLBs, verify scale,
    origin, materials and animation in Godot, and record every third-party asset's
    licence in `docs/SOURCE_LEDGER.md`.
-8. llama.cpp and the GGUF now ship with the export and are supervised by the
-   game. Decide separately whether Chatterbox and the TTS weights ship, or
-   remain documented external services; the current staged smoke does not
-   require TTS.
-9. Include the Caissa MIT notice, `ATTRIBUTION.md` and any other third-party
-   notices in the installer; `engines/caissa` contains the executable, not a
-   licence file.
-   `COPY_MANIFEST.json` records the current external-file list and the open
-   rating-runtime decision.
+8. llama.cpp, the GGUF and Chatterbox ship with the export and are supervised
+   by the game. The staged smoke exercises real synthesis and verifies that
+   both owned service children stop cleanly.
+9. Distribute the whole staged folder. `COPY_MANIFEST.json` records the
+   external files and runtime versions.

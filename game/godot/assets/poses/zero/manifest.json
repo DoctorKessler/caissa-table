@@ -1,0 +1,232 @@
+{
+  "schema": "caissa/character-pose-manifest/v1",
+  "character_id": "zero",
+  "source": {
+    "config": "config/character-pose-export.json",
+    "library": {
+      "file": "artifacts/qbx_talking_pose_library_2026-11-25.blend",
+      "sha256": "f17eb4ee76611a396dd392158b296f8812bdcad148b9bc4ea878605c9b8fd00d",
+      "bytes": 3571900
+    },
+    "manifest": {
+      "file": "artifacts/qbx_talking_pose_library_2026-11-25.json",
+      "schema": "caissa/qbx-talking-pose-library/v1",
+      "approved_poses": 11
+    }
+  },
+  "canvas": {
+    "width": 500,
+    "height": 700,
+    "format": "PNG",
+    "color_mode": "RGBA"
+  },
+  "camera": {
+    "type": "ORTHO",
+    "location": [
+      0.0,
+      -4.0,
+      1.0
+    ],
+    "target": [
+      0.0,
+      0.0,
+      0.95
+    ],
+    "ortho_scale": 2.5,
+    "clip_start": 0.01,
+    "clip_end": 100.0,
+    "frame": 0
+  },
+  "anchor": {
+    "mode": "world_origin",
+    "pixel": [
+      250,
+      616
+    ],
+    "pixels_per_meter": 280.0,
+    "anchor_tolerance_px": 10
+  },
+  "silhouette": {
+    "material": "unlit_emission",
+    "color": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "background": "transparent",
+    "cropping": "none"
+  },
+  "groups": [
+    {
+      "id": "conversational",
+      "label": "Conversational",
+      "directory": "conversational",
+      "poses": [
+        "talking_1",
+        "talking_2",
+        "talking_3",
+        "talking_4",
+        "talking_5"
+      ]
+    },
+    {
+      "id": "emotional",
+      "label": "Emotional and attentive",
+      "directory": "emotional",
+      "poses": [
+        "thinking",
+        "eureka",
+        "neutral_1",
+        "neutral_2",
+        "arms_folded",
+        "hands_clasped"
+      ]
+    }
+  ],
+  "poses": [
+    {
+      "id": "talking_1",
+      "action": "Talking Pose 1 F",
+      "status": "approved",
+      "group": "conversational",
+      "texture": "conversational/talking_1.png",
+      "tags": [
+        "talking",
+        "explanation",
+        "open",
+        "presenting"
+      ]
+    },
+    {
+      "id": "talking_2",
+      "action": "Talking Pose 2 F",
+      "status": "approved",
+      "group": "conversational",
+      "texture": "conversational/talking_2.png",
+      "tags": [
+        "talking",
+        "explanation",
+        "inviting",
+        "both_hands"
+      ]
+    },
+    {
+      "id": "talking_3",
+      "action": "Talking Pose 3 F",
+      "status": "approved",
+      "group": "conversational",
+      "texture": "conversational/talking_3.png",
+      "tags": [
+        "talking",
+        "emphasis",
+        "measured",
+        "chest"
+      ]
+    },
+    {
+      "id": "talking_4",
+      "action": "Talking Pose 4 F",
+      "status": "approved",
+      "group": "conversational",
+      "texture": "conversational/talking_4.png",
+      "tags": [
+        "talking",
+        "emphasis",
+        "animated",
+        "palm_up"
+      ]
+    },
+    {
+      "id": "talking_5",
+      "action": "Talking Pose 5 F (Shrug)",
+      "status": "approved",
+      "group": "conversational",
+      "texture": "conversational/talking_5.png",
+      "tags": [
+        "talking",
+        "shrug",
+        "wry",
+        "punctuation"
+      ]
+    },
+    {
+      "id": "thinking",
+      "action": "Thinking F",
+      "status": "approved",
+      "group": "emotional",
+      "texture": "emotional/thinking.png",
+      "tags": [
+        "emotional",
+        "thinking",
+        "considering",
+        "reflective"
+      ]
+    },
+    {
+      "id": "eureka",
+      "action": "Eureka F",
+      "status": "approved",
+      "group": "emotional",
+      "texture": "emotional/eureka.png",
+      "tags": [
+        "emotional",
+        "eureka",
+        "insight",
+        "discovery"
+      ]
+    },
+    {
+      "id": "neutral_1",
+      "action": "Neutral 1 F",
+      "status": "approved",
+      "group": "emotional",
+      "texture": "emotional/neutral_1.png",
+      "tags": [
+        "neutral",
+        "idle",
+        "listening",
+        "default"
+      ]
+    },
+    {
+      "id": "neutral_2",
+      "action": "Neutral 2 F",
+      "status": "approved",
+      "group": "emotional",
+      "texture": "emotional/neutral_2.png",
+      "tags": [
+        "neutral",
+        "listening",
+        "attentive",
+        "softer"
+      ]
+    },
+    {
+      "id": "arms_folded",
+      "action": "Arms Folded F",
+      "status": "approved",
+      "group": "emotional",
+      "texture": "emotional/arms_folded.png",
+      "tags": [
+        "emotional",
+        "skeptical",
+        "evaluating",
+        "guarded"
+      ]
+    },
+    {
+      "id": "hands_clasped",
+      "action": "Hands Clasped F",
+      "status": "approved",
+      "group": "emotional",
+      "texture": "emotional/hands_clasped.png",
+      "tags": [
+        "emotional",
+        "patient",
+        "concerned",
+        "restrained"
+      ]
+    }
+  ]
+}

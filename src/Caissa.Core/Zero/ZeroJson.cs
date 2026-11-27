@@ -84,9 +84,14 @@ public sealed class ZeroContractException : Exception
 internal static class ZeroCheck
 {
     public const string PoseIdPattern = "^[a-z][a-z0-9_]{0,31}$";
+    public const string SnakeCasePattern = "^[a-z][a-z0-9_]{0,63}$";
 
     private static readonly Regex StableIdPattern = new(
         "^[a-z0-9][a-z0-9_-]{0,63}$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex SnakeCase = new(
+        SnakeCasePattern,
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex PoseId = new(
@@ -114,6 +119,14 @@ internal static class ZeroCheck
         if (string.IsNullOrWhiteSpace(value) || !StableIdPattern.IsMatch(value))
         {
             errors.Add($"{field} must match [a-z0-9][a-z0-9_-]{{0,63}}, not '{value ?? "<null>"}'");
+        }
+    }
+
+    public static void SnakeCaseName(List<string> errors, string field, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || !SnakeCase.IsMatch(value))
+        {
+            errors.Add($"{field} must match {SnakeCasePattern}, not '{value ?? "<null>"}'");
         }
     }
 

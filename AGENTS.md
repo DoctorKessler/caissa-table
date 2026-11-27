@@ -8,8 +8,9 @@ lives beside it.
 
 - The **game** is `game/`, `src/Caissa.Core/` and `services/tts/`. It is the
   playable product: Godot 4.7 .NET, C#, local llama.cpp and Chatterbox. Engines
-  stay separate UCI executables. It must not import the lab's Python at runtime
-  except the development rating CLI; read `docs/GAME_RUNTIME.md` before changing it.
+  stay separate UCI executables. The rating CLI is the only lab Python code the
+  game runs. Windows exports carry that module and an isolated CPython runtime;
+  read `docs/GAME_RUNTIME.md` before changing it.
 - The **art pipeline** is `blender/`. The source scene is
   `blender/caissa_table.blend`; accepted GLBs go to `game/godot/assets/models/`.
   `blender/README.md` documents the MCP socket, export contract and safety rules.
@@ -43,9 +44,9 @@ lives beside it.
 - Add a dependency to the entry. `forge.audit_source` rejects non-stdlib imports,
   clock reads, file opens, `eval`, `exec`, sockets and subprocesses; do not
   weaken the list to make a build pass.
-- Link or bundle Stockfish into the game. It is GPLv3 and may ship only as a
-  separate UCI executable with its source/notice obligations; Caissa is the MIT
-  engine that ships by default.
+- Link Stockfish or embed it in the game executable or PCK. The Windows package
+  ships it separately as a UCI analysis executable with its source, NNUE and GPL
+  notice. Caissa remains the MIT opponent engine.
 - Let the LLM choose a move, write game state, see a hidden bot rating, or make
   an unverified chess claim. It receives bounded referee facts only.
 - Copy an unlicensed third-party addon, asset or voice clip into a release.

@@ -68,6 +68,19 @@ public sealed class RefereeTests
     }
 
     [Fact]
+    public void En_passant_is_derived_from_the_authoritative_pre_move_rights()
+    {
+        var game = new GameSession("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2");
+        var outcome = game.ApplyUci("e5d6");
+
+        Assert.True(outcome.IsCapture);
+        Assert.True(outcome.IsEnPassant);
+        Assert.Equal("d6", outcome.Uci[2..]);
+        Assert.Null(game.PieceAt(Square("d5")));
+        Assert.NotNull(game.PieceAt(Square("d6")));
+    }
+
+    [Fact]
     public void Move_history_and_legal_moves_track_the_referee()
     {
         var game = new GameSession();

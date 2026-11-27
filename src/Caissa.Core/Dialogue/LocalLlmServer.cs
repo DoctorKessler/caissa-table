@@ -21,8 +21,8 @@ public sealed record LocalLlmServerOptions
     /// <summary>Absolute path to the CPU llama-server, if bundled.</summary>
     public string? CpuServerPath { get; init; }
 
-    /// <summary>Context window passed to llama.cpp. The game uses 4096.</summary>
-    public int ContextSize { get; init; } = 4096;
+    /// <summary>Context window passed to llama.cpp. 8192 covers a long game's observation without truncation.</summary>
+    public int ContextSize { get; init; } = 8192;
 
     /// <summary>Maximum time to load the model and answer <c>/health</c>.</summary>
     public TimeSpan StartupTimeout { get; init; } = TimeSpan.FromSeconds(90);

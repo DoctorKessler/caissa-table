@@ -175,8 +175,13 @@ public sealed class DialogueClient : IDisposable
     /// Normalise a model line: collapse whitespace, keep only approved paralinguistic
     /// tags, cap length and reject any rating reveal. Returns null when unusable.
     /// </summary>
-    public static string? Sanitise(string? raw)
+    public static string? Sanitise(string? raw, int maxCharacters = 280)
     {
+        if (maxCharacters <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxCharacters));
+        }
+
         if (string.IsNullOrWhiteSpace(raw))
         {
             return null;
@@ -188,7 +193,7 @@ public sealed class DialogueClient : IDisposable
         text = text.Replace("*", string.Empty).Replace("`", string.Empty);
         text = Whitespace.Replace(text, " ").Trim();
 
-        if (text.Length == 0 || text.Length > 280)
+        if (text.Length == 0 || text.Length > maxCharacters)
         {
             return null;
         }

@@ -1,0 +1,230 @@
+{
+  "schema": "caissa/zero-reactions/v1",
+  "character": "zero",
+  "status": "authored",
+  "revision": 1,
+  "updated_at": "2026-11-26",
+  "direction": "Short lines for immediate delivery without live LLM inference. A reaction is dormant unless its gate is satisfied. The line is the authored performance; the backend chooses it, not the model.",
+  "reactions": [
+    {
+      "reaction_id": "excellent_move",
+      "trigger": "move_quality.excellent",
+      "fact_key": "move_quality.excellent",
+      "gate": "A verified move-quality classification of excellent for the current player move.",
+      "activation": "requires-verified-fact",
+      "text": "Oh! Very nicely done.",
+      "emotion": "surprised",
+      "intent": "emphasis",
+      "clip_id": "zero_react_excellent_move"
+    },
+    {
+      "reaction_id": "good_move",
+      "trigger": "move_quality.good",
+      "fact_key": "move_quality.good",
+      "gate": "A verified move-quality classification of good for the current player move.",
+      "activation": "requires-verified-fact",
+      "text": "Yes. I like that.",
+      "emotion": "pleased",
+      "intent": "speak",
+      "clip_id": "zero_react_good_move"
+    },
+    {
+      "reaction_id": "unusual_move",
+      "trigger": "move_quality.unusual",
+      "fact_key": "move_quality.unusual",
+      "gate": "A verified move-quality or novelty classification of unusual for the current player move.",
+      "activation": "requires-verified-fact",
+      "text": "Well, that's certainly an idea.",
+      "emotion": "amused",
+      "intent": "humor",
+      "clip_id": "zero_react_unusual_move"
+    },
+    {
+      "reaction_id": "inaccuracy",
+      "trigger": "move_quality.inaccuracy",
+      "fact_key": "move_quality.inaccuracy",
+      "gate": "A verified move-quality classification of inaccuracy for the current player move.",
+      "activation": "requires-verified-fact",
+      "text": "Hmm. Not quite.",
+      "emotion": "concerned",
+      "intent": "concern",
+      "clip_id": "zero_react_inaccuracy"
+    },
+    {
+      "reaction_id": "major_blunder",
+      "trigger": "move_quality.blunder",
+      "fact_key": "move_quality.blunder",
+      "gate": "A verified move-quality classification of blunder for the current player move.",
+      "activation": "requires-verified-fact",
+      "text": "Oh, Uncle Rad...",
+      "emotion": "concerned",
+      "intent": "concern",
+      "clip_id": "zero_react_major_blunder"
+    },
+    {
+      "reaction_id": "repeated_mistake",
+      "trigger": "mistake_pattern.repeated",
+      "fact_key": "mistake_pattern.repeated",
+      "gate": "A verified repeated-mistake insight at the current position, not merely a second poor move.",
+      "activation": "requires-verified-fact",
+      "text": "We've discussed this.",
+      "emotion": "annoyed",
+      "intent": "dry",
+      "clip_id": "zero_react_repeated_mistake"
+    },
+    {
+      "reaction_id": "particularly_poor_move",
+      "trigger": "move_quality.particularly_poor",
+      "fact_key": "move_quality.particularly_poor",
+      "gate": "A verified particularly-poor or experiment-worthy classification for the current player move.",
+      "activation": "requires-verified-fact",
+      "text": "I'm going to assume that was an experiment.",
+      "emotion": "amused",
+      "intent": "humor",
+      "clip_id": "zero_react_particularly_poor"
+    },
+    {
+      "reaction_id": "evaluation_request",
+      "trigger": "player_request.evaluation",
+      "fact_key": "request.evaluation",
+      "gate": "The player pressed Evaluate or explicitly asked for an evaluation.",
+      "activation": "player-request",
+      "text": "Certainly. Give me a moment.",
+      "emotion": "patient",
+      "intent": "wait",
+      "clip_id": "zero_react_evaluation_request"
+    },
+    {
+      "reaction_id": "hint_request",
+      "trigger": "player_request.hint",
+      "fact_key": "request.hint",
+      "gate": "The player pressed Hint or explicitly asked for a hint.",
+      "activation": "player-request",
+      "text": "I'll point you in the right direction.",
+      "emotion": "confident",
+      "intent": "coach",
+      "clip_id": "zero_react_hint_request"
+    },
+    {
+      "reaction_id": "unexpected_question",
+      "trigger": "player_question.unexpected",
+      "fact_key": "question.unexpected",
+      "gate": "A player question classified as outside the current chess or training context; this is a tone response, not an answer.",
+      "activation": "player-request",
+      "text": "Now that's an interesting question.",
+      "emotion": "surprised",
+      "intent": "emphasis",
+      "clip_id": "zero_react_unexpected_question"
+    },
+    {
+      "reaction_id": "challenge",
+      "trigger": "player_question.challenge",
+      "fact_key": "question.challenge",
+      "gate": "The player challenges Zero's reasoning or conclusions.",
+      "activation": "player-request",
+      "text": "By all means. Challenge my reasoning.",
+      "emotion": "confident",
+      "intent": "invite",
+      "clip_id": "zero_react_challenge"
+    },
+    {
+      "reaction_id": "correction",
+      "trigger": "player_question.correction",
+      "fact_key": "question.correction",
+      "gate": "The player correctly corrects a factual or reasoning error in Zero's previous line.",
+      "activation": "requires-verified-fact",
+      "text": "Fair correction. I'll concede that.",
+      "emotion": "neutral",
+      "intent": "statement",
+      "clip_id": "zero_react_correction"
+    },
+    {
+      "reaction_id": "insufficient_analysis",
+      "trigger": "analysis.insufficient",
+      "fact_key": "analysis.insufficient",
+      "gate": "The backend has no fresh analysis, no legal-move evidence or no verified fact sufficient to answer.",
+      "activation": "requires-verified-fact",
+      "text": "I don't have enough information to answer that confidently.",
+      "emotion": "neutral",
+      "intent": "statement",
+      "clip_id": "zero_react_insufficient_analysis"
+    },
+    {
+      "reaction_id": "player_hesitates",
+      "trigger": "player_hesitation",
+      "fact_key": "player.hesitation",
+      "gate": "The tracked turn has exceeded the authored hesitation threshold without a committed move.",
+      "activation": "requires-verified-fact",
+      "text": "Take your time. I'm not particularly susceptible to aging.",
+      "emotion": "amused",
+      "intent": "humor",
+      "clip_id": "zero_react_player_hesitates"
+    },
+    {
+      "reaction_id": "player_improves",
+      "trigger": "training.improvement",
+      "fact_key": "training.improvement",
+      "gate": "A verified improvement observation across completed games or a verified in-game learning moment.",
+      "activation": "requires-verified-fact",
+      "text": "You're starting to see it, aren't you?",
+      "emotion": "pleased",
+      "intent": "insight",
+      "clip_id": "zero_react_player_improves"
+    },
+    {
+      "reaction_id": "player_catches_trap",
+      "trigger": "tactic.trap_avoided",
+      "fact_key": "tactic.trap_avoided",
+      "gate": "A verified trap-avoidance or threat-neutralization insight for the current position.",
+      "activation": "requires-verified-fact",
+      "text": "Ha! You noticed.",
+      "emotion": "surprised",
+      "intent": "insight",
+      "clip_id": "zero_react_player_catches_trap"
+    },
+    {
+      "reaction_id": "player_sets_trap",
+      "trigger": "tactic.trap_set",
+      "fact_key": "tactic.trap_set",
+      "gate": "A verified tactical insight showing the player created a real threat or trap.",
+      "activation": "requires-verified-fact",
+      "text": "Sneaky. I approve.",
+      "emotion": "amused",
+      "intent": "humor",
+      "clip_id": "zero_react_player_sets_trap"
+    },
+    {
+      "reaction_id": "new_game",
+      "trigger": "session.new_game",
+      "fact_key": "session.new_game",
+      "gate": "A new match has actually started and the previous session has been closed.",
+      "activation": "session-event",
+      "text": "Right. Let's see what you've learned.",
+      "emotion": "confident",
+      "intent": "invite",
+      "clip_id": "zero_react_new_game"
+    },
+    {
+      "reaction_id": "processing_failure",
+      "trigger": "service.processing_failure",
+      "fact_key": "service.processing_failure",
+      "gate": "The local reasoning service has failed or timed out after a request was accepted.",
+      "activation": "service-event",
+      "text": "Apparently, thinking is more computationally expensive than I'd anticipated.",
+      "emotion": "annoyed",
+      "intent": "dry",
+      "clip_id": "zero_react_processing_failure"
+    },
+    {
+      "reaction_id": "player_returns",
+      "trigger": "session.player_returns",
+      "fact_key": "session.player_returns",
+      "gate": "The player has returned to an existing session or resumed after a real absence.",
+      "activation": "session-event",
+      "text": "There you are, Uncle Rad.",
+      "emotion": "pleased",
+      "intent": "invite",
+      "clip_id": "zero_react_player_returns"
+    }
+  ]
+}

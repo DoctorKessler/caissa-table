@@ -55,8 +55,20 @@ public static class EngineLocator
     /// <summary>The default development rating ledger.</summary>
     public static string RatingDatabase => Path.Combine(RepositoryRoot, "data", "rating.sqlite3");
 
+    /// <summary>The CPython executable deployed beside the Windows game.</summary>
+    public static string PackagedRatingPython =>
+        Path.Combine(RepositoryRoot, "python", "python.exe");
+
+    /// <summary>The packaged JSON projection of the measured rating pool configuration.</summary>
+    public static string PackagedRatingPools =>
+        Path.Combine(RepositoryRoot, "config", "rating-pools.json");
+
     /// <summary>The measured bot presets the game shows.</summary>
     public static string BotConfig => Path.Combine(RepositoryRoot, "config", "game-bots.json");
+
+    /// <summary>The semantic pose registry used by Zero's pose director.</summary>
+    public static string ZeroPoseConfig =>
+        Path.Combine(RepositoryRoot, "config", "zero-poses.json");
 
     private static string Resolve(string variable, string relative, string label)
     {

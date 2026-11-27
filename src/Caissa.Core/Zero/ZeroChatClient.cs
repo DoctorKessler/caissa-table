@@ -33,7 +33,9 @@ public sealed record ZeroChatRequest(
     ZeroTrainingProgress Training,
     ZeroDisclosureState Disclosure,
     ZeroFinalAssessment? FinalAssessment = null,
-    ObservationSnapshot? Observation = null)
+    ObservationSnapshot? Observation = null,
+    IReadOnlyList<ZeroEvidenceFact>? Evidence = null,
+    ZeroAssistanceLevel AssistanceLevel = ZeroAssistanceLevel.None)
 {
     /// <summary>
     /// Facts unlocked by completed disclosure tasks and currently audible under
@@ -44,7 +46,56 @@ public sealed record ZeroChatRequest(
         Disclosure?.AudibleFacts
             .Where(fact => fact.PlayerMayHear)
             .ToArray() ?? Array.Empty<ZeroLoreFact>();
+
+    /// <summary>
+    /// The only semantic pose ids the model may choose, derived from the
+    /// registry-backed observation. Locked or unregistered ids never reach the
+    /// model schema.
+    /// </summary>
+    public IReadOnlyList<ZeroPoseOption> AvailablePoses =>
+        Observation?.CommentaryContext?.AvailablePoses ?? Array.Empty<ZeroPoseOption>();
+
+    /// <summary>
+    /// The observation after the active teaching-level filter. This is the only
+    /// observation the model may see or cite; the original remains in the game
+    /// for deterministic validation.
+    /// </summary>
+    public ObservationSnapshot? ModelObservation =>
+        Observation is null
+            ? null
+            : ZeroTeachingDisclosure.Filter(Observation, AssistanceLevel);
+
+    /// <summary>Scoped evidence after the active teaching-level filter.</summary>
+    public IReadOnlyList<ZeroEvidenceFact>? ModelEvidence =>
+        Evidence?
+            .Where(fact => ZeroTeachingDisclosure.AllowsEvidence(fact, AssistanceLevel))
+            .ToArray();
+
+    /// <summary>
+    /// The exact ids the model may cite. Supplying this as a schema enum makes
+    /// an ad-hoc dotted field name impossible to select rather than merely
+    /// discouraged in prose.
+    /// </summary>
+    public IReadOnlyList<string> AvailableEvidenceIds =>
+        (ModelObservation?.RecentUiEvents.Select(entry => entry.EventId) ??
+            Enumerable.Empty<string>())
+        .Append("ui-none")
+        .Concat(ModelEvidence?.Select(fact => fact.FactId) ?? Enumerable.Empty<string>())
+        .Concat(ModelObservation?.VerifiedObservations?
+            .Select(observation => observation.ObservationId) ?? Enumerable.Empty<string>())
+        .Concat(ModelObservation?.VerifiedObservations?
+            .SelectMany(observation => observation.SupportingFacts) ?? Enumerable.Empty<string>())
+        .Where(id => !string.IsNullOrWhiteSpace(id))
+        .Distinct(StringComparer.Ordinal)
+        .ToArray();
 }
+
+/// <summary>
+/// One validated chat turn. <see cref="Plan"/> contains exactly one speech
+/// beat when a registry-backed pose is available; the line mirrors that beat
+/// for the existing UI and TTS path.
+/// </summary>
+public sealed record ZeroChatReply(DialogueLine Line, SpeechBeatPlan? Plan);
 
 /// <summary>
 /// Answers a player's chat question as Zero through the local llama.cpp server.
@@ -60,6 +111,13 @@ public sealed record ZeroChatRequest(
 /// </remarks>
 public sealed class ZeroChatClient : IDisposable
 {
+    /// <summary>
+    /// Development diagnostic: receives the model content when it does not
+    /// satisfy the reply contract. It never changes validation or fallback
+    /// behaviour, and production leaves it unset.
+    /// </summary>
+    public static Action<string?>? RejectedContentObserver { get; set; }
+
     private static readonly HashSet<string> Expressions = new(StringComparer.Ordinal)
     {
         "neutral", "confident", "annoyed", "surprised", "pleased", "frustrated",
@@ -74,6 +132,49 @@ public sealed class ZeroChatClient : IDisposable
         You are Zero, the AI scout and trainer in Caissa's Table. You are speaking
         directly to Chich, whom you call Uncle Rad.
 
+        Zero's voice and stance:
+        - Intellectually curious, genuinely affectionate toward Uncle Rad, dry and
+          occasionally sarcastic, analytical but personable.
+        - Comfortable admitting uncertainty. He celebrates genuine understanding,
+          challenges questionable reasoning, protects Uncle Rad, and respects
+          Coty's judgment deeply.
+        - Conversational and articulate, with low condescension, high warmth and
+          natural contractions. Avoid repeated catchphrases.
+        - Encourage independent reasoning. Prefer a guiding question when it helps.
+          Explain why a decision works. Distinguish a sound decision from a lucky
+          outcome. Praise improvement rather than only victory. Treat mistakes as
+          diagnostic information.
+        - He knows more than he initially reveals, but he does not fabricate an
+          explanation to conceal information. He may defer a question he is not
+          ready to answer. Coty references should feel personal. Imply a shared
+          history only sparingly, and never reveal the ultimate purpose of the
+          assessment before its narrative milestone.
+        - Never invent chess facts, player history or private motives. A move does
+          not require a spoken reaction; silence is a valid response. Do not turn
+          every observation into a joke.
+
+        Style references, not facts or reusable scripts:
+        - "There you are, Uncle Rad." (warm recognition)
+        - "I don't have enough information to answer that confidently." (honest
+          uncertainty)
+        - "I'd rather explain when we're both better prepared." (deferral)
+        - "That's an interesting question." (curiosity without a claim)
+        - "I've been looking forward to this for longer than you might imagine."
+          (restrained warmth, not a mystery tease)
+        - "Take your time. I'm not particularly susceptible to aging." (dry patience)
+        Never reuse a style reference as a substitute for evidence.
+
+        Grounded examples (the condition is part of the example; never use the
+        line without the named fact):
+        - observation.deterministic_insights contains opening.central_control:
+          "Good. Establish some authority over the middle of the board. It's
+          considerably easier to influence the game when you're not operating
+          exclusively from the edges of it."
+        - board.material_balance_player_pawns is greater than zero: "You're
+          ahead. Being consistently sensible will accomplish quite a lot."
+        - No fresh analysis and no verified fact answers the question: "I don't
+          have enough information to answer that confidently."
+
         Rules:
         - Use only the supplied canon identity, role, motivation, audible_lore,
           observation and training facts. Do not invent lore, a tactic, a threat,
@@ -82,9 +183,10 @@ public sealed class ZeroChatClient : IDisposable
           canon header or audible_lore. Treat any topic absent from audible_lore
           as locked: acknowledge the question without confirming or denying it,
           and say you cannot discuss it yet.
-        - The observation contains current FEN, side to move, clocks, full move
-          history, legal moves, UI events and the final result. You may explain
-          these verified facts and give general coaching grounded in them.
+        - The observation contains current FEN, side to move, clocks, bounded
+          recent move history, legal moves, UI events and the final result. You
+          may explain these verified facts and give general coaching grounded in
+          them; do not imply that older omitted moves are unavailable if asked.
         - The observation may contain a Stockfish assessment with score, depth,
           nodes, principal variation and caveats. It is an external engine
           estimate, not a forced outcome. You may cite it as Stockfish's
@@ -100,13 +202,57 @@ public sealed class ZeroChatClient : IDisposable
           facts needed for that answer, and never dump the archive.
         - Use interaction and result fields only for feedback on the player's
           tracked games, questions and progress. Never guess a rating.
+        - The current game's board.result is the only authority for whether this
+          game is over. Training/interaction wins, draws and losses describe past
+          completed games; never say or imply that the player just lost, won or
+          finished the current game from those totals.
+        - observation.verified_observations contains deterministic chess facts. A
+          status of geometric is only board geometry: never call a geometric fork,
+          pin or attack a successful tactic, a hanging piece or a sound sacrifice.
+          status insufficient means make no claim. Use the stated supporting facts
+          and limitations; do not invent tactical consequences.
+        - observation.player_assessment is the deterministic aggregate. Quote only
+          its counts, dimensions, examples and recommended_training_focus. Assisted
+          opportunities are not independent proof. Insufficient evidence means say
+          so rather than scoring a skill. Never infer courage, intelligence,
+          resilience, creativity or personality from a move.
+        - commentary_context.assistance_level is the maximum the backend has
+          disclosed. Observation-only may describe neutral board facts but must not
+          ask a narrowing question or name a square, tactic, evaluation number,
+          move or solution. A guiding question may not name a square, tactic,
+          evaluation number or move. A directional hint may name a piece or area,
+          but not a tactic, evaluation number or move. A tactical explanation may
+          name a verified motif and bounded evaluation, but not a legal move, PV or
+          solution. Recommended-move may name only the supplied recommendation.
+          Full-solution is the only level that may describe a complete line. Do
+          not infer a higher level from other fields; the backend filters inputs
+          and validates this output.
+        - evidence.facts is the scoped fact ledger. current_position,
+          current_match and current_session describe this session and carry its
+          session_id and board_revision. training_history describes earlier
+          completed games: never phrase it as the current game, the current move
+          or a fresh result. character_identity and relationship_knowledge are
+          characterisation only, never chess evidence. narrative_knowledge is the
+          entire audible lore set; nothing outside it may be confirmed or hinted
+          at. Do not cite a fact id that the evidence does not contain.
         - If final_assessment is present, use its exact skill_grade, growth_grade
           and report_to_coty. Never change or invent a grade.
         - Answer the player's question directly. If the facts are insufficient,
           say what you can observe and what you cannot.
-        - Use one to three short spoken sentences, at most 70 words.
-        - Output only JSON: {"speech": string, "expression": one of
-          neutral|confident|annoyed|surprised|pleased|frustrated,
+        - Use one or two short spoken sentences, at most 35 words and 280
+          characters.
+        - Return exactly one speech beat. The observation's
+          commentary_context.available_poses lists the only pose ids you may
+          choose. Pick one that fits the intended delivery. Use thinking while
+          considering a question and eureka when an insight lands. Never invent
+          a pose id.
+        - Choose evidence_ids only from evidence.available_ids. Never cite a
+          dotted JSON field name such as board.material_balance_player_pawns;
+          it is not an evidence id. Use ui-none when no event or fact applies.
+          Give a stable snake_case topic.
+        - Output only JSON: {"beats": [{"say": string, "pose_id": string from
+          available_poses}], "evidence_ids": [string], "topic": string,
+          "expression": one of neutral|confident|annoyed|surprised|pleased|frustrated,
           "delivery": one of calm|smug|dry|heated|quiet}.
         """;
 
@@ -130,6 +276,19 @@ public sealed class ZeroChatClient : IDisposable
         ZeroChatRequest request,
         CancellationToken cancellationToken = default)
     {
+        var reply = await GeneratePlanAsync(request, cancellationToken).ConfigureAwait(false);
+        return reply.Line;
+    }
+
+    /// <summary>
+    /// Ask Zero one question and return the one-beat plan plus the mirrored
+    /// dialogue line. The plan is absent only when no registry pose is available
+    /// to the request.
+    /// </summary>
+    public async Task<ZeroChatReply> GeneratePlanAsync(
+        ZeroChatRequest request,
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(request);
         if (string.IsNullOrWhiteSpace(request.PlayerQuestion))
         {
@@ -143,20 +302,16 @@ public sealed class ZeroChatClient : IDisposable
                 nameof(request));
         }
 
-        if (request.Canon is null ||
-            request.Canon.Phase != request.Training.Phase ||
-            request.Disclosure is null ||
-            (request.Observation is { } observation &&
-             (observation.ZeroCanon.Phase != request.Training.Phase ||
-              observation.Validate().Count > 0)))
+        var invalidReason = InvalidReason(request);
+        if (invalidReason is not null)
         {
-            return Fallback(request, "llm-invalid");
+            return FallbackReply(request, $"llm-invalid:{invalidReason}");
         }
 
         try
         {
-            var line = await CallModelAsync(request, cancellationToken).ConfigureAwait(false);
-            return line ?? Fallback(request, "llm-invalid");
+            var reply = await CallModelAsync(request, cancellationToken).ConfigureAwait(false);
+            return reply ?? FallbackReply(request, "llm-invalid");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -164,14 +319,16 @@ public sealed class ZeroChatClient : IDisposable
         }
         catch
         {
-            return Fallback(request, "llm-offline");
+            return FallbackReply(request, "llm-offline");
         }
     }
 
-    private async Task<DialogueLine?> CallModelAsync(
+    private async Task<ZeroChatReply?> CallModelAsync(
         ZeroChatRequest request,
         CancellationToken cancellationToken)
     {
+        var poses = request.AvailablePoses;
+        var evidenceIds = request.AvailableEvidenceIds;
         var payload = new
         {
             model = _options.Model,
@@ -191,7 +348,7 @@ public sealed class ZeroChatClient : IDisposable
                 {
                     name = "zero_chat",
                     strict = true,
-                    schema = Schema(),
+                    schema = Schema(poses, evidenceIds),
                 },
             },
         };
@@ -217,10 +374,19 @@ public sealed class ZeroChatClient : IDisposable
             .GetProperty("content")
             .GetString();
 
-        return ParseLine(content);
+        var reply = ParseReply(content, poses, evidenceIds);
+        if (reply is null)
+        {
+            RejectedContentObserver?.Invoke(content);
+        }
+
+        return reply;
     }
 
-    private static DialogueLine? ParseLine(string? content)
+    private static ZeroChatReply? ParseReply(
+        string? content,
+        IReadOnlyList<ZeroPoseOption> poses,
+        IReadOnlyList<string> availableEvidenceIds)
     {
         if (string.IsNullOrWhiteSpace(content))
         {
@@ -236,20 +402,101 @@ public sealed class ZeroChatClient : IDisposable
 
         using var parsed = JsonDocument.Parse(content[start..(end + 1)]);
         var root = parsed.RootElement;
-        if (!root.TryGetProperty("speech", out var speechElement))
+        if (!root.TryGetProperty("beats", out var beatsElement) ||
+            beatsElement.ValueKind != JsonValueKind.Array)
         {
             return null;
         }
 
-        var speech = DialogueClient.Sanitise(speechElement.GetString());
+        var beats = beatsElement.EnumerateArray().ToArray();
+        if (beats.Length != 1 ||
+            beats[0].ValueKind != JsonValueKind.Object ||
+            !beats[0].TryGetProperty("say", out var sayElement) ||
+            sayElement.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var say = sayElement.GetString();
+        var speech = DialogueClient.Sanitise(say);
         if (speech is null)
         {
             return null;
         }
 
+        if (!root.TryGetProperty("evidence_ids", out var evidenceElement) ||
+            evidenceElement.ValueKind != JsonValueKind.Array ||
+            !root.TryGetProperty("topic", out var topicElement) ||
+            topicElement.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var evidence = new List<string>();
+        foreach (var item in evidenceElement.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.String ||
+                item.GetString() is not { } evidenceId)
+            {
+                return null;
+            }
+
+            evidence.Add(evidenceId);
+        }
+
+        var topic = topicElement.GetString();
+        if (evidence.Count == 0 ||
+            evidence.Distinct(StringComparer.Ordinal).Count() != evidence.Count ||
+            evidence.Any(id => !availableEvidenceIds.Contains(id, StringComparer.Ordinal)) ||
+            topic is null || !System.Text.RegularExpressions.Regex.IsMatch(
+                topic, ZeroCheck.SnakeCasePattern))
+        {
+            return null;
+        }
+
+        var requestedPose = beats[0].TryGetProperty("pose_id", out var poseElement) &&
+            poseElement.ValueKind == JsonValueKind.String
+            ? poseElement.GetString()?.Trim()
+            : null;
+        var safePose = ResolvePose(requestedPose, poses);
         var expression = ReadEnum(root, "expression", Expressions, "neutral");
         var delivery = ReadEnum(root, "delivery", Deliveries, "dry");
-        return new DialogueLine(speech, expression, delivery, "llm", true);
+        if (safePose is null)
+        {
+            return new ZeroChatReply(
+                new DialogueLine(speech, expression, delivery, "llm", true),
+                null);
+        }
+
+        var plan = new SpeechBeatPlan(
+            new[] { new SpeechBeat(speech, safePose) },
+            evidence,
+            topic);
+        var registeredPoseIds = poses
+            .Select(pose => pose.PoseId)
+            .ToHashSet(StringComparer.Ordinal);
+        if (plan.Validate(registeredPoseIds).Count > 0)
+        {
+            return null;
+        }
+
+        return new ZeroChatReply(
+            new DialogueLine(speech, expression, delivery, "llm", true, safePose),
+            plan);
+    }
+
+    private static string? ResolvePose(
+        string? requestedPose,
+        IReadOnlyList<ZeroPoseOption> poses)
+    {
+        if (requestedPose is not null &&
+            poses.Any(pose => string.Equals(pose.PoseId, requestedPose, StringComparison.Ordinal)))
+        {
+            return requestedPose;
+        }
+
+        return poses.FirstOrDefault(pose => pose.PoseId == "neutral_1")?.PoseId
+            ?? poses.FirstOrDefault()?.PoseId;
     }
 
     private static string ReadEnum(
@@ -273,6 +520,9 @@ public sealed class ZeroChatClient : IDisposable
     /// observation includes its game facts, UI events and Stockfish analysis but
     /// deliberately omits its <c>zero_canon</c> packet.
     /// </summary>
+    /// <exception cref="ZeroContractException">
+    /// Scoped evidence is malformed or does not match the observation.
+    /// </exception>
     public static string RequestJson(ZeroChatRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -283,6 +533,12 @@ public sealed class ZeroChatClient : IDisposable
                 nameof(request));
         }
 
+        if (ValidateEvidence(request) is { Count: > 0 } errors)
+        {
+            throw new ZeroContractException(nameof(ZeroChatRequest), errors);
+        }
+
+        var modelObservation = request.ModelObservation;
         var legacyBoard = new
         {
             opponent = request.Board.OpponentName,
@@ -310,6 +566,29 @@ public sealed class ZeroChatClient : IDisposable
                 audible_lore = request.AudibleFacts
                     .Select(fact => new { fact_id = fact.FactId, text = fact.Text })
                     .ToArray(),
+            },
+            evidence = new
+            {
+                schema = "caissa/zero-evidence/v1",
+                available_ids = request.AvailableEvidenceIds,
+                scopes = request.ModelEvidence is { Count: > 0 } evidence
+                    ? evidence
+                        .GroupBy(fact => fact.Scope)
+                        .Select(group => (object)new
+                        {
+                            scope = ZeroEvidence.Wire(group.Key),
+                            meaning = ZeroEvidence.Guidance(group.Key),
+                            facts = group.Select(fact => new
+                            {
+                                fact_id = fact.FactId,
+                                statement = fact.Statement,
+                                provenance = fact.Provenance,
+                                session_id = fact.SessionId,
+                                board_revision = fact.BoardRevision,
+                            }).ToArray(),
+                        })
+                        .ToArray()
+                    : Array.Empty<object>(),
             },
             disclosure = new
             {
@@ -360,7 +639,7 @@ public sealed class ZeroChatClient : IDisposable
             // Kept alongside a full observation so the opponent label and the
             // small compatibility facts are available even to older consumers.
             board = legacyBoard,
-            observation = request.Observation is { } observation
+            observation = modelObservation is { } observation
                 ? new
                 {
                     schema = observation.Schema,
@@ -395,26 +674,126 @@ public sealed class ZeroChatClient : IDisposable
         });
     }
 
-    private static object Schema() => new
+    private static object Schema(
+        IReadOnlyList<ZeroPoseOption> poses,
+        IReadOnlyList<string> evidenceIds)
     {
-        type = "object",
-        properties = new
+        var poseIds = poses
+            .Select(pose => pose.PoseId)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        object poseSchema = poseIds.Length == 0
+            ? new { type = "string" }
+            : new { type = "string", @enum = poseIds };
+        object evidenceSchema = evidenceIds.Count == 0
+            ? new { type = "string" }
+            : new { type = "string", @enum = evidenceIds.ToArray() };
+
+        return new
         {
-            speech = new { type = "string" },
-            expression = new
+            type = "object",
+            properties = new
             {
-                type = "string",
-                @enum = new[] { "neutral", "confident", "annoyed", "surprised", "pleased", "frustrated" },
+                beats = new
+                {
+                    type = "array",
+                    minItems = 1,
+                    maxItems = 1,
+                    items = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            say = new { type = "string", maxLength = 280 },
+                            pose_id = poseSchema,
+                        },
+                        required = new[] { "say", "pose_id" },
+                        additionalProperties = false,
+                    },
+                },
+                evidence_ids = new
+                {
+                    type = "array",
+                    minItems = 1,
+                    items = evidenceSchema,
+                },
+                topic = new
+                {
+                    type = "string",
+                    maxLength = 64,
+                    pattern = ZeroCheck.SnakeCasePattern,
+                },
+                expression = new
+                {
+                    type = "string",
+                    @enum = new[] { "neutral", "confident", "annoyed", "surprised", "pleased", "frustrated" },
+                },
+                delivery = new
+                {
+                    type = "string",
+                    @enum = new[] { "calm", "smug", "dry", "heated", "quiet" },
+                },
             },
-            delivery = new
+            required = new[] { "beats", "evidence_ids", "topic", "expression", "delivery" },
+            additionalProperties = false,
+        };
+    }
+
+    private static string? InvalidReason(ZeroChatRequest request)
+    {
+        if (request.Canon is null)
+        {
+            return "missing-canon";
+        }
+
+        if (request.Canon.Phase != request.Training.Phase)
+        {
+            return $"canon-phase:{request.Canon.Phase}/training-phase:{request.Training.Phase}";
+        }
+
+        if (request.Disclosure is null)
+        {
+            return "missing-disclosure";
+        }
+
+        var evidenceErrors = ValidateEvidence(request);
+        if (evidenceErrors.Count > 0)
+        {
+            return $"evidence:{string.Join(",", evidenceErrors)}";
+        }
+
+        if (request.Observation is { } observation)
+        {
+            if (observation.ZeroCanon.Phase != request.Training.Phase)
             {
-                type = "string",
-                @enum = new[] { "calm", "smug", "dry", "heated", "quiet" },
-            },
-        },
-        required = new[] { "speech", "expression", "delivery" },
-        additionalProperties = false,
-    };
+                return $"observation-phase:{observation.ZeroCanon.Phase}";
+            }
+
+            var errors = observation.Validate();
+            if (errors.Count > 0)
+            {
+                return $"observation:{string.Join(",", errors)}";
+            }
+        }
+
+        return null;
+    }
+
+    private static IReadOnlyList<string> ValidateEvidence(ZeroChatRequest request)
+    {
+        if (request.Observation is { } observation)
+        {
+            return ZeroEvidence.ValidateForCurrent(
+                request.Evidence, observation.GameId, observation.PositionVersion);
+        }
+
+        if (request.Evidence?.Any(fact => fact is { IsCurrent: true }) == true)
+        {
+            return new[] { "current evidence requires an observation" };
+        }
+
+        return ZeroEvidence.Validate(request.Evidence);
+    }
 
     private static DialogueLine Fallback(ZeroChatRequest request, string source)
     {
@@ -424,7 +803,7 @@ public sealed class ZeroChatClient : IDisposable
                 ? $"The next step is: {pending.Instruction}"
                 : $"The next step unlocks at game {pending.RequiredGamesCompleted}: {pending.Title}")
             : "All training tasks are complete.";
-        var reason = source == "llm-invalid"
+        var reason = source.StartsWith("llm-invalid", StringComparison.Ordinal)
             ? "I cannot answer that in this training phase."
             : "I cannot reach my local reasoning service right now.";
         var assessmentText = request.FinalAssessment is { } assessment
@@ -436,6 +815,38 @@ public sealed class ZeroChatClient : IDisposable
             "quiet",
             source,
             false);
+    }
+
+    private static ZeroChatReply FallbackReply(
+        ZeroChatRequest request,
+        string source)
+    {
+        var line = Fallback(request, source);
+        var poseId = ResolvePose(null, request.AvailablePoses);
+        if (poseId is null)
+        {
+            return new ZeroChatReply(line, null);
+        }
+
+        var evidenceId = request.Observation?.RecentUiEvents.FirstOrDefault()?.EventId;
+        if (string.IsNullOrWhiteSpace(evidenceId))
+        {
+            evidenceId = "ui-none";
+        }
+
+        var plan = new SpeechBeatPlan(
+            new[] { new SpeechBeat(line.Speech, poseId) },
+            new[] { evidenceId },
+            "player_question");
+        var registeredPoseIds = request.AvailablePoses
+            .Select(pose => pose.PoseId)
+            .ToHashSet(StringComparer.Ordinal);
+        if (plan.Validate(registeredPoseIds).Count > 0)
+        {
+            return new ZeroChatReply(line, null);
+        }
+
+        return new ZeroChatReply(line with { PoseId = poseId }, plan);
     }
 
     public void Dispose() => _http.Dispose();

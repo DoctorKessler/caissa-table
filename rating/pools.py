@@ -1,4 +1,4 @@
-"""Load in-game rating pools from YAML.
+"""Load in-game rating pools from YAML or packaged JSON.
 
 The opponent ratings here are the *measured* Caissa values from the calibration
 pool. Stockfish's `UCI_Elo` labels are refused by name: they are not player
@@ -7,11 +7,10 @@ ratings and must never become one.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-
-import yaml
 
 from .domain import DomainError, OpponentCalibration, RatingPool
 
@@ -65,7 +64,14 @@ def load_pools(path: str | Path = "config/rating-pools.yaml") -> list[PoolDefini
     forbidden key, an interval that does not contain its own rating, or a pool
     without a calibrated opponent.
     """
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    path = Path(path)
+    text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() == ".json":
+        data = json.loads(text)
+    else:
+        import yaml
+
+        data = yaml.safe_load(text)
     if not isinstance(data, dict) or not isinstance(data.get("pools"), list):
         raise PoolConfigError(f"{path}: expected a 'pools' list")
 

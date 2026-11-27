@@ -46,6 +46,44 @@ public sealed class TtsClient : IDisposable
         }
     }
 
+    /// <summary>Return voice IDs advertised by the service, or an empty list on transport or schema failure.</summary>
+    public async Task<IReadOnlyList<string>> GetAvailableVoicesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var response = await _http.GetAsync($"{_baseUrl}/voices", cancellationToken)
+                .ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                return Array.Empty<string>();
+            }
+
+            using var json = JsonDocument.Parse(
+                await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            if (!json.RootElement.TryGetProperty("voices", out var voices) ||
+                voices.ValueKind != JsonValueKind.Array)
+            {
+                return Array.Empty<string>();
+            }
+
+            return voices.EnumerateArray()
+                .Where(item => item.ValueKind == JsonValueKind.String)
+                .Select(item => item.GetString())
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(value => value!)
+                .ToArray();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
     /// <summary>
     /// Synthesise <paramref name="text"/> with the named voice. A missing voice file
     /// means the model's default voice. Never throws for transport failures.

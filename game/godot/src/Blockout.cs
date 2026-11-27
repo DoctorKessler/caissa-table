@@ -1,3 +1,4 @@
+using CaissaGame.Presentation.Characters;
 using Godot;
 using System;
 using System.Collections.Generic;
@@ -5,6 +6,15 @@ using System.IO;
 using System.Threading.Tasks;
 
 namespace CaissaGame;
+
+/// <summary>Fixed camera presets used by the stage and the development review panel.</summary>
+public enum StagePov
+{
+    SeatedBoard,
+    SeatedTrainer,
+    LeanedGameplay,
+    CharacterInspection,
+}
 
 /// <summary>
 /// Temporary framing blockout for the 3D stage. Builds a compact dark room
@@ -34,9 +44,53 @@ public partial class Blockout : Node3D
     private const float TableTop = 0.753f;
 
     private const string TrainerPath = "res://assets/models/char_trainer.glb";
+    private const string ZeroProjectionPath = "res://scenes/ZeroProjection.tscn";
+    private const float ZeroStageZ = -1.90f;
+
+    /// <summary>Run the legacy three-POV capture and quit.</summary>
+    [Export] public bool CaptureOnReady { get; set; } = true;
+
+    /// <summary>Show the 3D shot in the development viewport.</summary>
+    [Export] public bool DisplayStage { get; set; }
+
+    /// <summary>Replace the static placeholder trainer with the production Zero projection.</summary>
+    [Export] public bool MountZero { get; set; }
+
+    /// <summary>
+    /// Leave the board empty at startup and let the game mirror its authoritative
+    /// referee state into the 3D pieces. The legacy blockout keeps its static
+    /// initial position; the playable stage enables this.
+    /// </summary>
+    [Export] public bool MirrorBoard { get; set; }
+
+    /// <summary>Initial camera preset; the dev stage starts on the production trainer shot.</summary>
+    [Export] public StagePov InitialPov { get; set; } = StagePov.SeatedBoard;
 
     private SubViewport _shot = null!;
     private Camera3D _povCamera = null!;
+    private Marker3D _zeroAnchor = null!;
+    private ZeroProjection? _zeroProjection;
+    private Node3D? _boardPiecesRoot;
+    private MeshInstance3D?[] _stagePieces = Array.Empty<MeshInstance3D?>();
+    private readonly Dictionary<string, BoxMesh> _stageMeshes = new(StringComparer.Ordinal);
+    private StandardMaterial3D? _stageIvory;
+    private StandardMaterial3D? _stageEbony;
+    private float _boardSurfaceY = 0.0156f;
+
+    /// <summary>Environment-owned marker that defines Zero's feet placement.</summary>
+    public Marker3D ZeroAnchor => _zeroAnchor;
+
+    /// <summary>The stage's own 3D viewport, for a playable host to display.</summary>
+    public SubViewport ShotViewport => _shot;
+
+    /// <summary>One occupied square as the referee reports it. Rendering data only.</summary>
+    public readonly record struct StageBoardPiece(int Square, char Symbol, bool IsWhite);
+
+    /// <summary>The mounted production character, or null on the legacy blockout.</summary>
+    public ZeroProjection? Projection => _zeroProjection;
+
+    /// <summary>Camera preset currently applied.</summary>
+    public StagePov CurrentPov { get; private set; } = StagePov.SeatedBoard;
 
     public override void _Ready()
     {
@@ -48,17 +102,228 @@ public partial class Blockout : Node3D
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
             Msaa3D = Viewport.Msaa.Msaa4X,
         };
-        AddChild(_shot);
+
+        if (DisplayStage)
+        {
+            BuildStageFrame();
+        }
+        else
+        {
+            AddChild(_shot);
+        }
 
         BuildEnvironment();
         BuildRoom();
         BuildTable();
         BuildBoard();
-        BuildTrainer();
+        BuildZeroAnchor();
+        if (MountZero)
+        {
+            BuildZeroBackdrop();
+            BuildZeroReviewBackdrop();
+            BuildZero();
+        }
+        else
+        {
+            BuildTrainer();
+        }
+
         BuildLights();
         BuildCamera();
+        SetPov(MountZero ? InitialPov : StagePov.SeatedBoard);
 
-        _ = CaptureAsync();
+        if (CaptureOnReady)
+        {
+            _ = CaptureAsync();
+        }
+        else if (MountZero &&
+            System.Environment.GetEnvironmentVariable("CAISSA_ZERO_STAGE_UI_CAPTURE") == "1")
+        {
+            _ = CaptureStageUiAsync();
+        }
+        else if (MountZero &&
+            System.Environment.GetEnvironmentVariable("CAISSA_ZERO_POSE_MATRIX") == "1")
+        {
+            _ = CapturePoseMatrixAsync();
+        }
+        else if (MountZero &&
+            System.Environment.GetEnvironmentVariable("CAISSA_ZERO_STAGE_CAPTURE") == "1")
+        {
+            _ = CaptureZeroStageAsync();
+        }
+    }
+
+    private void BuildStageFrame()
+    {
+        var frame = new Control
+        {
+            Name = "StageView",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        frame.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        frame.OffsetLeft = 16f;
+        frame.OffsetTop = 12f;
+        frame.OffsetRight = -420f;
+        frame.OffsetBottom = -12f;
+        AddChild(frame);
+
+        var container = new SubViewportContainer
+        {
+            Name = "StageContainer",
+            Stretch = false,
+            CustomMinimumSize = new Vector2(ShotWidth, ShotHeight),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        frame.AddChild(container);
+        container.AddChild(_shot);
+    }
+
+    private void BuildZeroAnchor()
+    {
+        _zeroAnchor = new Marker3D
+        {
+            Name = "ZeroAnchor",
+            Position = new Vector3(0f, 0f, ZeroStageZ),
+        };
+        _shot.AddChild(_zeroAnchor);
+    }
+
+    private void BuildZero()
+    {
+        var packed = GD.Load<PackedScene>(ZeroProjectionPath);
+        if (packed?.Instantiate() is not ZeroProjection projection)
+        {
+            GD.PushError($"Could not load {ZeroProjectionPath}");
+            return;
+        }
+
+        projection.Name = "ZeroProjection";
+        _zeroAnchor.AddChild(projection);
+        _zeroProjection = projection;
+
+        if (DisplayStage && OS.IsDebugBuild())
+        {
+            var panel = new ZeroPresentationDevPanel { Name = "ZeroPresentationDevPanel" };
+            AddChild(panel);
+            panel.Bind(projection, this);
+        }
+
+        GD.Print(
+            $"zero-stage: anchor={_zeroAnchor.Position} " +
+            $"projection={projection.GetPath()} error={projection.Error}");
+        var renderer = projection.CrossfadeRenderer;
+        if (renderer is not null)
+        {
+            GD.Print(
+                $"zero-stage: renderer visible={renderer.Visible} " +
+                $"global={renderer.GlobalPosition} children={renderer.GetChildCount()}");
+            foreach (var child in renderer.GetChildren())
+            {
+                if (child is not Sprite3D sprite)
+                {
+                    continue;
+                }
+
+                GD.Print(
+                    $"zero-stage: layer name={sprite.Name} visible={sprite.Visible} " +
+                    $"texture={sprite.Texture?.GetWidth()}x{sprite.Texture?.GetHeight()} " +
+                    $"modulate={sprite.Modulate} position={sprite.Position} " +
+                    $"global={sprite.GlobalPosition} billboard={sprite.Billboard} " +
+                    $"double_sided={sprite.DoubleSided} pixel={sprite.PixelSize} " +
+                    $"priority={sprite.RenderPriority}");
+            }
+        }
+    }
+
+    private void BuildZeroBackdrop()
+    {
+        // The approved silhouette is pure black and the lit back wall falls to
+        // near black at this distance. A quiet warm panel keeps the head and
+        // shoulders readable without changing the artwork, room or camera.
+        var gradient = new Gradient
+        {
+            Colors = new[]
+            {
+                new Color("#5c5145"),
+                new Color("#443c33"),
+                new Color(0.29f, 0.26f, 0.23f, 0f),
+            },
+            Offsets = new[] { 0f, 0.62f, 1f },
+        };
+        var wash = new GradientTexture2D
+        {
+            Gradient = gradient,
+            Width = 256,
+            Height = 320,
+            Fill = GradientTexture2D.FillEnum.Radial,
+            FillFrom = new Vector2(0.5f, 0.5f),
+            FillTo = new Vector2(1f, 0.5f),
+        };
+        var panel = new MeshInstance3D
+        {
+            Name = "ZeroBackdrop",
+            Mesh = new QuadMesh { Size = new Vector2(2.2f, 2.8f) },
+            Position = new Vector3(0f, 1.28f, -2.56f),
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoTexture = wash,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
+                CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
+            },
+        };
+        _shot.AddChild(panel);
+    }
+
+    private void BuildZeroReviewBackdrop()
+    {
+        // Development review aid only: the approved silhouette is pure black and
+        // the blockout wall is nearly black. This card makes the pose and foot
+        // anchor legible without changing the room, camera or artwork.
+        if (!DisplayStage ||
+            System.Environment.GetEnvironmentVariable("CAISSA_ZERO_REVIEW_BACKDROP") != "1")
+        {
+            return;
+        }
+
+        var card = new MeshInstance3D
+        {
+            Name = "ZeroReviewBackdrop",
+            Mesh = new BoxMesh { Size = new Vector3(1.6f, 2.6f, 0.02f) },
+            Position = new Vector3(0f, 1.30f, -2.30f),
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color("#4d535b"),
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            },
+        };
+        _shot.AddChild(card);
+    }
+
+    /// <summary>Apply one of the stage's fixed camera presets.</summary>
+    public void SetPov(StagePov pov)
+    {
+        CurrentPov = pov;
+        switch (pov)
+        {
+            case StagePov.SeatedBoard:
+                SetPov(new Vector3(0f, 1.36f, 0.02f), pitchDegrees: -30.5f, fov: 34f);
+                break;
+            case StagePov.SeatedTrainer:
+                SetPov(new Vector3(0f, 1.36f, 0.02f), pitchDegrees: 1.5f, fov: 32f);
+                break;
+            case StagePov.LeanedGameplay:
+                SetPov(new Vector3(0f, 1.66f, -0.20f), pitchDegrees: -48f, fov: 34f);
+                break;
+            case StagePov.CharacterInspection:
+                // Same production eye position with a wider review lens. This is
+                // development-only; it does not replace the production POVs.
+                SetPov(new Vector3(0f, 1.36f, 0.02f), pitchDegrees: -14f, fov: 62f);
+                break;
+        }
     }
 
     private void BuildEnvironment()
@@ -139,19 +404,131 @@ public partial class Blockout : Node3D
         };
         root.AddChild(plane);
 
-        var ivory = Matte("#e6d8bf", 0.45f);
-        var ebony = Matte("#161616", 0.35f);
+        _boardSurfaceY = surfaceY;
+        _boardPiecesRoot = new Node3D { Name = "Pieces" };
+        root.AddChild(_boardPiecesRoot);
+        _stageIvory = Matte("#e6d8bf", 0.45f);
+        _stageEbony = Matte("#161616", 0.35f);
+
+        if (MirrorBoard)
+        {
+            _stagePieces = new MeshInstance3D?[64];
+            return;
+        }
+
         string[] backRank = { "rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook" };
         float[] backHeight = { 0.0595f, 0.0728f, 0.0805f, 0.0893f, 0.0978f, 0.0805f, 0.0728f, 0.0595f };
 
         for (var file = 0; file < 8; file++)
         {
-            AddPiece(root, file, 0, backRank[file], backHeight[file], surfaceY, ivory);
-            AddPiece(root, file, 1, "pawn", 0.0592f, surfaceY, ivory);
-            AddPiece(root, file, 6, "pawn", 0.0592f, surfaceY, ebony);
-            AddPiece(root, file, 7, backRank[file], backHeight[file], surfaceY, ebony);
+            AddPiece(_boardPiecesRoot, file, 0, backRank[file], backHeight[file], surfaceY, _stageIvory);
+            AddPiece(_boardPiecesRoot, file, 1, "pawn", 0.0592f, surfaceY, _stageIvory);
+            AddPiece(_boardPiecesRoot, file, 6, "pawn", 0.0592f, surfaceY, _stageEbony);
+            AddPiece(_boardPiecesRoot, file, 7, backRank[file], backHeight[file], surfaceY, _stageEbony);
         }
     }
+
+    /// <summary>
+    /// Number of visible referee proxy pieces. It is a read-only view of the
+    /// last <see cref="SyncBoard"/> call, not an independent board state.
+    /// </summary>
+    public int StagePieceCount
+    {
+        get
+        {
+            var count = 0;
+            foreach (var piece in _stagePieces)
+            {
+                if (piece is { Visible: true })
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>
+    /// Copy referee occupancy into the 3D proxy pieces. Called on the main thread
+    /// after a move; no legality, turn or result logic lives here.
+    /// </summary>
+    public void SyncBoard(IReadOnlyList<StageBoardPiece> pieces)
+    {
+        if (!MirrorBoard || _boardPiecesRoot is null)
+        {
+            return;
+        }
+
+        ArgumentNullException.ThrowIfNull(pieces);
+        var occupied = new Dictionary<int, StageBoardPiece>();
+        foreach (var piece in pieces)
+        {
+            if (piece.Square is >= 0 and < 64)
+            {
+                occupied[piece.Square] = piece;
+            }
+        }
+
+        for (var square = 0; square < 64; square++)
+        {
+            var node = EnsureStagePiece(square);
+            if (!occupied.TryGetValue(square, out var piece))
+            {
+                node.Visible = false;
+                continue;
+            }
+
+            var height = StageHeight(piece.Symbol);
+            node.Mesh = StageMesh(piece.Symbol, height);
+            node.MaterialOverride = piece.IsWhite ? _stageIvory : _stageEbony;
+            node.Position = new Vector3(
+                -0.1925f + (square % 8) * 0.055f,
+                _boardSurfaceY + height / 2f,
+                0.1925f - (square / 8) * 0.055f);
+            node.Visible = true;
+        }
+    }
+
+    private MeshInstance3D EnsureStagePiece(int square)
+    {
+        var existing = _stagePieces[square];
+        if (existing is not null)
+        {
+            return existing;
+        }
+
+        var node = new MeshInstance3D
+        {
+            Name = $"RefereePiece_{square}",
+            Visible = false,
+        };
+        _boardPiecesRoot!.AddChild(node);
+        _stagePieces[square] = node;
+        return node;
+    }
+
+    private BoxMesh StageMesh(char symbol, float height)
+    {
+        var key = $"{symbol}:{height:0.0000}";
+        if (!_stageMeshes.TryGetValue(key, out var mesh))
+        {
+            mesh = new BoxMesh { Size = new Vector3(0.036f, height, 0.036f) };
+            _stageMeshes[key] = mesh;
+        }
+
+        return mesh;
+    }
+
+    private static float StageHeight(char symbol) => symbol switch
+    {
+        'K' => 0.0978f,
+        'Q' => 0.0893f,
+        'B' => 0.0805f,
+        'N' => 0.0728f,
+        'R' => 0.0595f,
+        _ => 0.0592f,
+    };
 
     private void AddPiece(Node parent, int file, int rank, string type, float height, float surfY, Material material)
     {
@@ -328,6 +705,123 @@ public partial class Blockout : Node3D
             GD.PushError($"blockout failed: {error}");
             GetTree().Quit(1);
         }
+    }
+
+    private async Task CaptureZeroStageAsync()
+    {
+        try
+        {
+            SetPov(StagePov.SeatedTrainer);
+            await ToSignal(
+                GetTree().CreateTimer(0.9),
+                SceneTreeTimer.SignalName.Timeout);
+            await WaitFrames(3);
+            var image = _shot.GetTexture().GetImage();
+            SaveImage(
+                image,
+                "zero_production_stage.png",
+                $"production trainer POV {image.GetWidth()}x{image.GetHeight()}");
+            GetTree().Quit(0);
+        }
+        catch (Exception error)
+        {
+            GD.PushError($"zero-stage capture failed: {error}");
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task CaptureStageUiAsync()
+    {
+        try
+        {
+            SetPov(StagePov.SeatedTrainer);
+            await ToSignal(
+                GetTree().CreateTimer(1.0),
+                SceneTreeTimer.SignalName.Timeout);
+            await WaitFrames(3);
+            var image = GetTree().Root.GetTexture().GetImage();
+            SaveImage(
+                image,
+                "zero_stage_ui.png",
+                $"dev stage UI {image.GetWidth()}x{image.GetHeight()}");
+            GetTree().Quit(0);
+        }
+        catch (Exception error)
+        {
+            GD.PushError($"zero-stage UI capture failed: {error}");
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task CapturePoseMatrixAsync()
+    {
+        try
+        {
+            var projection = _zeroProjection;
+            if (projection?.Registry is null)
+            {
+                throw new InvalidOperationException("ZeroProjection registry is unavailable.");
+            }
+
+            var registry = projection.Registry;
+            projection.SetTransitionSeconds(0);
+            SetPov(StagePov.CharacterInspection);
+            await ToSignal(
+                GetTree().CreateTimer(0.5),
+                SceneTreeTimer.SignalName.Timeout);
+
+            const int columns = 3;
+            const int cellWidth = 260;
+            const int cellHeight = 217;
+            var poses = registry.Poses;
+            var rows = (poses.Count + columns - 1) / columns;
+            var sheet = Image.CreateEmpty(
+                columns * cellWidth,
+                rows * cellHeight,
+                false,
+                Image.Format.Rgba8);
+            sheet.Fill(new Color("#0b0a09"));
+
+            for (var index = 0; index < poses.Count; index++)
+            {
+                var pose = poses[index];
+                projection.InspectPose(pose.PoseId);
+                await WaitFrames(3);
+                var image = _shot.GetTexture().GetImage();
+                image.Resize(cellWidth, cellHeight, Image.Interpolation.Bilinear);
+                if (image.GetFormat() != Image.Format.Rgba8)
+                {
+                    image.Convert(Image.Format.Rgba8);
+                }
+
+                sheet.BlitRect(
+                    image,
+                    new Rect2I(0, 0, cellWidth, cellHeight),
+                    new Vector2I(
+                        (index % columns) * cellWidth,
+                        (index / columns) * cellHeight));
+                GD.Print($"zero-pose-matrix: {index} {pose.PoseId}");
+            }
+
+            SaveImage(sheet, "zero_pose_matrix.png", $"cells={poses.Count}");
+            GetTree().Quit(0);
+        }
+        catch (Exception error)
+        {
+            GD.PushError($"zero-pose-matrix failed: {error}");
+            GetTree().Quit(1);
+        }
+    }
+
+    private static void SaveImage(Image image, string name, string detail)
+    {
+        var projectRoot = ProjectSettings.GlobalizePath("res://");
+        var repoRoot = Path.GetFullPath(Path.Combine(projectRoot, "..", ".."));
+        var outputDirectory = Path.Combine(repoRoot, "artifacts");
+        Directory.CreateDirectory(outputDirectory);
+        var path = Path.Combine(outputDirectory, name);
+        var result = image.SavePng(path);
+        GD.Print($"zero-stage capture path={path} {detail} result={result}");
     }
 
     private async Task WaitFrames(int count)

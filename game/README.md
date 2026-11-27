@@ -13,7 +13,7 @@ Godot 4.7.2 .NET (C#, game/godot)
   ├─ dialogue ───── game-owned llama.cpp :8080 + Qwen3.5-4B Q4_K_M (Apache-2.0)
   ├─ zero chat ──── narrative backend + llama.cpp (audible canon only)
   ├─ speech ─────── Chatterbox Turbo :8765            (MIT)
-  └─ rating ─────── python -m rating.cli → data/rating.sqlite3
+  └─ rating ─────── python -m rating.cli → user://rating.sqlite3 (Windows export)
 ```
 
 - The engine is always a separate process speaking UCI. Stockfish follows the
@@ -22,12 +22,11 @@ Godot 4.7.2 .NET (C#, game/godot)
   move. Offline or invalid output falls back to fact-safe canned lines.
 - **Ask Zero** is a training chat in the right panel. Its prompt contains only
   task-unlocked `player_may_hear` lore, the current task, interaction/result
-  counts and a sanitized current-game observation: FEN, full move history, legal
-  moves, UI events, clocks (null because games are untimed) and an optional
-  Stockfish assessment. Locked lore, `forbidden_spoiler_ids` and hidden bot
-  ratings are never sent. Stockfish runs as a separate fixed-node UCI process
-  when `STOCKFISH_PATH` is available; its score is labelled as an estimate, not
-  a forced line. Zero asks for a substantive reflection or a request for insight
+  counts and a sanitized current-game observation with FEN, up to 40 recent
+  plies and recent UI events. Locked lore, `forbidden_spoiler_ids` and hidden
+  bot ratings are never sent. Evaluate uses the separate fixed-node Stockfish
+  process and labels its score as an estimate. Zero asks for a substantive
+  reflection or a request for insight
   before opening the next lore tier.
 - Ratings come from the existing Python CLI, one Glicko-2 period per game, on
   the measured `standard-rapid-v1` pool. The game never invents a rating.
@@ -100,7 +99,7 @@ Environment overrides:
 | Variable | Purpose |
 | --- | --- |
 | `CAISSA_ENGINE_PATH` | Caissa executable |
-| `STOCKFISH_PATH` | Optional Stockfish executable |
+| `STOCKFISH_PATH` | Override the packaged or workspace Stockfish executable |
 | `CAISSA_REPO_ROOT` | Workspace root for config, Python and data |
 | `CAISSA_BOT_CONFIG` | Alternate catalog path |
 | `CAISSA_LLM_URL` | Override the llama.cpp URL |
@@ -110,6 +109,9 @@ Environment overrides:
 | `CAISSA_LLAMA_BACKEND` | `auto`, `gpu`, or `cpu` supervisor selection |
 | `CAISSA_LLM_LOG` | Owned child log path |
 | `CAISSA_TTS_URL` | Override the Chatterbox Turbo URL |
+| `CAISSA_TTS_DEVICE` | PyTorch device for the bundled service (`cuda` by default; `cpu` is an opt-in fallback) |
+| `CAISSA_TTS_MODEL_DIR` | Override the bundled local model snapshot directory |
+| `CAISSA_TTS_LOG` | Bundled Chatterbox child log path |
 
 The dialogue/TTS URLs also live in the catalog's `services` block.
 
@@ -125,7 +127,7 @@ dotnet test tests/Caissa.Core.Tests/Caissa.Core.Tests.csproj
 
 python -m pytest tests -q        # the lab's Python suite, unchanged
 python scripts/setup_ai.py --verify     # rechecks archives, manifests and model
-python scripts/verify_windows_export.py  # staged export + owned LLM smoke
+python scripts/verify_windows_export.py  # staged export + real TTS and owned LLM smoke
 ```
 
 ## Windows export
@@ -161,6 +163,10 @@ CaissaGame.exe
 ATTRIBUTION.md
 config/game-bots.json
 engines/caissa/caissa.exe
+engines/stockfish/stockfish.exe
+engines/stockfish/source/ (GPLv3 source, build instructions and matching NNUE)
+python/ (CPython, SQLite, rating module and license)
+config/rating-pools.json
 models/qwen3.5-4b-q4_k_m.gguf
 models/manifest.json
 llama/llama-server.exe + DLLs
@@ -175,11 +181,12 @@ the owned llama.cpp PID, and leave its loopback port closed. `EngineLocator` use
 `Environment.ProcessPath`, not `AppContext.BaseDirectory`, because .NET
 single-file exports report an extraction cache as the latter.
 
-Not copied, and still separate shipping decisions: the Chatterbox/TTS
-environment and weights, Python and the rating ledger, Stockfish (optional
-GPLv3), and licensed voice clips. llama.cpp, its DLLs and the GGUF are bundled;
-`COPY_MANIFEST.json` records the exact files and the open rating-runtime
-decision.
+Keep the entire folder together and launch `CaissaGame.exe`. Ratings, Stockfish
+analysis and Chatterbox speech work without installing Python or an engine.
+The game starts its own rating database under `user://rating.sqlite3`. The
+Chatterbox service loads its pinned model offline and uses Zero's selected
+project-owner recording; if CUDA/model startup fails, the game keeps text
+dialogue available. `COPY_MANIFEST.json` lists the included files and hashes.
 
 ## Current gaps (honest list)
 
@@ -187,13 +194,9 @@ decision.
   `python scripts/install_godot_templates.py`; the 1.2 GB archive and extracted
   templates are intentionally not committed. `scripts/verify_windows_export.py`
   checks the resulting layout.
-- **Shipping the rating needs a decision.** Today `RatingClient` calls the
-  workspace Python. A release must either bundle an audited CPython or port the
-  Glicko-2 service to C#. Until then the panel reports "rating unavailable"
-  instead of showing a made-up number.
-- **Voice references are content, not code.** The five `persona.voice` names
-  look for `services/tts/voices/<name>.wav`; without them Chatterbox uses its
-  default voice. Record/licence them before shipping.
+- **Only Zero's selected voice is included.** `sam.wav` is an original
+  project-owner recording. Other personas fall back to Chatterbox's default
+  voice until separately recorded or licensed references are added.
 - **The Godot MCP addon expects a server.** `addons/godot_mcp` connects to
   `ws://127.0.0.1:6505`; the server process is not vendored here. Blender's MCP
   is already listening on `127.0.0.1:9876`.

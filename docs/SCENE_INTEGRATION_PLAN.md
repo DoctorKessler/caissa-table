@@ -38,6 +38,10 @@ this pass.
   the table. It is static at runtime; no skeleton or AnimationPlayer plays. The
   blockout loads the single baked `char_trainer.glb`; there is no pose library
   and no runtime pose switch.
+- **Separate 2D presentation host.** `game/godot/src/Presentation/Characters/`
+  contains the reusable static-PNG host described in `docs/GAME_RUNTIME.md`. It
+  is not mounted on the trainer and does not change this 3D scene; pose-frame
+  resources are not yet in the repository.
 - **Trainer source:** the `Female` + `mb_female.001` character in the supplied
   QBX Pose Asset Pack, baked once in `Idle 01 F`. This replaces the AlexanderLee
   woman; the QBX figure has the rig and pose data, the old figure has no actions.
@@ -103,12 +107,10 @@ No action is authored or played at runtime; the exporter writes the posed mesh
 with a single static pose (or a rest pose baked from `Idle 01 F`). The GLB does
 not need an `AnimationPlayer`.
 
-**Licence:** the QBX pack contains no formal CC licence and does not name one.
-The author granted broad written permission to use the exact v1.1 files; the
-exact response is recorded in `docs/SOURCE_LEDGER.md` (`QBX-LIC-PIN-01`,
-closed). The official CC0/CC-BY designation is pending as a separate
-formalization item: the author may add it, or the owner may fork and add it. Do
-not label the pack CC0 or CC-BY until that designation is recorded.
+**Licence:** no formal CC licence exists. QBX gave written permission to use
+the pack; the exact response is in `docs/SOURCE_LEDGER.md`
+(`QBX-LIC-PIN-01`, closed for permission). No CC0/CC-BY licence has been agreed,
+so the pack is not labelled as one.
 
 **Alternatives:**
 
@@ -128,7 +130,7 @@ not label the pack CC0 or CC-BY until that designation is recorded.
 | Tunnel | `Tunnel.blend` (Maxpath, CC-BY) | 2.0 m wide × 1.5 m high × 40 m; 58,810 tris; 97 mesh objects; 11.9 MB packed JPEGs | Final-environment candidate, not the current stage. If used, scale ×1.65 in X/Z only and remove the BioShock poster texture. |
 | Table | `Simple Classic Table.blend` (Kuimi3D.com, CC-BY) | 1.1232 × 0.4803 × 0.5794 m; 35,718 tris; 3 × 4096² PNGs; 77.7 MB trial GLB | Scale ×1.30 to 0.753 m high; downscale textures to 2048. |
 | Chess set | `Chess set.blend` (Phuong2647, CC-BY) | 0.704 m playing surface; 19.68 board; 4.374 king; 101,268 tris | Scale ×0.02236; 0.44 m board, 55 mm squares; 12 piece GLBs plus board. |
-| Trainer | QBX `Female` (no formal CC licence; author granted broad written permission; official CC0/CC-BY pending) | 1.614 m rest; 1.6898 m posed; 159 bones; 17,288 polys; 482 pose actions | Static `Idle 01 F` baked to 1.72 m; one matte black material; `char_trainer.glb` placeholder. |
+| Trainer | QBX `Female` (no formal CC licence; author's written permission recorded; no CC0/CC-BY licence agreed) | 1.614 m rest; 1.6898 m posed; 159 bones; 17,288 polys; 482 pose actions | Static `Idle 01 F` baked to 1.72 m; one matte black material; `char_trainer.glb` placeholder. |
 
 The table and final environment are not yet in the Godot stage; the blockout
 uses box proxies and a compact room. The trainer is the baked QBX mesh loaded
@@ -158,8 +160,11 @@ Main (Control, GameRoot.cs)
 
 There is no `PlayerAvatar` node and no second character instance. The blockout
 uses one pendant spot at `(0, 2.10, −0.95)`, shadows off, plus a low ambient
-fill (`#6d6459`, energy 0.35). Only the trainer is an unshaded black silhouette;
-the room, table, board, pieces and lamp use normal PBR lighting.
+fill (`#6d6459`, energy 0.35). A generated warm radial wash sits behind the
+trainer so the pure-black silhouette remains legible against the near-black
+wall; it adds no character artwork and uses the existing stage camera. Only the
+trainer is an unshaded black silhouette; the room, table, board, pieces and lamp
+use normal PBR lighting.
 
 ### Public surface
 
@@ -349,10 +354,9 @@ fallback) or remove the model from the release.
 
 ## Risks
 
-1. **QBX CC formalization.** The author granted broad written permission to use
-   v1.1; `QBX-LIC-PIN-01` is closed for permission. The official CC0/CC-BY
-   designation is pending (creator to add it, or owner fork). Do not label the
-   pack CC until that designation is recorded.
+1. **QBX CC formalization.** Permission is recorded and `QBX-LIC-PIN-01` is
+   closed for permission; no CC0/CC-BY licence has been agreed. Do not label
+   the pack CC until one is added.
 2. **QBX is a blank body mesh.** It is untextured and has no designed outfit;
    that is the intended treatment, not a missing asset. The black matte material
    makes it a stylised statue. If a fully modeled trainer is required later,

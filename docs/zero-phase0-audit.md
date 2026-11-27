@@ -2,8 +2,9 @@
 
 Status: Phase 0 started 2026-11-26. This document records the **actual** chess,
 Stockfish, UI, LLM and TTS systems in the playable game and the four read-only
-contracts Zero will use. Pose art, pose selection and the Phase 1 vertical slice
-are deliberately out of scope for this pass.
+contracts Zero will use. Runtime pose animation and the Phase 1 vertical slice
+remain out of scope; semantic pose selection is now validated in core without an
+animation host.
 
 Sources inspected:
 
@@ -76,7 +77,7 @@ At the Phase 0 audit observable actions existed (select piece, change selection,
 commit move, choose opponent, resign, new game, toggle voice), but they were
 private method calls with no event IDs, timestamps or position versions.
 
-Implementation update (2026-11-26): `GameRoot` now keeps a bounded 64-event ring
+Implementation update (2026-11-26): `GameRoot` now keeps a bounded event ring
 buffer with stable IDs, millisecond timestamps and the current ply as
 `position_version`, plus counts for every event type since the game started. It
 records `game_start`, `opponent_selected`, `piece_selected`,
@@ -113,8 +114,8 @@ consumed by `DialogueClient`.
 `ZeroChatClient` is the direct-question path. It sends only facts with
 `PlayerMayHear = true` **and** unlocked by the five-task disclosure track, plus
 the canon header, the current task, interaction/result counts and a sanitized
-`ObservationSnapshot`: board/FEN, full move history, legal moves, clocks, UI
-events and optional Stockfish analysis. It does not serialize the observation's
+`ObservationSnapshot`: board/FEN, bounded recent move history (40 plies), legal
+moves, clocks, recent UI events (16) and optional Stockfish analysis. It does not serialize the observation's
 `zero_canon`/`ForbiddenSpoilerIds`, locked fact text or the opponent's hidden
 rating. The model's only output is a validated `DialogueLine`; it cannot call
 `GameSession`, unlock lore or write the training state. Game-owned code
@@ -255,10 +256,21 @@ Fields follow the spec manifest: `pose_id`, `intent`, `animation_state`,
 intent/state, a resource path in `animation_state`, a self-fallback, and a
 negative or non-finite hold.
 
-No pose art, animation state, `AnimationTree` or registry file was created. The
-fixture contains two **schema samples** (`neutral`, `thoughtful`) used only to
-prove parse/validation; the seven starter poses from the spec are deferred with
-the rest of the pose work.
+The semantic registry is `config/zero-poses.json`, containing the 11 approved
+trainer poses from the archived pose study. `ZeroPoseRegistry.Load` validates it,
+including duplicate ids and fallback references. The chat schema returns one
+`beats` entry with `say` and a model `pose_id`; `ZeroChatClient` validates that
+pose against the observation's `available_poses` and uses it unchanged. An
+unregistered or missing pose is replaced with a registered safe fallback, and a
+malformed or multi-beat reply becomes a safe single-beat plan or the existing
+deterministic line. GameRoot uses the returned plan directly; there is no
+independent opening, phase palette or comma/word-duration cycling. The approved
+silhouette pose frames are now exported under `game/godot/assets/poses/zero/`,
+but no `AnimationTree`, GLB or 3D runtime pose switch is wired. A reusable
+static-PNG host exists under `game/godot/src/Presentation/Characters/`; it is
+not mounted in `Main.tscn` yet.
+The contract fixture still contains two **schema samples** (`neutral`,
+`thoughtful`) used only to prove parse/validation.
 
 ### 2.4 `CommentaryOpportunity`
 
@@ -304,13 +316,13 @@ The contract tests do not need Godot, an engine, a model or a TTS service.
 | Existing chess/Stockfish/UI/LLM/TTS systems documented | Done (section 1) |
 | `ObservationSnapshot` defined and parseable | Done |
 | `SpeechBeat` / `SpeechBeatPlan` defined and parseable | Done |
-| `PoseRegistryEntry` defined and parseable | Done (contract only) |
+| `PoseRegistryEntry` defined and parseable | Done (semantic registry; no art) |
 | `CommentaryOpportunity` defined and parseable | Done |
 | Fake event fixture seeded | Done (`tests/fixtures/zero/observation_sample.json`) |
 | Story canon configured | **Done** — lore bible v1.0 is archived verbatim in `lore/zero/story.md`; `canon.md`, `zero.md`, `knowledge.md` and the ledger are populated (43 entries at revision 4: 41 active, 2 retired; 38 active canon, 3 working-rule drafts). The 30-game training gates are in place; deferred saga material and the Ending III pitch await author review |
 | Deterministic canon compiler | **Done** — `ZeroCanonCompiler` selects phase-visible canon, fills forbidden spoiler IDs and keeps backend-only facts separate; focused tests cover phases, drafts/retired entries, milestones and invalid gates |
 | No direct game-mutating AI access | Confirmed; contracts are data only |
-| At least 7 starter poses | **Deferred by request** with all other pose work |
+| At least 7 starter poses | **Done as semantic ids** — 11 approved QBX poses are registered; silhouette PNGs are exported, GLBs remain archived |
 
 ## 5. Gaps for the next phases
 
@@ -336,5 +348,7 @@ The contract tests do not need Godot, an engine, a model or a TTS service.
    Zero's dialogue prompts.
 5. **Scheduler/validator:** implement `CommentaryOpportunity` production,
    cooldowns, stale cancellation, `SpeechBeatPlan` validation against evidence and
-   lore, bounded repair, then wire TTS per beat. Pose work starts after that, by
-   explicit request.
+   lore, bounded repair, then wire TTS per beat. Semantic pose selection now
+   covers question/reflection thinking, insight eureka and phase-specific talking
+   cycles; the chat schema now accepts and validates a model pose choice. Remaining
+   pose work is an animation host and GLB art, and audio-synced cue timing.

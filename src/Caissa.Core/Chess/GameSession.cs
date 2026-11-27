@@ -14,7 +14,9 @@ public sealed record MoveOutcome(
     bool IsCheck,
     bool IsMate,
     bool IsPromotion,
-    int Ply);
+    int Ply,
+    bool IsEnPassant = false,
+    bool IsCastle = false);
 
 /// <summary>Why the game ended and how it scores for one side.</summary>
 public sealed record GameResult(
@@ -68,6 +70,10 @@ public sealed class GameSession
     /// <summary>Every legal UCI move in the current position.</summary>
     public IReadOnlyList<string> LegalUciMoves =>
         _board.Moves().Select(ToUci).ToArray();
+
+    /// <summary>Every legal move in the current position in SAN, for evidence checks.</summary>
+    public IReadOnlyList<string> LegalSanMoves =>
+        _board.Moves().Select(move => move.San ?? ToUci(move)).ToArray();
 
     public int Ply => _history.Count;
 
@@ -287,11 +293,20 @@ public sealed class GameSession
     private MoveOutcome Apply(Move move)
     {
         var uci = ToUci(move);
+        var enPassantTarget = EnPassantTarget(Fen);
+        var moving = _board[move.OriginalPosition];
+        var isCastle = moving is { } piece &&
+            char.ToLowerInvariant(piece.Type.AsChar) == 'k' &&
+            Math.Abs(move.OriginalPosition.X - move.NewPosition.X) == 2;
         if (!_board.IsValidMove(move) || !_board.Move(move))
         {
             throw new InvalidOperationException($"referee rejected {uci} in {Fen}");
         }
 
+        var isEnPassant = move.CapturedPiece is not null &&
+            uci.Length >= 4 &&
+            uci[0] != uci[2] &&
+            string.Equals(uci[2..4], enPassantTarget, StringComparison.Ordinal);
         var outcome = new MoveOutcome(
             uci,
             move.San ?? uci,
@@ -300,10 +315,18 @@ public sealed class GameSession
             move.IsCheck,
             move.IsMate,
             move.IsPromotion,
-            _history.Count + 1);
+            _history.Count + 1,
+            isEnPassant,
+            isCastle);
         _history.Add(uci);
         _outcomes.Add(outcome);
         return outcome;
+    }
+
+    private static string? EnPassantTarget(string fen)
+    {
+        var parts = fen.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 4 && parts[3] != "-" ? parts[3] : null;
     }
 
     private static string ToUci(Move move)

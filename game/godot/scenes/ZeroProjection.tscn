@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/Presentation/Characters/ZeroProjection.cs" id="1_projection"]
+[ext_resource type="Script" path="res://src/Presentation/Characters/CharacterAnimationHost.cs" id="2_host"]
+[ext_resource type="Script" path="res://src/Presentation/Characters/Sprite3DPoseRenderer.cs" id="3_renderer"]
+[ext_resource type="Script" path="res://src/Presentation/Characters/CharacterPresentationController.cs" id="4_controller"]
+
+[node name="ZeroProjection" type="Node3D"]
+script = ExtResource("1_projection")
+
+[node name="Sprite3DPoseRenderer" type="Node3D" parent="."]
+script = ExtResource("3_renderer")
+PixelsPerMeter = 280.0
+AnchorPixelY = 616.0
+ExpectedTextureSize = Vector2i(500, 700)
+Billboard = false
+RenderPriority = 1
+
+[node name="CharacterAnimationHost" type="Node2D" parent="."]
+script = ExtResource("2_host")
+Renderer = NodePath("../Sprite3DPoseRenderer")
+FadeSeconds = 0.22
+
+[node name="CharacterPresentationController" type="Node" parent="."]
+script = ExtResource("4_controller")
+TransitionSeconds = 0.22
+SettleSeconds = 0.35
+AudioAuthoritative = true
