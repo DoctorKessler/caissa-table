@@ -113,6 +113,9 @@ public partial class CharacterInteractionCoordinator : Node
     /// <summary>Emitted on the main thread as soon as provider output validates.</summary>
     public event Action<CharacterInteractionNotice>? ResponseReady;
 
+    /// <summary>Raised when audio starts, or when the text-only fallback begins.</summary>
+    public event Action<CharacterInteractionNotice>? PlaybackStarted;
+
     /// <summary>Emitted for every terminal state, including denial and failure.</summary>
     public event Action<CharacterInteractionResult>? InteractionFinished;
 
@@ -560,6 +563,7 @@ public partial class CharacterInteractionCoordinator : Node
             var playbackStart = _now();
             transaction.FirstAudioAtMs = playbackStart;
             _audio.Play();
+            PlaybackStarted?.Invoke(Notice(transaction));
 
             var length = stream.GetLength();
             if (!double.IsFinite(length) || length <= 0)
@@ -601,6 +605,7 @@ public partial class CharacterInteractionCoordinator : Node
         // Text-only lifecycle: no audio exists, so this explicit wait and
         // EndSpeaking is the authoritative spoken lifetime.
         transaction.Phase = InteractionPhase.Playing;
+        PlaybackStarted?.Invoke(Notice(transaction));
         _presentation?.BeginSpeaking(validated.Cue, validated.PoseId);
         var textStart = _now();
         transaction.FirstAudioAtMs = textStart;
@@ -875,7 +880,23 @@ public partial class CharacterInteractionCoordinator : Node
             transaction.PlaybackMs,
             QueueDelay(transaction),
             FirstAudioDelay(transaction),
-            Total(transaction));
+            Total(transaction),
+            AuthoredSourceId(transaction));
+
+    private static string? AuthoredSourceId(Transaction transaction)
+    {
+        if (!transaction.PlaybackCompleted || transaction.DialogueProvider != "authored") return null;
+        var speech = transaction.Validated?.Speech;
+        return transaction.Request.ProviderContext switch
+        {
+            AuthoredBeatContext authored when string.Equals(speech, Caissa.Core.Dialogue.DialogueClient.Sanitise(authored.Beat.Text, transaction.Request.MaxSpeechCharacters), StringComparison.Ordinal) =>
+                $"sequence:{authored.SequenceId}:{authored.Beat.BeatId}",
+            AuthoredLessonContext lesson when lesson.Beat.Kind == Caissa.Core.Zero.ZeroConceptBeatKind.Introduction &&
+                string.Equals(speech, Caissa.Core.Dialogue.DialogueClient.Sanitise(lesson.Beat.Text, transaction.Request.MaxSpeechCharacters), StringComparison.Ordinal) =>
+                $"lesson:{lesson.ConceptId}:{lesson.Beat.BeatId}",
+            _ => null,
+        };
+    }
 
     private static CharacterInteractionResult Denied(
         CharacterDialogueRequest request,

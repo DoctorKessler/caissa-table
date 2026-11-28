@@ -14,6 +14,14 @@ submission/
 
 # Local model weights and generated audio are large and never committed.
 models/
+!game/godot/assets/models/
+game/godot/assets/models/*
+!game/godot/assets/models/phase6_chess_set.glb
+!game/godot/assets/models/phase6_chess_set.glb.import
+!game/godot/assets/models/white_knight_complete.glb
+!game/godot/assets/models/white_knight_complete.glb.import
+!game/godot/assets/models/zero_3d_poses.glb
+!game/godot/assets/models/zero_3d_poses.glb.import
 data/audio/
 data/games/
 .DS_Store
@@ -26,6 +34,7 @@ game/godot/.godot/
 game/godot/bin/
 game/godot/obj/
 game/godot/.mono/
+game/godot/addons/godot_mcp/cache/
 src/**/bin/
 src/**/obj/
 tests/**/bin/
@@ -60,6 +69,7 @@ engines/networks/*.pnn
 # Local export output and staging.
 build/
 dist/
+.codex-attachments/
 
 # Local Stockfish (GPL). The Windows game packager stages the pinned release
 # separately with its source; bot share packages still exclude it.

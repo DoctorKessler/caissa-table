@@ -118,6 +118,36 @@ public sealed class Phase52ModelFreeAcceptanceTests
         Assert.Equal("question-unanswered", plan.Reason);
     }
 
+    [Fact]
+    public void Answer_exposure_survives_checkpoint_reload_and_nonexposure_does_not()
+    {
+        var concept = ZeroConceptCatalog.EnPassant;
+        var quiz = concept.Beats.Single(beat => beat.Kind == ZeroConceptBeatKind.Quiz);
+        var path = Path.Combine(Path.GetTempPath(), $"zero-recall-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new ZeroLessonCheckpointStore(path);
+            var checkpoint = Checkpoint(concept, quiz);
+            store.Save(checkpoint);
+            Assert.False(store.Load()!.RecallContaminated);
+            store.Save(checkpoint with { RecallContaminated = true });
+            var restored = store.Load()!;
+            Assert.True(restored.RecallContaminated);
+            Assert.Equal(ZeroLessonResumeKind.ReplayQuiz,
+                ZeroLessonResumePlanner.Plan(restored, concept, Profile, concept.FixtureFen, false).Kind);
+            var state = ZeroLessonController.Start("lesson", concept);
+            state = ZeroLessonController.IntroCompleted(ZeroLessonController.IntroExposed(state));
+            state = ZeroLessonController.QuizExposed(ZeroLessonController.BeginQuiz(state, quiz.BeatId));
+            state = state with { RecallContaminated = restored.RecallContaminated };
+            var result = ZeroLessonFlow.ApplyAnswer(state, concept, Grade(concept, ZeroConceptGradeResult.Correct),
+                false, true, "after-restart");
+            Assert.False(result.AwardedIndependentCredit);
+            Assert.False(result.IndependentAssessmentEligible);
+            Assert.Equal(concept.AssistedConfirmationBeatId, result.Beat?.BeatId);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
     private static ZeroLessonCheckpointState Checkpoint(
         ZeroConceptDefinition concept,
         ZeroConceptBeat quiz) =>

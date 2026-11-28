@@ -66,6 +66,8 @@ def clips(selection: str) -> list[dict]:
         opening = load(RUNTIME / "opening.json")
         directory = resolve_directory(opening["clip_directory"])
         for beat in opening["beats"]:
+            if beat.get("text_only", False):
+                continue
             items.append({
                 "asset_id": beat["beat_id"],
                 "kind": "sequence_beat",

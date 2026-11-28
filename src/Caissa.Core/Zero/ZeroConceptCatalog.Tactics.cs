@@ -76,6 +76,9 @@ public static partial class ZeroConceptCatalog
                 "patient",
                 "coach",
                 "talking_3"),
+            new ZeroConceptBeat("castling.clarify-neutral", ZeroConceptBeatKind.Clarification,
+                "I think I see what you mean. Could you explain that last part another way?",
+                "patient", "coach", "talking_3", TextOnly: true, AnswerBearing: false),
             new ZeroConceptBeat(
                 "castling.application",
                 ZeroConceptBeatKind.Application,
@@ -297,6 +300,9 @@ public static partial class ZeroConceptCatalog
                 "patient",
                 "coach",
                 "talking_3"),
+            new ZeroConceptBeat("hanging.clarify-neutral", ZeroConceptBeatKind.Clarification,
+                "I think I see what you mean. Could you explain that last part another way?",
+                "patient", "coach", "talking_3", TextOnly: true, AnswerBearing: false),
             new ZeroConceptBeat(
                 "hanging.application",
                 ZeroConceptBeatKind.Application,
@@ -487,6 +493,9 @@ public static partial class ZeroConceptCatalog
                 "patient",
                 "coach",
                 "talking_3"),
+            new ZeroConceptBeat("fork.clarify-neutral", ZeroConceptBeatKind.Clarification,
+                "I think I see what you mean. Could you explain that last part another way?",
+                "patient", "coach", "talking_3", TextOnly: true, AnswerBearing: false),
             new ZeroConceptBeat(
                 "fork.application",
                 ZeroConceptBeatKind.Application,

@@ -1,13 +1,51 @@
 # Game runtime
 
-The playable product added beside the arena. Read this before changing
-`game/`, `src/Caissa.Core` or `services/tts`. The Phase 3 dialogue
+The playable product, **A Piece Between Worlds**, added beside the arena. Read
+this before changing `game/`, `src/Caissa.Core` or `services/tts`. The Phase 3 dialogue
 coordinator, event policy, playable stage and provider validation are in
 `docs/ZERO_INTERACTION.md`; the character/pose layer is in
 `docs/ZERO_PRESENTATION.md`. Phase 4 measurements, runtime changes, visual review,
 sustained-test results and export verification are in `docs/PHASE4_REPORT.md`.
 
 ## Components and trust boundaries
+
+The playable stage opens on the board camera. Direct chat, narrative beats and
+focused authored lessons pan to Zero; ordinary move commentary stays on the
+board. The Board button or a click on the stage returns to the board. A prepared
+opponent move waits while the player is composing a message or a direct answer,
+authored introduction or focused lesson is in progress; it is committed once the
+conversation is finished and the player returns to the board. No chess clock or
+engine result is changed by this pause.
+
+Zero's 3D silhouette is scaled with its feet at the room floor so the table
+meets approximately at the waist. The conversation camera frames the head and
+board together. One wide, shadow-casting pendant spotlight illuminates the
+table and local fog; the panoramic sky is unlit and receives no lamp
+reflection or ambient fill.
+The lamp and its light share a gentle 0.10-radian sway (about a 30-second cycle).
+The pieces use a softened polished clearcoat and screen-space reflections. A higher
+resolution positional shadow atlas preserves board and frame shadows; soft
+piece contact shadows supplement the small real-time mesh shadows and are
+projected from the current lamp position. Contact shadows follow the referee's
+piece assignments, including moves, captures and promotions. Room and tabletop
+receivers do not cast on themselves, reducing shadow-map artifacts.
+The tabletop uses a procedural, object-space PBR wood-grain material. Three
+localized volumetric fog regions scatter the existing pendant light low around
+the table and behind the trainer; global fog density remains zero and the
+playing surface stays outside the fog volumes. Volumetric fog and reflections
+use the Forward+ renderer and add GPU cost.
+The backdrop is a static, direction-based 4K equirectangular Blender bake in
+the existing sky environment, with separate animated data ribbons, stars,
+streams and panels. It has no video decoder, gameplay input or collision. The
+earlier owner-provided video remains in the project for reference but is not
+used or included in the Windows export. Sources and hashes are recorded in
+`docs/SOURCE_LEDGER.md`.
+The ribbons brighten gently while the interaction coordinator is generating or
+preparing a response, then ease back; this is a visual-only effect and does not
+read dialogue text or alter chess, story progress or saved state.
+The chess-set GLB's black knight half-meshes are mirrored at runtime; white
+knights use the modifier-applied source model and face the opposing side. The
+original Blender source and chess-set export remain unchanged.
 
 | Component | Path | Owns | Never does |
 | --- | --- | --- | --- |
@@ -27,15 +65,19 @@ untouched; nothing here reads or writes the entry.
 
 ## Runtime flow
 
-1. Player clicks a piece and a destination.
+1. The player clicks a piece and destination on the full-screen 3D board. The
+   stage ray-picks its calibrated board surface and forwards that square to the
+   host input handler; the view owns no chess state.
 2. `GameSession.TryMove` asks the Gera.Chess referee; illegal moves never apply.
 3. On the bot's turn, `UciEngine` sends the **base FEN plus the full UCI history**
    and `go nodes <budget>`; it never pairs the current FEN with that history.
 4. The returned move is validated again by `GameSession.ApplyUci`. An illegal
    reply is shown as an engine error, not played.
 5. Every accepted move increments the board revision and mirrors referee
-   occupancy into the 3D stage. A significant player move is recorded; its
-   comment is requested after the opponent's stable reply. Routine selection
+   occupancy into the imported project chess set. The board, recent-move panel
+   and move ledger are projections of the same referee session, including
+   lesson positions. A significant player move is
+   recorded; its comment is requested after the opponent's stable reply. Routine selection
    and mouse/UI activity never create a dialogue request.
 6. `GameRoot.Interaction` builds a `CharacterDialogueRequest` from referee,
    training, rating and (when fresh) Stockfish facts. `CharacterInteractionCoordinator`
@@ -65,6 +107,110 @@ untouched; nothing here reads or writes the entry.
    observation-only view in the game. The speech validator also rejects model
    replies that use recognized evaluation or tactic language. Progress uses
    the ledger and reports when there is insufficient evidence.
+
+## Immersive Godot screen
+
+Training advances only after the finished match archive is saved. The immersive
+status card exposes Next game after a match, allowing the thirty-game arc to
+continue, and shows the current game count and conversation prompt.
+If the archive or training write fails, Retry saving game repeats only the
+unfinished steps for the current match. The finished match checkpoint remains on
+disk until its archive and training progress are saved, allowing another retry
+after restart. Its finalized PGN is retained for a consistent archive identity.
+Active games are checkpointed after moves, assistance and resignation, and on
+exit. On launch the game validates and replays the saved move history, restores
+the player's side, assistance and recent conversation, and lets the opponent move
+if it was their turn. An invalid checkpoint is preserved and saving is disabled
+with a visible warning rather than overwriting it. Transient interaction and
+per-move assessment state and pending model requests are not resumed.
+Zero gives a text-only return greeting chosen from the current narrative phase
+and the age of the last checkpoint or visit. That age is not a precise measure
+of time spent away. No new voice clips are generated for these lines.
+`ZeroNarrativeMoments` selects text-only musings at recorded game
+counts and invites the pending conversation when available. When a chat task
+unlocks lore, its short authored beat requires the matching audible fact; neither
+the musing selector nor the model can advance the ledger. These new moments are
+displayed in chat and do not yet have voice clips or coordinator playback.
+`ZeroStoryBeats` selects one pending prologue beat after a recorded game, a
+verified loss, or one of the bank's staged game thresholds. A requested line
+waits for an idle trainer view or a post-game pause, and at most one completes
+per match. Bank IDs stay stable, lines are independent, and their text-only
+coordinator delivery bypasses TTS. Only a fully completed delivery earns a
+receipt; interruptions remain eligible at the next opportunity. Delivered
+ids are stored per player in `data/zero/story-beats.json` in the editor or
+`user://zero/story-beats.json` in exports. The next pending beat is retried at
+match end, disclosure-task completion, or the next game start, so a reload does
+not silently discard one. A corrupt receipt file never overwrites the
+original; a save failure can cause a displayed beat to repeat on a later launch.
+An explicit nickname-origin question receives the owner-supplied P03 answer
+only when `rad-007` is audible; it is displayed as text and its receipt is saved.
+These beats do not advance lore, certify chess skill or implement later campaign
+encounters. They have no generated voice clips or TTS playback.
+The dimensional-variant facts (`variant-001` through `variant-003`) remain
+inaudible until their encounters, briefings and prior-candidates reveal are
+implemented; completing the current coaching task alone does not reveal them.
+The first release is the prologue. After the thirtieth game and its archive and
+training writes succeed, a text-only ending asks Rad to send the entire file to
+Coty as soon as possible and says they will speak again. No further assessment
+game or chat is started, and reopening shows the ending again; the final match
+checkpoint is retained. The game creates `LOVE YOU UNCLE RAD!.zip` on the host
+Desktop, with Zero's note, the saved PGNs and metadata, training state, and the
+available conversation index and dialogue transcript. It does not send the file;
+the player must send it to Coty. A suffix prevents overwriting an existing ZIP.
+At least 30 paired match records are required; export errors are visible and a
+retry control remains available. The conversation index contains earlier saved
+player messages and accepted replies; displayed story dialogue is recorded to
+`user://zero/dialogue-transcript.jsonl` starting with this version, so earlier
+unrecorded dialogue cannot be reconstructed. A failed match save exposes Retry
+and postpones the ending.
+
+After the ending a full-screen local lock blocks play until the reset password
+is supplied. A separate `prologue.lock` marker keeps the lock active if the
+training state later becomes unreadable; it moves with the rest of the save on
+reset. A successful reset moves the explicitly named player save,
+conversation, match and rating paths into a unique `user://prologue-backups/`
+directory before reloading; the Desktop handoff is left in place. The reset is
+available even if Desktop export fails because the backup preserves the old
+files. This is a local gameplay lock, not encryption or protection against a
+person with access to the program files. The password is not written to logs.
+If the local model is unavailable or its response is rejected, a small set of
+authored answers covers recognized lore topics only when their required facts
+are audible; other questions use the existing fallback. Future and creator-only
+facts remain outside both the archive and these answers.
+
+The player-facing game view is the Godot `GameStageView` filling the client
+viewport. The visible HUD is limited to the turn/status line, a factual
+breakdown of the latest accepted move, a collapsible SAN move ledger, and
+compact Zero chat. The Journal contains reviewed sections unlocked by completed
+authored delivery receipts. It conservatively migrates verified lesson receipts;
+legacy transcript lines do not themselves unlock entries. The separate
+services, training buttons, opponent picker,
+2D board and internal conversation log are not part of the player HUD.
+
+`GameRoot` remains the application adapter. It sends the current `GameSession`
+occupancy (or the active lesson session) to `GameStageView.SyncBoard`, formats
+`MoveOutcome` facts for the recent-move and ledger panels, and appends the
+existing Zero response stream to chat. The HUD does not infer rules. Recognized
+typed hint requests use the existing Stockfish analysis and referee validation;
+ordinary conversation continues through the bounded Zero backend.
+
+The stage has two camera presets. `SeatedBoard` is an orthographic isometric
+view centered on the board. `SeatedTrainer` keeps the earlier seated perspective
+with Zero behind the table; focusing the Zero chat selects that view, and a
+board click returns to the isometric view. Zero's floor anchor sits just behind
+the table edge so she remains close to the conversation. Imported piece meshes
+are positioned by their transformed mesh bounds, not their Blender origins, so
+off-center mesh origins do not shift visible pieces away from square centers.
+The immersive root ignores unclaimed GUI input; HUD controls still handle their
+own clicks, while board clicks reach the stage's ray picker. Layout spacers also
+ignore mouse input. The status card exposes the introduction skip and lesson
+dismiss controls when the existing lesson coordinator makes them available;
+the practice-board label is visible while a lesson position is displayed.
+The asset's original frame and pieces are retained; a calibrated 64-square
+surface replaces its imported checker surface at runtime so the visible tiles,
+piece positions and ray picker use the same grid. The player selection and
+referee-provided legal destinations are highlighted. The pendant casts shadows
+and the board and pieces use polished Godot materials.
 
 ## Ports and processes
 
@@ -170,6 +316,15 @@ available whenever the process is absent or malformed.
 
 ## Data contracts
 
+### User-data migration after the title change
+
+Godot's default `user://` directory includes the project name. On startup,
+`GameRoot` calls `UserDataMigration.CopyMissingUserState` to copy the old
+`Caissa's Table` `rating.sqlite3`, `matches/` and `zero/` files into the new
+folder. Existing destination files are kept, engine caches and logs are
+excluded, and the old folder is never removed. Copy failures are logged while
+the game continues; the original files remain available for manual recovery.
+
 ### `config/game-bots.json` (`caissa/game-bots/v1`)
 
 ```json
@@ -179,7 +334,7 @@ available whenever the process is absent or malformed.
   "player_id": "local-player",
   "services": { "llm_url": "...", "llm_model": "...", "tts_url": "..." },
   "bots": [{
-    "id": "caissa-100", "label": "The Collector", "engine": "caissa",
+    "id": "caissa-100", "label": "Zero", "engine": "caissa",
     "nodes": 100, "rating": 1988, "rating_uncertainty": 70,
     "pool_opponent": "caissa-100",
     "persona": { "name": "...", "style": "...", "voice": "...", "greeting": "..." }
@@ -228,6 +383,33 @@ The analysis is omitted when it is stale for the snapshot's `position_version`.
 The compact `ZeroChatBoardFacts` object is also sent for the opponent label and
 compatibility; the full observation remains the primary game source when it is
 available. Scoped current facts must match the snapshot's game and position.
+
+Player-origin free-form conversations, recognized lesson requests and accepted
+lesson answers are appended to `user://zero/conversation.jsonl` as player text,
+plus an accepted completed reply when available. Automated acceptance and stress
+prompts are not added to this index. The game builds a
+local semantic index covers the full readable archive after background backfill.
+It uses a separate local CPU embedding service, a rebuildable cache, and a
+similarity threshold. If indexing is busy or the service is unavailable, up
+to three lexical matches and 93 recent unique statements form a bounded
+candidate set for the dialogue model, with a 12-second selection limit and
+lexical fallback. Until backfill completes the fallback cannot reliably recall
+old paraphrases. Only the player
+statements and game ids are supplied to the model, labelled untrusted and never
+as lore or current-board evidence; prior model replies stay out of its prompt.
+Player input is saved before inference and an accepted completed reply is appended
+when available. The latest eight distinct turns of a resumed match are displayed.
+The JSONL file is local plain text and can be removed to clear this memory.
+Read/write errors are logged and do not stop conversation. The prompt asks for
+direct answers to general chess questions and unlocked lore, while the validator
+continues to reject unsupported current-position tactics and moves. A narrowly
+identified general definition can mention a tactic without asserting one exists
+on the board. The model's token budget is 220 to fit the structured response.
+An interrupted partial JSONL row is separated before a new turn is appended,
+so it cannot corrupt the subsequent turn. When the model is unavailable, the
+scripted question provider can answer its supported lore topics only from the
+same audible facts and can explain explicitly requested notation; other
+questions retain its generic fallback.
 The chat client checks model citations against the IDs supplied for that turn.
 For accepted model replies with a speech plan, the interaction log records
 the topic and cited IDs. These show what the model cited. The speech validator
@@ -240,6 +422,50 @@ output uses a safe in-character fallback that still names the current task. The
 UI labels the phase, W/D/L, open lore count and task; when the final artifact is
 ready it labels the skill/growth grades and the report is shown in the
 transcript.
+
+### Semantic recall and chess reference
+
+The game starts a separate loopback-only, CPU llama-server for embeddings and
+shuts down the owned child on exit. It indexes the conversation archive and the
+general chess reference in the background. The model-versioned caches live in
+`user://zero/semantic-memory-v1.json` and `user://zero/semantic-memory-v1.json.chess`;
+the source archive remains authoritative and caches can be rebuilt. Clearing
+the conversation archive removes it from recall after the next refresh or launch,
+even if a derived cache remains.
+The service does not block play while rebuilding; the existing bounded selector
+is used if the semantic service cannot answer. Set `CAISSA_MEMORY_DISABLE=1` to
+disable the embedding service and use that fallback.
+
+`lore/zero/chess-knowledge.json` is generated by
+`scripts/build_zero_chess_knowledge.py` from the owner's two chess sheets in
+`lore/zero/chess-sources/`. The packaged index contains general
+teaching material, never evidence for a move or tactic in the current position.
+The current referee, disclosure gates and validated analysis retain authority
+over position-specific claims. Local semantic search selects relevant passages;
+the in-process word index remains available if embeddings are unavailable.
+Zero is prompted to explain terms and notation for beginners, and the scripted
+fallback explains explicitly requested algebraic move examples.
+
+The embedding path was measured with the CPU llama server and the
+`second-state/All-MiniLM-L6-v2-Embedding-GGUF` F16 model, revision
+`544f204f2eaa2d71361ffc74d6df7170285b286a`, Apache-2.0, SHA-256
+`797b70c4edf85907fe0a49eb85811256f65fa0f7bf52166b147fd16be2be4662`.
+Source: https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF .
+`scripts/setup_ai.py --embedding-model` installs and verifies the model;
+Windows packaging requires the pinned file and ships its Apache-2.0 notice.
+To reproduce the development measurement:
+
+```powershell
+tools/llama.cpp/cpu/llama-server.exe -m models/all-MiniLM-L6-v2-ggml-model-f16.gguf --embedding --pooling mean --host 127.0.0.1 --port 18082 -t 4 -c 512
+# In another terminal:
+./.venv/Scripts/python.exe scripts/benchmark_zero_memory_embeddings.py --json --model-id second-state/all-MiniLM-L6-v2-f16-797b70c4 --backend cpu-4-threads
+```
+
+The experiment report in `artifacts/experiments/zero-memory-minilm-2026-11-27.json`
+uses synthetic text and a small set of competing memories; it is not a playtest.
+Recall is approximate and should be evaluated with larger, diverse histories
+and conflicting statements. `CAISSA_TEST_SEMANTIC_RUNTIME=1` enables the live
+owned-process test in the C# suite.
 
 ### Match archive (`caissa/match/v1`)
 
@@ -275,22 +501,23 @@ validates semantic selection only. Sample fixtures live in
 `game/godot/src/Presentation/Characters/` contains the reusable static-pose
 presentation layer for a character. `CharacterAnimationHost` is a `Node2D` that
 selects an inspector-authored `PoseGroup` from validated emotion, dialogue type,
-speech phase and optional semantic cue, then cycles its transparent PNG frames.
+speech phase and optional semantic cue. On the playable stage the frame texture
+identifies an approved 3D morph target; it is not drawn as a sprite.
 Selection is deterministic: cue > phase > emotion > dialogue type, every
 non-wildcard selector must match, and ties resolve in inspector order. A group
 change starts at frame zero; repeating the resolved group does not reset its
 hold. `StaticPoseRenderer` owns the 2D two-sprite bounded cross-fade,
-`Sprite3DPoseRenderer` owns the equivalent two-`Sprite3D` presentation in the
-existing 3D scene, and `IPoseRenderer` is the renderer contract accepted by the
-host. `PoseRenderer` is the 2D base class.
+`Sprite3DPoseRenderer` supports the legacy comparison scene, while
+`Zero3DPoseRenderer` implements `IPoseRenderer` for the playable 3D model.
+`PoseRenderer` is the 2D base class.
 
-`Main.tscn` remains a 2D `Control`, but Phase 3 mounts the existing blockout
-room in its left column through `GameStageView`: the view loads `Blockout.tscn`
+`Main.tscn` is a `Control` hosting the full-screen stage through `GameStageView`:
+the view loads `Blockout.tscn`
 with `CaptureOnReady=false`, `DisplayStage=false`, `MountZero=true`,
-`MirrorBoard=true` and `InitialPov=SeatedTrainer`, then displays the blockout's
+`MirrorBoard=true` and `InitialPov=SeatedBoard`, then displays the blockout's
 own `SubViewport` texture. The approved silhouette package is composed by
 `res://scenes/ZeroProjection.tscn` under the environment-owned `ZeroAnchor` at
-`(0, 0, -1.90)`: the existing host, the production `Sprite3DPoseRenderer`, the
+`(0, 0, -1.58)`: the existing host, the production `Zero3DPoseRenderer`, the
 semantic `CharacterPoseRegistry` and the `CharacterPresentationController`. The
 controller translates Idle, Listening, Processing, Speaking and Settling into
 host requests, resolves only registered poses, applies authored weights and hold
@@ -306,7 +533,8 @@ The host still requires a nonempty wildcard fallback group plus the
 per-character groups; `ZeroProjection` builds one single-frame group per
 registered pose and a wildcard fallback. Without it the host logs an error and
 stays inert rather than rendering an invisible or unpredictable character.
-There is no GLB, `AnimationPlayer`, `AnimationTree` or lip sync in this layer.
+The playable renderer uses a morph-target GLB; there is no `AnimationPlayer`,
+`AnimationTree` or lip sync in this layer.
 `CharacterInteractionCoordinator` now supplies the automatic dialogue wiring.
 
 ### Silhouette export pipeline
@@ -476,13 +704,17 @@ completed only by game-owned code: a game count plus a substantive reflection or
 a classified insight request. Completing a task opens the lore for its phase; the
 next task remains locked until its minimum game count. The chat model receives
 only the resulting `ZeroDisclosureState.AudibleFacts`. Task text is scheduling
-policy, not canon. The final task opens the 21 facts revision 4 permits in this
+policy, not canon. The final task opens the facts the current ledger permits in this
 iteration; facts with `player_may_hear_from: null` (future Coty, defeat, King and
 Ending III material) stay forbidden until a later story iteration re-gates them.
+The fifth task remains in the saved track for compatibility, but this prologue
+ends at game 30 before the player can submit that task. It is not required for
+the assessment or farewell.
 
 The final report is a typed `ZeroFinalAssessment` (`caissa/zero-final-assessment/v1`),
 not a lore fact or a gameplay-memory entry. It remains null until all thirty
-games and all five disclosure tasks are complete. Skill is graded from the
+games are complete. Conversation tasks do not block it; the report records how
+many were completed. Skill is graded from the
 recorded overall score; growth compares the baseline block (games 1-5) with the
 pressure block (games 21-29), requiring at least three recorded results in each.
 Skill grades are S at 75%+, A 65-74%, B 55-64%, C 45-54%, D 35-44% and F below;
@@ -664,7 +896,8 @@ only after a SHA-256 comparison, so a same-size, same-mtime stale runtime cannot
 be shipped. It also checks the TTS Python lock, copies the exact required model
 snapshot files, and writes `tts/TTS_MANIFEST.json` plus license notices.
 `scripts/verify_windows_export.py` stages that tree outside the repository,
-clears `CAISSA_*` overrides, verifies
+isolates both roaming and local application profiles to avoid colliding with a
+running game, clears `CAISSA_*` overrides, verifies
 Caissa UCI from the copied engine, checks the runtime DLLs and model's pinned
 size/SHA-256, requires `ATTRIBUTION.md` to name all four scene authors, then
 runs the game headless with the LLM and TTS smoke modes. The smoke starts the
@@ -737,3 +970,44 @@ a chess claim to cover for one.
    both owned service children stop cleanly.
 9. Distribute the whole staged folder. `COPY_MANIFEST.json` records the
    external files and runtime versions.
+# Immersive dialogue controls
+
+The top-right toolbar opens the lore archive, conversation history and message
+input, move ledger, and settings; the board icon returns to the board and
+resumes a paused turn. Each panel can be hidden again with its toolbar icon.
+The ledger includes the latest move's plain-language breakdown. Progress is
+saved automatically; voice can be switched on or off in settings. Other LLM,
+voice, and testing settings are placeholders for future work.
+
+Zero's subtitle appears near the trainer when audio playback starts. While the
+response or voice is being prepared, a brief thinking indicator appears; if
+voice is disabled or unavailable, the line appears when the text-only fallback
+starts. Conversation history records the line at that same presentation point.
+
+Hover a chess piece to lift it slightly, outline it blue for White or red for
+Black, and preview its destinations. Clicking a piece selects its square;
+the referee still accepts or rejects every move. A preview for the side that
+is not to move assumes the current position remains unchanged and discards
+en passant rights, so it is not a prediction of their actual next turn.
+White knights use the complete, modifier-applied model exported from the
+owner-provided Blender chess set with `scripts/export_original_knight.py`;
+their local rotation faces them toward the far rank.
+
+The board and trainer cameras share a perspective projection. The board uses a
+narrow lens for an isometric-like view; pose and field of view ease together
+over 0.6 seconds, including when a transition is interrupted. The stage's
+4096-pixel positional shadow atlas dedicates one quadrant to its only
+shadow-casting spotlight. The cool-white light has zero area size to avoid
+stochastic area-shadow noise, with high-quality shadow filtering. The thin board
+frame does not receive self-shadowing, though it still casts onto the table.
+The viewport uses 4x MSAA; a local short comparison did not favor temporal AA,
+so it remains off. Some dark rings on the pieces are geometry and material
+shading, not cast shadows.
+
+Playable Zero uses `zero_3d_poses.glb`, a pair of actual 3D meshes containing
+the eleven approved poses as morph targets. The existing presentation controller
+selects the same semantic pose IDs; their transitions blend in 3D over the
+configured duration. The previous sprite renderers and PNG registry remain for
+the development comparison scene and as pose-ID metadata, but do not draw in
+the playable stage. The source library and reproduction script are recorded in
+`docs/SOURCE_LEDGER.md`.

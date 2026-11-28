@@ -10,7 +10,7 @@ using Godot;
 namespace CaissaGame;
 
 /// <summary>
-/// Phase 4.5 authored-flow integration: runtime content loading, the 11-beat
+/// Authored-flow integration: runtime content loading, the opening
 /// introduction runner, player skip/resume, new-game authored reactions and the
 /// scoped evidence ledger supplied to the live model. It reuses the coordinator,
 /// its single voice player and the existing presentation host.
@@ -255,6 +255,7 @@ public partial class GameRoot
             SynchronizationContext.SetSynchronizationContext(previousContext);
             _introductionPlaying = false;
             SetSkipIntroVisible(false);
+            TryCommitPendingBotMove();
         }
     }
 
@@ -293,7 +294,8 @@ public partial class GameRoot
             ProviderContext = new AuthoredBeatContext(
                 sequence.SequenceId,
                 sequence.ClipDirectory,
-                beat),
+                beat,
+                TextOnly: beat.TextOnly),
             MaxSpeechWords = 0,
             // Authored exposition is not a model reply; it keeps its full
             // approved text instead of being truncated to the chat limit.
@@ -572,6 +574,25 @@ public partial class GameRoot
             $"The highest assistance disclosed this game is {_assistanceLevelThisGame}; " +
             $"the current request level is {_activeAssistanceLevel}.",
             "ZeroTeachingPolicy"));
+
+        if (_resumedCurrentMatch)
+        {
+            evidence.Add(Current(
+                "session_resumed",
+                ZeroEvidenceScope.CurrentSession,
+                _returnedAfterLongBreak
+                    ? "The player returned to this saved match; its last checkpoint was at least seven days earlier. Actual time away is unknown."
+                    : "The player returned to this saved match after leaving it.",
+                "ActiveMatchCheckpoint"));
+        }
+        else if (_returnedToGame)
+        {
+            evidence.Add(Current(
+                "session_returned",
+                ZeroEvidenceScope.CurrentSession,
+                "The player returned to the game after a previous session; this is a new match.",
+                "ZeroVisitStore"));
+        }
 
         evidence.Add(Current(
             "match_state",

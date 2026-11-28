@@ -16,6 +16,8 @@ public sealed class AuthoredBeat
     public string Intent { get; init; } = string.Empty;
     public string? PoseId { get; init; }
     public int PauseAfterMs { get; init; }
+    /// <summary>When true, this line is displayed without synthesizing or loading a voice clip.</summary>
+    public bool TextOnly { get; init; }
 }
 
 /// <summary>An ordered authored sequence loaded from data, never rewritten at runtime.</summary>

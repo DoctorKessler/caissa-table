@@ -32,6 +32,8 @@ STOCKFISH_EXE = Path("engines/stockfish/stockfish.exe")
 STOCKFISH_SOURCE = STOCKFISH_EXE.parent / "source"
 
 COMPONENT_NOTICES = (
+    ("Apache-2.0.txt", "https://www.apache.org/licenses/LICENSE-2.0.txt",
+     "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"),
     ("Caissa-2.0-and-network.txt",
      "https://raw.githubusercontent.com/Witek902/Caissa/2.0/LICENSE",
      "ae652b1e02d00d2392d416b83ad71397e5ea91117ffd22aa6829ff22b71a71a4"),

@@ -135,8 +135,8 @@ public sealed class ZeroNarrativeBackend
     public ZeroDisclosureState Disclosure => BuildDisclosure();
 
     /// <summary>
-    /// The typed end-of-iteration assessment once all thirty games and all five
-    /// disclosure tasks are complete; null before both gates. It is derived from
+    /// The typed end-of-iteration assessment once all thirty games are complete;
+    /// optional disclosure task progress is reported without blocking it. It is derived from
     /// game-owned results and interaction counts, never from the model or a
     /// gameplay-memory entry.
     /// </summary>

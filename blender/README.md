@@ -229,8 +229,54 @@ exports or Blender backups.
 
 The stick-skeleton body route, the angle-defined neutral stand and the repeatable
 hand/pose pipeline were archived off-project on 2026-11-25 together with the
-trainer pose packs. They are not part of the current repository; the game loads
-only the static placeholder `char_trainer.glb`.
+trainer pose packs. They are not part of the current repository; the current
+playable trainer is the separate 3D pose model described below.
+
+## Current Zero and panoramic sky
+
+The playable stage uses the approved QBX pose library at
+`artifacts/qbx_talking_pose_library_2026-11-25.blend`. Run Blender 5.3 with
+`scripts/export_zero_3d_poses.py` to bake the eleven approved actions into two
+meshes with morph targets in `game/godot/assets/models/zero_3d_poses.glb`.
+The exporter verifies the source hash, approved actions and mesh topology and
+does not save the source. The earlier archived pose packs remain untouched.
+
+`scripts/build_pocket_dimension_panorama.py` creates the independent editable
+`blender/pocket_dimension_panorama.blend` and its 4K equirectangular PNG.
+It uses direction-based procedural world nodes and a Cycles panoramic camera;
+it does not change `caissa_table.blend` or depend on the earlier video.
+
+## Phase 6 chess set
+
+The release board is the project owner's chess set, copied from
+`C:/Users/cvmat/Desktop/Chess Blender Assets/Chess set.blend` to
+`blender/phase6_chess_set.blend`. The original desktop file is left untouched.
+The source is normalized uniformly at `0.022357` m per Blender unit; the playing
+surface is 0.44 m wide with 55 mm squares. A 180-degree in-plane rotation puts
+a1 at the near left and h8 at the far right. Canonical piece node names are
+recorded in `blender/phase6_chess_set_manifest.json`.
+
+The Godot export is
+`game/godot/assets/models/phase6_chess_set.glb`. Its 32 named piece meshes are
+repositioned from referee occupancy at runtime. Keep this source separate from
+`blender/caissa_table.blend`, which remains the original art-pipeline scene.
+The source and export hashes are recorded in `docs/SOURCE_LEDGER.md`.
+
+## Phase 6 chess set
+
+The release board is the project owner's chess set, copied from
+`C:/Users/cvmat/Desktop/Chess Blender Assets/Chess set.blend` to
+`blender/phase6_chess_set.blend`. The original desktop file is left untouched.
+The source is normalized uniformly at `0.022357` m per Blender unit; the playing
+surface is 0.44 m wide with 55 mm squares. A 180-degree in-plane rotation puts
+a1 at the near left and h8 at the far right. Canonical piece node names are
+recorded in `blender/phase6_chess_set_manifest.json`.
+
+The Godot export is
+`game/godot/assets/models/phase6_chess_set.glb`. Its 32 named piece meshes are
+repositioned from referee occupancy at runtime. Keep this source separate from
+`blender/caissa_table.blend`, which remains the original art-pipeline scene.
+The source and export hashes are recorded in `docs/SOURCE_LEDGER.md`.
 
 ## Review loop
 

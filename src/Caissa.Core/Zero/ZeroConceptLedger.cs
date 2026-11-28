@@ -118,7 +118,9 @@ public sealed record ZeroConceptAttempt(
     [property: JsonPropertyName("application_context")]
     ZeroApplicationContext? ApplicationContext = null,
     [property: JsonPropertyName("evidence_delay_plies")]
-    int? EvidenceDelayPlies = null);
+    int? EvidenceDelayPlies = null,
+    [property: JsonPropertyName("independent_recall_eligible")]
+    bool? IndependentRecallEligible = null);
 
 /// <summary>The persisted per-profile concept ledger. It contains no match state.</summary>
 public sealed record ZeroConceptLedgerState(
@@ -368,8 +370,10 @@ public sealed class ZeroConceptLedger
             throw new ArgumentOutOfRangeException(nameof(attempt), "game number must be positive");
         }
 
-        var eligible = _state.CompletedGames >= record.NextEligibleCompletedGames;
+        var eligible = record.IntroducedAtUtc is not null &&
+            _state.CompletedGames >= record.NextEligibleCompletedGames;
         var independent = attempt.Result == ZeroConceptAttemptResult.Correct &&
+            attempt.IndependentRecallEligible == true &&
             !attempt.Assisted &&
             (attempt.AssistanceEventIds?.Count ?? 0) == 0 &&
             attempt.EvidenceKind == ZeroConceptEvidenceKind.VerbalRecall;
@@ -399,6 +403,7 @@ public sealed class ZeroConceptLedger
             };
         }
         else if (attempt.Result == ZeroConceptAttemptResult.Incorrect &&
+            attempt.IndependentRecallEligible == true &&
             !attempt.Assisted &&
             attempt.EvidenceKind == ZeroConceptEvidenceKind.VerbalRecall &&
             eligible)

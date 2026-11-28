@@ -90,7 +90,7 @@ public partial class GameRoot
                 {
                     await SubmitZeroQuestionAsync(
                         CharacterQuestionKind.Freeform,
-                        "What should I focus on now?");
+                        "What should I focus on now?", recordConversation: false);
                     questions++;
                 }
             }

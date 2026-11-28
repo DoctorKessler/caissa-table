@@ -48,7 +48,34 @@ public partial class InteractionSmoke : Node
     {
         try
         {
+            if (OS.IsDebugBuild() && System.Environment.GetEnvironmentVariable("CAISSA_RECALL_SMOKE_ONLY") == "1")
+            {
+                await LessonPathAsync();
+                GD.Print("interaction-smoke: PASS recall lesson path");
+                GetTree().Quit(0);
+                return;
+            }
+            if (OS.IsDebugBuild() && System.Environment.GetEnvironmentVariable("CAISSA_JOURNAL_DELIVERY_ONLY") == "1")
+            {
+                await JournalDeliveryAsync();
+                GD.Print("interaction-smoke: PASS completed and interrupted authored delivery receipts");
+                GetTree().Quit(0);
+                return;
+            }
+            if (OS.IsDebugBuild() && System.Environment.GetEnvironmentVariable("CAISSA_STAGE_MIRROR_ONLY") == "1")
+            {
+                await StageMirrorAsync();
+                GD.Print("interaction-smoke: PASS stage mirror and piece picking");
+                GetTree().Quit(0);
+                return;
+            }
             await PolicyAndValidationAsync();
+            if (OS.IsDebugBuild() && System.Environment.GetEnvironmentVariable("CAISSA_INTERACTION_POLICY_ONLY") == "1")
+            {
+                GD.Print("interaction-smoke: PASS policy and validation");
+                GetTree().Quit(0);
+                return;
+            }
             await RuntimeContractsAsync();
             await ScriptedTransactionAsync();
             await QuestionKindsAsync();
@@ -131,6 +158,32 @@ public partial class InteractionSmoke : Node
         Check(interrupt.Allowed && interrupt.InterruptsActive,
             "direct question interrupts lower-priority commentary");
 
+        var loreDisclosure = new ZeroDisclosureState(null, false, 0, 1, 1, 5,
+            NarrativePhase.Contact, new[]
+            {
+                new ZeroLoreFact("coty-001", "Coty created Zero.", true, true),
+                new ZeroLoreFact("chich-002", "They knew each other through Coty.", true, true),
+            }, 0, 0, 0, 0, 0, 0, 0, ZeroPlayerResult.Unknown);
+        var loreRequest = Request("policy", DialogueTrigger.DirectQuestion, CharacterQuestionKind.Freeform)
+            with
+            {
+                PlayerQuestion = "Who created you?",
+                ProviderContext = new ZeroChatRequest("Who created you?", null!, null!, null!, loreDisclosure),
+            };
+        var scriptedLore = await new ScriptedDialogueProvider().GenerateAsync(loreRequest, CancellationToken.None);
+        Check(scriptedLore.Speech.Contains("Coty", StringComparison.Ordinal),
+            "offline direct question uses unlocked lore");
+        var lockedRequest = loreRequest with
+        {
+            ProviderContext = ((ZeroChatRequest)loreRequest.ProviderContext!) with
+            {
+                Disclosure = loreDisclosure with { AudibleFacts = Array.Empty<ZeroLoreFact>() },
+            },
+        };
+        var lockedReply = await new ScriptedDialogueProvider().GenerateAsync(lockedRequest, CancellationToken.None);
+        Check(!lockedReply.Speech.Contains("Coty", StringComparison.Ordinal),
+            "offline direct question does not reveal locked lore");
+
         var bad = new CharacterDialogueResponse(
             "A line.",
             "not_registered",
@@ -205,6 +258,37 @@ public partial class InteractionSmoke : Node
             null);
         var evaluationRequest = Request(
             "policy", DialogueTrigger.AssistanceRequest, CharacterQuestionKind.Evaluation);
+        var generalFork = Request("policy", DialogueTrigger.DirectQuestion, CharacterQuestionKind.Freeform)
+            with { PlayerQuestion = "What is a fork in chess?" };
+        Check(CharacterResponseValidator.Validate(
+            fabricatedTactic with { Speech = "A fork is a move that attacks two pieces at once." },
+            generalFork).Ok, "a general fork definition is allowed");
+        Check(!CharacterResponseValidator.Validate(
+            fabricatedTactic with { Speech = "Your knight has a fork here." },
+            generalFork).Ok, "a position-specific fork claim remains blocked");
+        var notation = Request("policy", DialogueTrigger.DirectQuestion, CharacterQuestionKind.Freeform)
+            with { PlayerQuestion = "What does Nf3 mean?", Facts = generalFork.Facts with { PlayerMove = "e4", LastMove = "e4" } };
+        Check(CharacterResponseValidator.Validate(
+            fabricatedTactic with { Speech = "Nf3 means the knight moves to f3." }, notation).Ok,
+            "an explicitly requested notation example is allowed");
+        Check(!CharacterResponseValidator.Validate(
+            fabricatedTactic with { Speech = "Play e4." }, notation).Ok,
+            "a notation question does not permit a move recommendation");
+        Check(!CharacterResponseValidator.Validate(
+            fabricatedTactic with { Speech = "Nf3 means knight to f3 and is a great move here." }, notation).Ok,
+            "a notation explanation cannot make unverified position claims");
+        Check(!CharacterResponseValidator.Validate(
+            fabricatedTactic with { Speech = "Nf3 means the knight moves to f3." },
+            notation with { PlayerQuestion = "What does Nf3 mean in this position?" }).Ok,
+            "position-specific notation remains subject to the square gate");
+        Check(!CharacterResponseValidator.Validate(
+            fabricatedTactic with { Speech = "Your knight is on f3." },
+            notation with { PlayerQuestion = "What is on f3?" }).Ok,
+            "a board-square question does not bypass position gates");
+        Check(CharacterResponseValidator.Validate(
+            fabricatedTactic with { Speech = "You played Nf3: the knight moves to f3." },
+            notation with { Facts = notation.Facts with { PlayerMove = "Nf3", LastMove = "Nf3" } }).Ok,
+            "the destination of the verified played move can be explained");
         Check(
             CharacterResponseValidator.Validate(
                 fabricatedTactic,
@@ -417,11 +501,16 @@ public partial class InteractionSmoke : Node
             new SilentVoiceProvider());
         coordinator.BeginSession("scripted");
         _clock = 2_000;
+        var lineEvents = new List<string>();
+        coordinator.ResponseReady += _ => lineEvents.Add("ready");
+        coordinator.PlaybackStarted += _ => lineEvents.Add("playback");
 
         var start = await coordinator.RequestAsync(
             Request("scripted", DialogueTrigger.SessionStart, CharacterQuestionKind.None));
         Check(start.Completed && start.Phase == InteractionPhase.Completed,
             "scripted session start completes");
+        Check(lineEvents.SequenceEqual(new[] { "ready", "playback" }),
+            "text fallback displays only at playback start");
         Check(!string.IsNullOrWhiteSpace(start.Speech), "session start has speech");
         Check(presentation.Events.Contains("listening") == false,
             "session start does not enter Listening");
@@ -568,12 +657,84 @@ public partial class InteractionSmoke : Node
         await NextFrame();
         await NextFrame();
         Check(view.Stage is not null, "playable stage loads the blockout");
+        if (OS.IsDebugBuild() && System.Environment.GetEnvironmentVariable("CAISSA_TEST_TAA_ON") == "1")
+            view.Stage!.ShotViewport.UseTaa = true;
         Check(view.Projection is not null, "playable stage mounts Zero under its anchor");
+        Check(view.Projection!.ModelRenderer is not null && view.Projection.CrossfadeRenderer is { Visible: false },
+            "playable Zero uses the 3D model instead of a sprite");
+        view.Projection.SetTransitionSeconds(0);
+        foreach (var pose in view.Projection.Registry!.Poses)
+        {
+            Check(view.Projection.InspectPose(pose.PoseId), $"3D pose {pose.PoseId} is selectable");
+            Check(view.Projection.ModelRenderer!.TargetPoseId == pose.PoseId &&
+                Mathf.IsEqualApprox(view.Projection.ModelRenderer.PoseWeight(pose.PoseId),
+                    pose.PoseId == "neutral_1" ? 0f : 1f),
+                $"3D pose {pose.PoseId} applies the intended morph");
+        }
+        view.Projection.InspectPose("neutral_1");
+        view.Projection.SetTransitionSeconds(0.22);
+        view.Projection.InspectPose("thinking");
+        await ToSignal(GetTree().CreateTimer(0.1), SceneTreeTimer.SignalName.Timeout);
+        var thinkingWeight = view.Projection.ModelRenderer!.PoseWeight("thinking");
+        Check(view.Projection.ModelRenderer.IsBusy && thinkingWeight > 0f && thinkingWeight < 1f,
+            "3D pose transition blends instead of snapping");
+        view.Projection.InspectPose("talking_2");
+        Check(Mathf.IsEqualApprox(view.Projection.ModelRenderer.PoseWeight("thinking"), thinkingWeight),
+            "interrupting a 3D pose transition preserves its current shape");
+        await ToSignal(GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
+        Check(Mathf.IsEqualApprox(view.Projection.ModelRenderer.PoseWeight("talking_2"), 1f) &&
+            Mathf.IsZeroApprox(view.Projection.ModelRenderer.PoseWeight("thinking")),
+            "interrupted 3D pose transition reaches the new pose");
+        view.Projection.SetTransitionSeconds(0);
+        view.Projection.InspectPose("neutral_1");
+        view.Projection.SetTransitionSeconds(0.22);
+        Check(view.Stage!.ShotViewport.PositionalShadowAtlasSize == 4096 &&
+            view.Stage.ShotViewport.PositionalShadowAtlasQuad0 == Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv1 &&
+            view.Stage.ShotViewport.PositionalShadowAtlasQuad1 == Viewport.PositionalShadowAtlasQuadrantSubdiv.Disabled,
+            "the spotlight has a dedicated high-resolution shadow atlas quadrant");
+        var spotlight = view.Stage.ShotViewport.FindChild("PendantCone", true, false) as SpotLight3D;
+        Check(spotlight is { ShadowEnabled: true, LightSize: 0f },
+            "the moving spotlight avoids stochastic area-light shadows");
 
         var session = new GameSession();
         view.SyncBoard(session);
         Check(view.Stage!.StagePieceCount == 32,
             "playable stage mirrors the starting referee occupancy");
+
+        var profilePath = System.Environment.GetEnvironmentVariable("CAISSA_SCENE_PROFILE_JSON");
+        if (!string.IsNullOrWhiteSpace(profilePath)) await ProfileSceneAsync(view.Stage, profilePath);
+
+        await CameraTransitionAsync(view.Stage);
+
+        // Find a screen point on Zero that is not obscured by the board, then
+        // exercise the same click handler used by the playable stage.
+        view.Size = new Vector2(1280, 720);
+        view.Stage.ResizeShotViewport(view.Size);
+        await NextFrame();
+        Vector2? zeroPoint = null;
+        for (var y = 0; y < 720 && zeroPoint is null; y += 4)
+            for (var x = 0; x < 1280; x += 4)
+            {
+                var point = new Vector2(x, y);
+                if (!view.Stage.TryPickSquare(point, out _) && view.Stage.TryPickZero(point))
+                { zeroPoint = point; break; }
+            }
+        Check(zeroPoint is not null, "Zero is reachable from the board camera");
+        var conversationRequests = 0;
+        var boardRequests = 0;
+        var squareRequests = 0;
+        view.ConversationRequested += () => conversationRequests++;
+        view.BoardRequested += () => boardRequests++;
+        view.SquarePressed += _ => squareRequests++;
+        view._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = zeroPoint!.Value });
+        Check(conversationRequests == 1 && view.Stage.CurrentPov == StagePov.SeatedTrainer,
+            "clicking Zero opens conversation view");
+        await ToSignal(GetTree().CreateTimer(0.8), SceneTreeTimer.SignalName.Timeout);
+        var boardPoint = view.Stage.ProjectSquareCenter(28);
+        view._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = boardPoint });
+        Check(boardRequests == 1 && squareRequests == 0 && view.Stage.CurrentPov == StagePov.SeatedBoard,
+            "clicking the board returns to play without moving a piece");
+        await ToSignal(GetTree().CreateTimer(0.8), SceneTreeTimer.SignalName.Timeout);
 
         session.ApplyUci("e2e4");
         session.ApplyUci("d7d5");
@@ -582,8 +743,163 @@ public partial class InteractionSmoke : Node
         Check(view.Stage.StagePieceCount == 31,
             "playable stage removes a captured piece after the referee move");
 
+        view.Stage.SyncBoard(new[] { new Blockout.StageBoardPiece(1, 'N', true) });
+        var pieceCenter = view.Stage.ProjectPieceCenter(1);
+        Check(view.Stage.TryPickPiece(pieceCenter, out var picked) && picked == 1,
+            "camera ray picks the visible knight mesh");
+        Check(view.Stage.TryPickSquare(pieceCenter, out picked) && picked == 1,
+            "clicking a piece selects its own square");
+        view.Stage.SetHoveredPiece(1, new[] { 16, 18 });
+        await NextFrame();
+        var capturePath = System.Environment.GetEnvironmentVariable("CAISSA_STAGE_HOVER_CAPTURE");
+        if (!string.IsNullOrWhiteSpace(capturePath))
+        {
+            for (var frame = 0; frame < 8; frame++) await NextFrame();
+            var error = view.Stage.ShotViewport.GetTexture().GetImage().SavePng(capturePath);
+            Check(error == Error.Ok, "hover capture saved");
+        }
+        view.Stage.SetHoveredPiece(null, Array.Empty<int>());
+
         view.QueueFree();
         await NextFrame();
+    }
+
+    private async Task ProfileSceneAsync(Blockout stage, string outputPath)
+    {
+        stage.ResizeShotViewport(new Vector2(1280, 820));
+        var rid = stage.ShotViewport.GetViewportRid();
+        RenderingServer.ViewportSetMeasureRenderTime(rid, true);
+        for (var frame = 0; frame < 120; frame++) await NextFrame();
+        var elapsed = new List<double>();
+        var gpu = new List<double>();
+        var cpu = new List<double>();
+        var previous = Time.GetTicksUsec();
+        for (var frame = 0; frame < 180; frame++)
+        {
+            await NextFrame();
+            var now = Time.GetTicksUsec();
+            elapsed.Add((now - previous) / 1000.0);
+            previous = now;
+            gpu.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(rid));
+            cpu.Add(RenderingServer.ViewportGetMeasuredRenderTimeCpu(rid));
+        }
+        elapsed.Sort(); gpu.Sort(); cpu.Sort();
+        var report = new
+        {
+            experiment_id = "pocket-dimension-forward-plus-scene-v1",
+            renderer = RenderingServer.GetCurrentRenderingMethod(),
+            gpu = RenderingServer.GetVideoAdapterName(),
+            temporal_aa_enabled = stage.ShotViewport.UseTaa,
+            resolution_pixels = new[] { 1280, 820 },
+            sample_count = elapsed.Count,
+            warmup_frames = 120,
+            frame_milliseconds_median = elapsed[elapsed.Count / 2],
+            frame_milliseconds_p95 = elapsed[(int)(elapsed.Count * 0.95)],
+            frame_milliseconds_max = elapsed[^1],
+            stage_render_gpu_milliseconds_median = gpu[gpu.Count / 2],
+            stage_render_gpu_milliseconds_p95 = gpu[(int)(gpu.Count * 0.95)],
+            stage_render_cpu_milliseconds_median = cpu[cpu.Count / 2],
+            draw_calls_last_frame = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame),
+            video_memory_bytes_last_frame = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed),
+            scope = "Development stage scene; GPU/CPU times cover the stage viewport only. No baseline captured."
+        };
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(outputPath)!);
+        System.IO.File.WriteAllText(outputPath, System.Text.Json.JsonSerializer.Serialize(report,
+            new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        RenderingServer.ViewportSetMeasureRenderTime(rid, false);
+        GD.Print($"scene-profile: saved {outputPath}");
+    }
+
+    private async Task CameraTransitionAsync(Blockout stage)
+    {
+        var camera = stage.ShotViewport.GetNode<Camera3D>("PovCamera");
+        var initial = camera.Transform;
+        var initialFov = camera.Fov;
+        var skyPrefix = System.Environment.GetEnvironmentVariable("CAISSA_SKY_CAPTURE_PREFIX");
+        if (!string.IsNullOrWhiteSpace(skyPrefix))
+        {
+            stage.ResizeShotViewport(new Vector2(960, 600));
+            // Above the pendant shade, so the six sky views are not taken from
+            // inside the lamp's solid mesh.
+            camera.Position = new Vector3(0, 3.5f, -1.0f);
+            camera.Fov = 90f;
+            var views = new (string Name, Vector3 Direction, Vector3 Up)[]
+            {
+                ("north", Vector3.Forward, Vector3.Up), ("south", Vector3.Back, Vector3.Up),
+                ("east", Vector3.Right, Vector3.Up), ("west", Vector3.Left, Vector3.Up),
+                ("up", Vector3.Up, Vector3.Back), ("down", Vector3.Down, Vector3.Forward),
+            };
+            foreach (var (name, direction, up) in views)
+            {
+                camera.LookAt(camera.Position + direction, up);
+                for (var frame = 0; frame < 6; frame++) await NextFrame();
+                stage.ShotViewport.GetTexture().GetImage().SavePng(skyPrefix + $"-{name}.png");
+            }
+            camera.Transform = initial;
+            camera.Fov = initialFov;
+        }
+        Check(camera.Projection == Camera3D.ProjectionType.Perspective,
+            "board and trainer use a continuous perspective projection");
+        var capturePrefix = System.Environment.GetEnvironmentVariable("CAISSA_CAMERA_CAPTURE_PREFIX");
+        if (!string.IsNullOrWhiteSpace(capturePrefix))
+        {
+            stage.ResizeShotViewport(new Vector2(1280, 820));
+            for (var frame = 0; frame < 8; frame++) await NextFrame();
+            stage.ShotViewport.GetTexture().GetImage().SavePng(capturePrefix + "-board.png");
+        }
+        var shadowPrefix = System.Environment.GetEnvironmentVariable("CAISSA_SHADOW_CAPTURE_PREFIX");
+        if (!string.IsNullOrWhiteSpace(shadowPrefix))
+        {
+            stage.ResizeShotViewport(new Vector2(1280, 820));
+            for (var frame = 0; frame < 20; frame++)
+            {
+                await ToSignal(GetTree().CreateTimer(0.1), SceneTreeTimer.SignalName.Timeout);
+                stage.ShotViewport.GetTexture().GetImage().SavePng(shadowPrefix + $"-{frame:D2}.png");
+            }
+            var light = (SpotLight3D)stage.ShotViewport.FindChild("PendantCone", true, false)!;
+            var contacts = (Node3D)stage.ShotViewport.FindChild("PieceContactShadows", true, false)!;
+            light.ShadowEnabled = false;
+            contacts.Visible = false;
+            for (var frame = 0; frame < 5; frame++) await NextFrame();
+            stage.ShotViewport.GetTexture().GetImage().SavePng(shadowPrefix + "-off.png");
+            light.ShadowEnabled = true;
+            contacts.Visible = true;
+        }
+        stage.SetPov(StagePov.SeatedTrainer);
+        Check(camera.Transform.IsEqualApprox(initial) && Mathf.IsEqualApprox(camera.Fov, initialFov),
+            "switching view does not jump at the start");
+        for (var step = 1; step <= 7; step++)
+        {
+            await ToSignal(GetTree().CreateTimer(0.1), SceneTreeTimer.SignalName.Timeout);
+            if (!string.IsNullOrWhiteSpace(capturePrefix))
+                stage.ShotViewport.GetTexture().GetImage().SavePng(capturePrefix + $"-{step}.png");
+        }
+        Check(camera.Fov > initialFov && !camera.Transform.IsEqualApprox(initial),
+            "trainer transition animates the lens and pose");
+        var posePrefix = System.Environment.GetEnvironmentVariable("CAISSA_POSE_CAPTURE_PREFIX");
+        if (!string.IsNullOrWhiteSpace(posePrefix) && stage.Projection is { Registry: { } registry } projection)
+        {
+            projection.SetTransitionSeconds(0);
+            foreach (var pose in registry.Poses)
+            {
+                projection.InspectPose(pose.PoseId);
+                for (var frame = 0; frame < 8; frame++) await NextFrame();
+                stage.ShotViewport.GetTexture().GetImage().SavePng(posePrefix + $"-{pose.PoseId}.png");
+            }
+            projection.InspectPose("neutral_1");
+            projection.SetTransitionSeconds(0.22);
+        }
+        stage.SetPov(StagePov.SeatedBoard);
+        await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+        var interrupted = camera.Transform;
+        var interruptedFov = camera.Fov;
+        stage.SetPov(StagePov.SeatedTrainer);
+        Check(camera.Transform.IsEqualApprox(interrupted) && Mathf.IsEqualApprox(camera.Fov, interruptedFov),
+            "reversing a transition keeps the current camera state");
+        stage.SetPov(StagePov.SeatedBoard);
+        await ToSignal(GetTree().CreateTimer(0.7), SceneTreeTimer.SignalName.Timeout);
+        Check(camera.Transform.IsEqualApprox(initial) && Mathf.IsEqualApprox(camera.Fov, initialFov),
+            "return transition reaches the board pose");
     }
 
     private async Task FailureAndCancellationAsync()
@@ -917,9 +1233,9 @@ public partial class InteractionSmoke : Node
         var sequence = AuthoredContentLoader.LoadSequence(
             "res://assets/zero/opening.json",
             poses);
-        Check(sequence.Beats.Count == 11, "authored intro has 11 beats");
+        Check(sequence.Beats.Count == 13, "authored intro has 13 beats");
         Check(
-            sequence.Beats.Select(beat => beat.ClipId).Distinct().Count() == 11,
+            sequence.Beats.Select(beat => beat.ClipId).Distinct().Count() == 13,
             "authored intro has one clip id per beat");
         Check(
             sequence.Beats.Select(beat => beat.PoseId).SequenceEqual(new[]
@@ -1060,6 +1376,53 @@ public partial class InteractionSmoke : Node
     /// independent answers travel through the shared lesson flow and authored
     /// feedback. No model is involved and no UI is simulated.
     /// </summary>
+    private async Task JournalDeliveryAsync()
+    {
+        var voice = new AuthoredVoiceProvider();
+        voice.SetFallback(new SilentVoiceProvider());
+        var coordinator = await CreateCoordinatorAsync(new RecordingPresentation(), new AuthoredDialogueProvider(), voice);
+        coordinator.BeginSession("journal-delivery");
+        var concept = ZeroConceptCatalog.EnPassant;
+        var intro = concept.Beats.First(beat => beat.Kind == ZeroConceptBeatKind.Introduction);
+        var completed = await coordinator.RequestAsync(LessonRequest("journal-delivery", concept, intro));
+        Check(completed.Completed && completed.AuthoredSourceId == "lesson:rule.en_passant:en-passant.intro",
+            "completed authored introduction provides a verified source id");
+        var sequence = AuthoredContentLoader.LoadSequence("res://assets/zero/opening.json");
+        var opening = Request("journal-delivery", DialogueTrigger.AuthoredSequence, CharacterQuestionKind.None,
+            providerPreference: DialogueProviderPreference.Authored) with
+        {
+            ProviderContext = new AuthoredBeatContext(sequence.SequenceId, sequence.ClipDirectory, sequence.Beats[0]),
+            MaxSpeechWords = 0, MaxSpeechCharacters = 600,
+        };
+        var openingResult = await coordinator.RequestAsync(opening);
+        Check(openingResult.Completed && openingResult.AuthoredSourceId == "sequence:zero-introduction:intro-01",
+            "completed authored opening has its own delivery source id");
+        var story = opening with
+        {
+            ProviderContext = new AuthoredBeatContext("prologue-story", "", new AuthoredBeat
+            {
+                BeatId = "EP-HIST-09", ClipId = "EP-HIST-09", Text = "I don't necessarily agree with everything Dad believes.",
+                Emotion = "neutral", Intent = "statement"
+            }, TextOnly: true),
+        };
+        voice.SetFallback(new FailingVoiceProvider());
+        var storyResult = await coordinator.RequestAsync(story);
+        Check(storyResult.Completed && storyResult.AuthoredSourceId == "sequence:prologue-story:EP-HIST-09",
+            "text-only prologue completes with a source id without using the voice fallback");
+        var neutral = concept.Beats.First(item => item.BeatId == "en-passant.clarify-neutral");
+        var neutralResult = await coordinator.RequestAsync(LessonRequest("journal-delivery", concept, neutral));
+        Check(neutralResult.Completed && neutral.TextOnly && !neutral.AnswerBearing,
+            "neutral clarification is text-only and does not expose an answer");
+        voice.SetFallback(new SilentVoiceProvider());
+        var pending = coordinator.RequestAsync(LessonRequest("journal-delivery", concept, intro));
+        await NextFrame();
+        coordinator.CancelActive("journal-test-interrupted");
+        var interrupted = await pending;
+        Check(interrupted.Cancelled && interrupted.AuthoredSourceId is null,
+            "interrupted authored introduction does not provide a delivery source id");
+        coordinator.Shutdown(); coordinator.QueueFree(); await NextFrame();
+    }
+
     private async Task LessonPathAsync()
     {
         var directory = Path.Combine(
@@ -1193,6 +1556,18 @@ public partial class InteractionSmoke : Node
                 assistedResult.Completed && assistedResult.Speech == assisted.Beat!.Text,
                 "assisted confirmation completes verbatim");
 
+            var exposedState = ZeroLessonController.AnswerExposed(AwaitingLesson(concept, "q-exposed"));
+            var practice = ZeroLessonFlow.ApplyAnswer(exposedState, concept, correctGrade,
+                assisted: false, reviewEligible: true, attemptId: "attempt-exposed");
+            var practiceRecord = ledger.RecordAttempt(concept,
+                LessonAttempt(concept, "attempt-exposed", ZeroConceptAttemptResult.Correct,
+                    assisted: false, ledger.CompletedGames + 1) with
+                { IndependentRecallEligible = practice.IndependentAssessmentEligible });
+            Check(!practice.AwardedIndependentCredit && !practice.IndependentAssessmentEligible &&
+                practice.Beat?.BeatId == concept.AssistedConfirmationBeatId &&
+                practiceRecord.LastQualifiedRecallAtUtc is null,
+                "answer exposed before correct response remains practice in feedback and ledger");
+
             ledger.RecordCompletedGame("game-7");
             var independentRecord = ledger.RecordAttempt(
                 concept,
@@ -1288,7 +1663,8 @@ public partial class InteractionSmoke : Node
             InputOrigin: ZeroAnswerOrigin.AutomatedAcceptance,
             EvidenceKind: ZeroConceptEvidenceKind.VerbalRecall,
             SubmittedAnswer: "smoke answer",
-            LessonTransition: "test");
+            LessonTransition: "test",
+            IndependentRecallEligible: !assisted);
 
     private async Task NextFrame() =>
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -1341,6 +1717,13 @@ public partial class InteractionSmoke : Node
             CharacterDialogueRequest request,
             CancellationToken cancellationToken) =>
             Task.FromResult(CharacterDialogueResponse.Failed("boom"));
+    }
+
+    private sealed class FailingVoiceProvider : ICharacterVoiceProvider
+    {
+        public string ProviderId => "must-not-be-called";
+        public Task<VoicePreparedAudio> PrepareAsync(CharacterDialogueRequest request, string speech, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Text-only lines must not synthesize voice.");
     }
 
     private sealed class SlowDialogueProvider : ICharacterDialogueProvider

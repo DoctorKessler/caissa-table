@@ -10,6 +10,20 @@ This archive is the project's source of truth for the story behind Zero. It
 separates the story itself from the reviewed canon and from the small,
 phase-gated packet Zero is allowed to receive.
 
+The project owner supplied Uncle Rad's streamer identity, interests and
+friendship with Coty on 2026-11-27. These are contact-phase facts `rad-001`
+through `rad-006`; the existing disclosure task still controls when they enter
+the model's audible fact packet. `ZeroNarrativeMoments` provides a small set of
+text-only game-count musings and fact-gated disclosure beats.
+
+On 2026-11-27 the supplied `PIECE_BETWEEN_WORLDS_COMPLETE_LORE_BIBLE (1).md`
+was compared line by line with `story.md`: the bible text is already present,
+with the project wrapper and the separately supplied Uncle Rad author additions.
+The in-game Journal uses reviewed sections unlocked by completed authored delivery
+receipts. Old transcripts remain intact but do not prove a delivery; eligible
+completed lesson records migrate only when their game record can be verified. `ZeroNarrativeMoments.AnswerLoreQuestion` provides
+limited fact-gated model-free answers for selected topics.
+
 ## Contents
 
 | Path | Role |
@@ -18,8 +32,11 @@ phase-gated packet Zero is allowed to receive.
 | `canon.md` | Reviewed digest: premise, world, Zero, cast, rules, chronology, glossary. |
 | `zero.md` | Zero's canon character sheet, protected memory nucleus and secret boundaries. |
 | `facts.json` | Atomic canonical facts with stable ids, source references and phase gates. |
+| `narrative-beat-sheet.md` | Owner-supplied campaign beat proposals and reveal constraints. |
+| `chess-sources/` | Owner-provided essential and advanced chess reference sheets. |
+| `chess-knowledge.json` | Generated, searchable general chess passages; never current-board evidence. |
 | `personality.md` | Authored voice, relationship, narrative behavior and commentary constraints. |
-| `opening.json` | The 11-beat introduction, one stable clip id per beat, with semantic cues. |
+| `opening.json` | The 13-beat introduction, including two text-only bank lines, with stable IDs and semantic cues. |
 | `opening.md` | Human-readable performance script kept in sync with `opening.json`. |
 | `commentary.md` | Chess commentary selection bank with explicit backend evidence gates. |
 | `reactions.json` | Short authored reactions with triggers, gates and clip ids. |
@@ -159,17 +176,17 @@ provisional premise remains only in git history and must not be used as canon.
 character sheet. `facts.json` is the atomic, phase-gated ledger. `memories/` is
 for gameplay episodes, never canon facts. The five narrative phases now describe
 the **30-game training iteration** (`contact` → `baseline` → `coaching` →
-`pressure` → `final_assessment`). Zero still knows the whole lore; tournament,
-King, sacrifice and Ending III facts are deferred with `null` player gates until
-a later iteration re-gates them.
+`pressure` → `final_assessment`). Zero knows some withheld facts but does not
+initially know the v2.2 metagame, shared origins, or hidden filter. Tournament,
+King, sacrifice and ending facts remain deferred until later authored gates.
 
 ## Current state
 
 | Field | Value |
 | --- | --- |
-| Story received | Yes — *Piece Between Worlds — Complete Lore Bible* v1.0 (2026-11-25), archived 2026-11-26 |
+| Story received | Yes — cleaned *Piece Between Worlds — Complete Lore Bible* v2.2 (2026-11-27); original redline remains in the user attachment |
 | Canon digest | Populated: premise, cosmic order, tournament, Coty, Chich, Zero, King, variants, campaign, endings, chronology |
-| Ledger facts | 43 entries at revision 4: 41 active (38 canon, 3 working-rule drafts) and 2 retired; 40 active Zero-known, 1 backend-only |
+| Ledger facts | 54 entries at revision 7: 49 canon, 3 working-rule drafts and 2 retired; 44 canon Zero-known, 5 backend-only |
 | Zero bio | `zero.md` |
 | Memory archive | `memories/` — empty until the first session |
 | Validator | `scripts/validate_zero_lore.py` (focused tests: `tests/test_zero_lore.py`) |
@@ -181,7 +198,7 @@ a later iteration re-gates them.
 | Narrative phase | `contact` at 0 completed games; `ZeroNarrativeBackend` advances from the persisted count |
 | Training iteration | `ZeroTrainingIteration`: 30 games; `contact` 0, `baseline` 1–5, `coaching` 6–20, `pressure` 21–29, `final_assessment` 30 |
 | Training state | `caissa/zero-training/v3`: games completed, last match, W/D/L, baseline/pressure result blocks, task position, interaction counters and satisfied disclosure milestones; v1/v2 files are read and migrated on the next write |
-| Disclosure tasks | Five ordered tasks: contact reflection, baseline reflection after game 2, coaching insight after game 7, pressure reflection after game 22, final insight at game 30 |
-| Final assessment | `src/Caissa.Core/Zero/ZeroFinalAssessment.cs`: typed `caissa/zero-final-assessment/v1` with skill/growth grades and a deterministic report to Coty; derived after 30 games and five tasks, never a memory or canon fact |
-| Voice pack | `opening.json` (11 beats), `commentary.md` (gated reference library), `reactions.json` (20 short reactions), `personality.md` (voice rules) and `voice-pack.md` (pose/clip guide); authored, not auto-played or recorded |
-| Next action | Review the opening as a player-facing flow; record or synthesize its 11 clips; add verified insight producers before activating the dormant commentary gates |
+| Disclosure tasks | Five ordered tasks are retained in the save format; the first four can be completed during the prologue. The reserved final insight is not required and is unavailable after the game-30 ending. |
+| Final assessment | `src/Caissa.Core/Zero/ZeroFinalAssessment.cs`: typed `caissa/zero-final-assessment/v1` with skill/growth grades and a deterministic report to Coty; derived after 30 games, with conversation task progress reported separately |
+| Voice pack | `opening.json` (13 beats, including two text-only bank lines), `commentary.md` (gated reference library), `reactions.json` (20 short reactions), `personality.md` (voice rules) and `voice-pack.md` (pose/clip guide) |
+| Next action | Design and review later campaign evidence, access gates and authored voice events before implementing them. Do not generate authored TTS until requested. |

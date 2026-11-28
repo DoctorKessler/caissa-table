@@ -38,6 +38,9 @@ public sealed record LocalLlmServerOptions
 
     /// <summary>Optional backend override: <c>auto</c>, <c>gpu</c>, or <c>cpu</c>.</summary>
     public string Backend { get; init; } = "auto";
+
+    /// <summary>Run the CPU server in pooled embedding mode instead of dialogue mode.</summary>
+    public bool EmbeddingsOnly { get; init; }
 }
 
 /// <summary>The selected runtime and whether this game instance started it.</summary>
@@ -405,6 +408,11 @@ public sealed class LocalLlmServer : IDisposable
         })
         {
             info.ArgumentList.Add(argument);
+        }
+        if (options.EmbeddingsOnly)
+        {
+            foreach (var argument in new[] { "--embedding", "--pooling", "mean", "-t", "4" })
+                info.ArgumentList.Add(argument);
         }
 
         var logPath = options.LogPath ?? DefaultLogPath();

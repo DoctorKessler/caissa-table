@@ -157,7 +157,6 @@ public static class ZeroLessonController
                 AttemptId = attemptId,
                 ClarificationAttempts = state.ClarificationAttempts + 1,
                 IndependentCredit = false,
-                RecallContaminated = true,
             },
             ZeroConceptGradeResult.Incorrect => state with
             {
@@ -165,7 +164,6 @@ public static class ZeroLessonController
                 AttemptId = attemptId,
                 ClarificationAttempts = state.ClarificationAttempts + 1,
                 IndependentCredit = false,
-                RecallContaminated = true,
             },
             _ => state with
             {
@@ -173,7 +171,6 @@ public static class ZeroLessonController
                 AttemptId = attemptId,
                 ClarificationAttempts = state.ClarificationAttempts + 1,
                 IndependentCredit = false,
-                RecallContaminated = true,
             },
         };
     }
@@ -377,9 +374,14 @@ public static class ZeroLessonController
             AttemptId = null,
             PositionId = positionId ?? state.PositionId,
             IndependentCredit = false,
-            // A related question may reveal part of the answer.
-            RecallContaminated = true,
         };
+    }
+
+    /// <summary>Record material answer exposure in an active assessment; queued content alone is not exposure.</summary>
+    public static ZeroLessonState AnswerExposed(ZeroLessonState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state with { RecallContaminated = true, IndependentCredit = false };
     }
 
     /// <summary>Return to the immediately preceding question after a branch.</summary>
@@ -467,7 +469,8 @@ public sealed record ZeroLessonDecision(
     ZeroLessonState State,
     ZeroConceptBeat? Beat,
     bool AwaitingAnswer,
-    bool AwardedIndependentCredit);
+    bool AwardedIndependentCredit,
+    bool IndependentAssessmentEligible);
 
 /// <summary>
 /// Shared deterministic lesson flow. The live UI and the headless acceptance path
@@ -485,6 +488,7 @@ public static class ZeroLessonFlow
     {
         ArgumentNullException.ThrowIfNull(concept);
         ArgumentNullException.ThrowIfNull(grade);
+        var independentAssessment = !assisted && reviewEligible && !state.RecallContaminated;
         var next = ZeroLessonController.Answer(
             state,
             grade.Result,
@@ -500,9 +504,11 @@ public static class ZeroLessonFlow
         };
         return new ZeroLessonDecision(
             next,
-            ZeroConceptCatalog.SelectBeat(concept, grade.Result, assisted),
+            ZeroConceptCatalog.SelectBeat(concept, grade.Result,
+                grade.Result == ZeroConceptGradeResult.Correct && !next.IndependentCredit),
             next.Node == ZeroLessonNode.AwaitAnswer,
-            next.IndependentCredit);
+            next.IndependentCredit,
+            independentAssessment);
     }
 
     /// <summary>Map the rubric result to the ledger's attempt vocabulary.</summary>

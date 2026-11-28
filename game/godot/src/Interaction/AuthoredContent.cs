@@ -13,7 +13,8 @@ namespace CaissaGame.Interaction;
 public sealed record AuthoredBeatContext(
     string SequenceId,
     string ClipDirectory,
-    AuthoredBeat Beat);
+    AuthoredBeat Beat,
+    bool TextOnly = false);
 
 /// <summary>The authored reaction a provider was asked to speak.</summary>
 public sealed record AuthoredReactionContext(AuthoredReaction Reaction, string ClipDirectory);
@@ -345,6 +346,10 @@ public sealed class AuthoredVoiceProvider : ICharacterVoiceProvider
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (request.ProviderContext is AuthoredBeatContext { TextOnly: true })
+            return VoicePreparedAudio.Silent(SpeechTiming.EstimateSeconds(speech));
+        if (request.ProviderContext is AuthoredLessonContext { Beat.TextOnly: true })
+            return VoicePreparedAudio.Silent(SpeechTiming.EstimateSeconds(speech));
         var (directory, clipId) = request.ProviderContext switch
         {
             AuthoredBeatContext beat => (beat.ClipDirectory, beat.Beat.ClipId),

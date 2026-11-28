@@ -11,6 +11,132 @@ namespace Caissa.Core.Tests;
 
 public sealed class ZeroChatTests
 {
+    [Fact]
+    public async Task Semantic_selection_returns_only_real_candidates_and_falls_back_on_invalid_ids()
+    {
+        var candidates = new[]
+        {
+            new ZeroConversationTurn("game-1", "Batman is my favorite", null),
+            new ZeroConversationTurn("game-2", "I like hockey", null),
+        };
+        var handler = new CapturingHandler(Envelope("{\"ids\":[1]}"));
+        using var client = new ZeroChatClient(new LlmOptions("http://127.0.0.1:8080", "test"), new HttpClient(handler));
+        Assert.Equal(candidates[1], Assert.Single(await client.SelectMemoriesAsync("Which sport?", candidates, Array.Empty<ZeroConversationTurn>())));
+        var bad = new CapturingHandler(Envelope("{\"ids\":[99]}"));
+        using var invalid = new ZeroChatClient(new LlmOptions("http://127.0.0.1:8080", "test"), new HttpClient(bad));
+        Assert.Equal(candidates[0], Assert.Single(await invalid.SelectMemoriesAsync("What hero?", candidates, new[] { candidates[0] })));
+    }
+
+    [Fact]
+    public async Task Semantic_selection_can_find_a_match_in_a_later_batch()
+    {
+        var candidates = Enumerable.Range(0, 33)
+            .Select(i => new ZeroConversationTurn($"game-{i}", $"Statement {i}", null)).ToArray();
+        var handler = new SequenceHandler(Envelope("{\"ids\":[]}"), Envelope("{\"ids\":[0]}"));
+        using var client = new ZeroChatClient(new LlmOptions("http://127.0.0.1:8080", "test"), new HttpClient(handler));
+        var result = await client.SelectMemoriesAsync("What did I say?", candidates, Array.Empty<ZeroConversationTurn>());
+        Assert.Equal(candidates[32], Assert.Single(result));
+    }
+    [Fact]
+    public async Task Included_model_answers_grounded_conversation_when_live_check_enabled()
+    {
+        if (Environment.GetEnvironmentVariable("CAISSA_TEST_ZERO_LLM") != "1") return;
+        using var client = new ZeroChatClient(new LlmOptions("http://127.0.0.1:18081", "qwen3.5-4b", 220, 0.6, 90));
+        var request = Request("What is a fork in chess?");
+        request = request with { Observation = Observation(request.Canon) };
+        request = request with { Disclosure = request.Disclosure with
+        {
+            AudibleFacts = new[] { new ZeroLoreFact("premise-002", "The Cosmic Accord regulates conflict between realities through formal contests.", true, true) },
+        } };
+        var candidates = new[]
+        {
+            new ZeroConversationTurn("older", "Batman is my favorite hero", null),
+            new ZeroConversationTurn("other", "I prefer tea", null),
+        };
+        var selected = await client.SelectMemoriesAsync("Which DC character do I like?", candidates, Array.Empty<ZeroConversationTurn>());
+        Assert.Contains(selected, turn => turn.PlayerText.Contains("Batman", StringComparison.Ordinal));
+        foreach (var question in new[] { "What is a fork in chess?", "What do you remember about punk music?", "What is the Cosmic Accord?" })
+        {
+            var line = await client.GenerateAsync(request with
+            {
+                PlayerQuestion = question,
+                ConversationMemory = new[] { new ZeroConversationTurn("game-older", "I love punk music", null) },
+            });
+            Console.WriteLine($"LIVE ZERO {question}: {line.Speech} ({line.Source})");
+            Assert.True(line.FromModel, $"{question}: {line.Source}: {line.Speech}");
+            if (question.Contains("punk", StringComparison.Ordinal))
+                Assert.Contains("punk", line.Speech, StringComparison.OrdinalIgnoreCase);
+            if (question.Contains("Accord", StringComparison.Ordinal))
+                Assert.Contains("accord", line.Speech, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+    [Fact]
+    public void Recalled_statements_are_bounded_and_prior_responses_never_enter_prompt()
+    {
+        var request = Request() with
+        {
+            ConversationMemory = Enumerable.Range(0, 5)
+                .Select(i => new ZeroConversationTurn($"game-{i}", $"punk memory {i}", "PRIVATE PRIOR REPLY"))
+                .ToArray(),
+        };
+        var json = ZeroChatClient.RequestJson(request);
+        Assert.Contains("punk memory 0", json);
+        Assert.DoesNotContain("punk memory 3", json);
+        Assert.DoesNotContain("PRIVATE PRIOR REPLY", json);
+    }
+    [Fact]
+    public void Recent_dialogue_is_chronological_bounded_and_not_a_source_of_locked_canon()
+    {
+        var request = Request() with
+        {
+            RecentDialogue = Enumerable.Range(0, 10)
+                .Select(i => new ZeroDialogueEntry(i % 2 == 0 ? "You" : "Zero", $"dialogue {i}"))
+                .Concat(new[] { new ZeroDialogueEntry("Other", "ignored speaker") }).ToArray(),
+        };
+        var json = ZeroChatClient.RequestJson(request);
+        Assert.DoesNotContain("dialogue 1", json);
+        Assert.Contains("dialogue 2", json);
+        Assert.Contains("dialogue 9", json);
+        Assert.DoesNotContain("ignored speaker", json);
+        Assert.DoesNotContain("The locked fact.", json);
+    }
+
+    [Fact]
+    public void Transcript_reader_skips_other_games_and_current_question()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllLines(path, new[] {
+                "{\"game_id\":\"g1\",\"speaker\":\"Zero\",\"text\":\"Welcome back\"}",
+                "not json",
+                "{\"game_id\":\"other\",\"speaker\":\"Zero\",\"text\":\"Other game\"}",
+                "{\"game_id\":\"g1\",\"speaker\":\"You\",\"text\":\"What did you say?\"}",
+            });
+            var line = Assert.Single(ZeroDialogueHistory.ReadRecent(path, "g1", "What did you say?"));
+            Assert.Equal(new ZeroDialogueEntry("Zero", "Welcome back"), line);
+            var acrossGames = ZeroDialogueHistory.ReadRecent(path, "g1", "What did you say?", includePriorGames: true);
+            Assert.Equal(new[] { "Welcome back", "Other game" }, acrossGames.Select(entry => entry.Text));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Private_canon_header_is_not_sent_around_disclosure_gates()
+    {
+        var request = Request();
+        var prompt = ZeroChatClient.RequestJson(request with
+        {
+            Canon = request.Canon with { Identity = "private identity", Role = "private role", Motivation = "private motive" },
+            JournalPage = new ZeroJournalContext("Knight", new[] { "You can move a knight in an L shape." }),
+        });
+        Assert.DoesNotContain("private identity", prompt);
+        Assert.DoesNotContain("private role", prompt);
+        Assert.DoesNotContain("private motive", prompt);
+        Assert.Contains("Knight", prompt);
+        Assert.Contains("knight in an L shape", prompt);
+    }
+
     private static readonly ZeroLoreFact VisibleFact = new(
         "visible-fact",
         "The visible fact.",
@@ -717,6 +843,16 @@ public sealed class ZeroChatTests
         Assert.Equal("baseline-notice", request.Disclosure.Task!.TaskId);
     }
 
+    [Fact]
+    public void Audible_facts_exclude_information_zero_does_not_know()
+    {
+        var request = Request();
+        var unknown = new ZeroLoreFact("unknown-fact", "Secret text", false, true);
+        request = request with { Disclosure = request.Disclosure with { AudibleFacts = new[] { unknown } } };
+        Assert.Empty(request.AudibleFacts);
+        Assert.DoesNotContain("Secret text", ZeroChatClient.RequestJson(request));
+    }
+
     private static ZeroChatRequest FinalRequest(ZeroFinalAssessment assessment) =>
         Request() with
         {
@@ -800,7 +936,7 @@ public sealed class ZeroChatTests
                 new[] { VisibleFact, LockedFact },
                 new[] { "locked-fact" }),
             new ZeroChatBoardFacts(
-                "The Collector",
+                "Zero",
                 "opening",
                 4,
                 "Nf3",
@@ -883,5 +1019,15 @@ public sealed class ZeroChatTests
                 Content = new StringContent(responseBody),
             };
         }
+    }
+
+    private sealed class SequenceHandler(params string[] responses) : HttpMessageHandler
+    {
+        private int _index;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(responses[_index++]),
+            });
     }
 }

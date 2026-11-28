@@ -8,7 +8,7 @@ install and the ledger can cite it. A changed download aborts before extraction
 or manifest write; it never becomes trusted merely because it arrived at the
 expected path.
 
-    python scripts/setup_ai.py --all        # llama.cpp + model + verify
+    python scripts/setup_ai.py --all        # llama.cpp + dialogue and memory models + verify
     python scripts/setup_ai.py --verify     # hash what is already installed
     python scripts/setup_ai.py --llama --force
 
@@ -55,6 +55,11 @@ LLAMA_ASSETS = {
         "dest": "cpu",
     },
 }
+
+if __package__:
+    from . import windows_semantic_memory as semantic_memory
+else:
+    import windows_semantic_memory as semantic_memory
 
 MODEL_REPO = "ggml-org/Qwen3.5-4B-GGUF"
 MODEL_REVISION = "8d43d974efc48399cb58957ad49c8b26bf5a109c"
@@ -197,6 +202,16 @@ def install_model(force: bool) -> None:
     print(f"model ready: {target} ({size} bytes, sha256 verified)")
 
 
+def install_embedding_model(force: bool) -> None:
+    """Download and verify the pinned semantic-memory model."""
+    target = MODELS / semantic_memory.MODEL_NAME
+    if force or not target.is_file():
+        download(semantic_memory.MODEL_URL, target)
+    verify_archive(target, name=semantic_memory.MODEL_NAME,
+        expected_bytes=semantic_memory.MODEL_BYTES, expected_sha256=semantic_memory.MODEL_SHA256)
+    print(f"embedding model ready: {target} (sha256 verified)")
+
+
 def verify() -> int:
     """Return 0 when every installed artifact and runtime matches its pin."""
     ok = True
@@ -277,6 +292,15 @@ def verify() -> int:
             else:
                 print(f"bad: model sha256 {digest} != {MODEL_SHA256}")
                 ok = False
+    embedding_model = MODELS / semantic_memory.MODEL_NAME
+    try:
+        verify_archive(embedding_model, name=semantic_memory.MODEL_NAME,
+            expected_bytes=semantic_memory.MODEL_BYTES, expected_sha256=semantic_memory.MODEL_SHA256)
+    except (OSError, SystemExit) as error:
+        print(f"bad: embedding model: {error}")
+        ok = False
+    else:
+        print(f"ok: embedding model sha256 {semantic_memory.MODEL_SHA256}")
     return 0 if ok else 1
 
 
@@ -284,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--llama", action="store_true", help="install llama.cpp CUDA + CPU runtimes")
     parser.add_argument("--model", action="store_true", help="install the Qwen3.5-4B Q4_K_M GGUF")
+    parser.add_argument("--embedding-model", action="store_true", help="install the pinned local memory embedding model")
     parser.add_argument("--verify", action="store_true", help="verify installed assets only")
     parser.add_argument("--all", action="store_true", help="install llama.cpp and the model")
     parser.add_argument("--force", action="store_true", help="re-download even if present")
@@ -292,11 +317,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.verify:
         return verify()
 
-    everything = args.all or not (args.llama or args.model)
+    everything = args.all or not (args.llama or args.model or args.embedding_model)
     if everything or args.llama:
         install_llama(args.force)
     if everything or args.model:
         install_model(args.force)
+    if everything or args.embedding_model:
+        install_embedding_model(args.force)
     return verify()
 
 

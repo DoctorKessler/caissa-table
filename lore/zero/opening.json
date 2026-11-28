@@ -55,6 +55,19 @@
       "replay_note": "The hardware limitation is also a memory and embodiment limitation. 'A little box of text' is closer to what he has been than either of them usually admits."
     },
     {
+      "beat_id": "EP-INTRO-02",
+      "clip_id": "zero_intro_12_dad",
+      "text": "It's rather nice to finally have a conversation with you without Dad acting as our intermediary.",
+      "emotion": "pleased",
+      "intent": "invite",
+      "emotion_label": "Happy",
+      "pose_intent": "Welcoming",
+      "pause_after_ms": 650,
+      "text_only": true,
+      "performance": "Warm and conversational.",
+      "replay_note": "Dad refers to Coty, the intermediary just mentioned."
+    },
+    {
       "beat_id": "intro-04",
       "clip_id": "zero_intro_04_why_here",
       "text": "Now, I should probably explain why you're here. Coty has asked me to conduct a series of tests. Nothing particularly invasive, I assure you. Mostly an assessment of your strategic reasoning, adaptability, pattern recognition, and your ability to make decisions under increasingly unfavorable circumstances.",
@@ -89,6 +102,19 @@
       "pause_after_ms": 700,
       "performance": "The offer is genuine; the final sentence is affectionate teasing. Keep the warmth underneath the dryness.",
       "replay_note": "He expects Uncle Rad to resist being managed. He is counting on it."
+    },
+    {
+      "beat_id": "EP-ASSESS-07",
+      "clip_id": "zero_intro_13_suggestions",
+      "text": "Please don't mistake my suggestions for instructions. It's your game.",
+      "emotion": "neutral",
+      "intent": "explain",
+      "emotion_label": "Neutral",
+      "pose_intent": "Explaining",
+      "pause_after_ms": 650,
+      "text_only": true,
+      "performance": "Reassuring and sincere.",
+      "replay_note": "Zero leaves the player's decisions to the player."
     },
     {
       "beat_id": "intro-07",

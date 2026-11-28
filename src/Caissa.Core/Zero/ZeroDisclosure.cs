@@ -55,7 +55,7 @@ public static class ZeroDisclosureTrack
             ZeroDisclosureTaskKind.Reflection,
             2,
             "Finish another game",
-            "Finish one more game, then tell me one thing you noticed about your play."),
+            "What have you noticed about your play so far?"),
         new(
             "coaching-insight",
             2,
@@ -63,7 +63,7 @@ public static class ZeroDisclosureTrack
             ZeroDisclosureTaskKind.Insight,
             7,
             "Ask for a lesson",
-            "Finish one more game, then ask me for one insight about it."),
+            "Ask me for one insight about your play."),
         new(
             "pressure-notice",
             3,
@@ -71,15 +71,15 @@ public static class ZeroDisclosureTrack
             ZeroDisclosureTaskKind.Reflection,
             22,
             "Hold the line",
-            "Finish one more game, then tell me what you noticed under pressure."),
+            "Tell me what you noticed when you felt under pressure."),
         new(
             "final-assessment",
             4,
             NarrativePhase.FinalAssessment,
             ZeroDisclosureTaskKind.Insight,
             30,
-            "Ask for the assessment",
-            "Ask me for your final assessment and what I can tell you about the world."),
+            "Complete the assessment",
+            "Complete your thirtieth game."),
     };
 
     /// <summary>Every task in order.</summary>
@@ -187,8 +187,8 @@ public static class ZeroChatIntentClassifier
 
     /// <summary>
     /// True when a player message reads as a reflection rather than a question or
-    /// a terse command. This is intentionally conservative: 20+ characters, at
-    /// least four words, no terminal question mark, no interrogative opener.
+    /// a terse command. Requires at least three words and a first-person marker;
+    /// questions and interrogative openers are excluded.
     /// </summary>
     public static bool LooksLikeReflection(string? text)
     {
@@ -198,13 +198,14 @@ public static class ZeroChatIntentClassifier
         }
 
         var trimmed = text.Trim();
-        if (trimmed.Length < 20 || trimmed.EndsWith('?'))
+        if (trimmed.EndsWith('?'))
         {
             return false;
         }
 
         var words = Words(trimmed);
-        if (words.Length < 4 || Interrogatives.Contains(words[0]))
+        if (words.Length < 3 || Interrogatives.Contains(words[0]) ||
+            !words.Any(word => word is "i" or "i'm" or "i've" or "my" or "me"))
         {
             return false;
         }

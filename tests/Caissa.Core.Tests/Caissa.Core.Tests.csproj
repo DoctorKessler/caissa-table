@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Caissa.Core/Caissa.Core.csproj" />
+    <Compile Include="../../game/godot/src/Runtime/SemanticMemoryRuntime.cs" Link="SemanticMemoryRuntime.cs" />
   </ItemGroup>
 
 </Project>

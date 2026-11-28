@@ -92,6 +92,37 @@ The project's own `blender/caissa_table.blend` is hand-authored project data. An
 imported or generated model, texture or rig needs its source, licence and hash
 recorded here before it ships.
 
+## Project-owned chess set
+
+| Artifact | Authorship | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `blender/phase6_chess_set.blend` | User-created for this project; source copied from the owner's Desktop asset | 7,934,128 | `53ac49f4757fbe6afde966ed2a5826870d6166828fb38c1b0b4cf7b3cb204a8a` |
+| `game/godot/assets/models/phase6_chess_set.glb` | Godot export from the source above | 4,983,352 | `02074b4168f7bf78315506bc4e9f4541c9a5609353d4b1227e876511d2709dc3` |
+| `game/godot/assets/models/white_knight_complete.glb` | White knight exported with modifiers applied from the same owner-provided source; see the chess-set attribution below | 369,008 | `e795b81cddd772f854a2787d9d6d5375d3cc0628f45d817487b52de4697dc1cf` |
+
+`blender/phase6_chess_set_manifest.json` records scale, board dimensions,
+orientation and the 32 canonical piece nodes. The source materials were
+inspected as embedded/procedural; no external image textures were found.
+The ledger also records a CC-BY attribution for this same source hash in the
+scene-assets table below; retain that attribution for the derived knight.
+
+## Project-provided pocket-dimension loop
+
+| Artifact | Authorship | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `game/godot/assets/videos/pocket_dimension_loop.ogv` | User-created loop, supplied for this project; copied from `D:/Downloads/pocket_dimension_loop.ogv` | 9,068,691 | `3f403699f7337cfe8a0339bab59a5dc9bb1b5c97a471cf769e3324f964625ce1` |
+
+The original remains at its supplied path. This is the owner's project asset;
+no third-party licence or additional rights are asserted here.
+
+The video is retained as a reference and excluded from the current Windows
+export. Its replacement is a project-generated procedural spherical sky:
+
+| Artifact | Provenance | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `blender/pocket_dimension_panorama.blend` | Created by `scripts/build_pocket_dimension_panorama.py` in Blender 5.3 | 88,905 | `125b4a6ccb9c22b0c844071eba1ef2b1dfbae6e9051a4c0ef635bc0331f94733` |
+| `game/godot/assets/pocket_dimension/pd_cosmos_4k.png` | 4096×2048 Cycles bake from that procedural world, no external imagery | 7,324,309 | `3281949708e6c9e0d8a0c00771841b0398afbfbc7c429e306395af4119aa32f2` |
+
 ## Game runtime (installed locally, gitignored)
 
 | Artifact | Version | License | SHA256 | Source |
@@ -243,6 +274,7 @@ character:
 | --- | ---: | --- |
 | `blender/trainer_static.blend` (conditioned source) | 8,753,970 | `ada14c7f33d818ac59ad1f7940f1912ea588256ddab383f1b61e2463faaf4cd2` |
 | `game/godot/assets/models/char_trainer.glb` | 1,763,776 | `a4b2a974d8062b4e887e5d0236046a2ff3ccf53d686043043fb2bfe60949b3f3` |
+| `game/godot/assets/models/zero_3d_poses.glb` | 6,910,708 | `9d50e28fa00a3f6f3efe0ac122c8021191df8e0868448906fa65f7f7c55dff4d` |
 | `blender/renders/blockout_trainer.png` (seated-POV check) | 6,790 | `4629c94b1fa9001c501ea42514354197858dfc4881b6d3279c06dbff65783bf5` |
 
 The GLB is one static mesh: 23,682 vertices, 41,032 triangles, one
@@ -251,6 +283,13 @@ no animations, no skins and no textures. It was measured at 1.72 m with feet at
 y = 0 and loaded by `Blockout.cs` in the seated trainer POV, where it receives
 an unshaded black silhouette override. The QBX source hash remains
 `f5f1701d5ef7b2b7839efd3f00d4f41bbe0a9fe498d2f2ce5fbd422974be29ef`.
+
+The separate production `zero_3d_poses.glb` contains two untextured meshes and
+ten morph targets plus the neutral basis, baked with
+`scripts/export_zero_3d_poses.py` from the approved pose library
+`artifacts/qbx_talking_pose_library_2026-11-25.blend` (SHA-256
+`f17eb4ee76611a396dd392158b296f8812bdcad148b9bc4ea878605c9b8fd00d`). It
+derives from the same QBX source and permission pin described above.
 
 A pose pass started on 2026-11-24. Its neutral silhouette sheet is
 `blender/renders/trainer_pose_pass_sheet.png`; the current export remains

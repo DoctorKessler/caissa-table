@@ -39,6 +39,9 @@ public partial class ZeroProjection : Node3D
     /// <summary>Start with the optional single-plane comparison renderer.</summary>
     [Export] public bool UseSinglePlaneAtStart { get; set; }
 
+    /// <summary>Use the approved three-dimensional morph model in the playable stage.</summary>
+    [Export] public bool Use3DPoses { get; set; }
+
     /// <summary>Validated registry, or null after a load error.</summary>
     public CharacterPoseRegistry? Registry { get; private set; }
 
@@ -53,6 +56,7 @@ public partial class ZeroProjection : Node3D
 
     /// <summary>Optional single-plane comparison renderer.</summary>
     public Sprite3DSinglePlanePoseRenderer? SinglePlaneRenderer { get; private set; }
+    public Zero3DPoseRenderer? ModelRenderer { get; private set; }
 
     /// <summary>True when the single-plane prototype is currently bound.</summary>
     public bool UsingSinglePlane { get; private set; }
@@ -108,7 +112,7 @@ public partial class ZeroProjection : Node3D
 
     public override void _Ready()
     {
-        if (Error.Length > 0 || Registry is null || Host is null || Presentation is null)
+        if (Error.Length > 0 || Registry is null || Host is null || Presentation is null || CrossfadeRenderer is null)
         {
             return;
         }
@@ -139,8 +143,22 @@ public partial class ZeroProjection : Node3D
             return;
         }
 
+        if (Use3DPoses)
+        {
+            ModelRenderer = new Zero3DPoseRenderer { Name = "Zero3DPoseRenderer" };
+            AddChild(ModelRenderer);
+            if (!ModelRenderer.Initialize(Registry) || !Host.TryRebindRenderer(ModelRenderer))
+            {
+                Error = "The 3D pose model could not be loaded or bound.";
+                GD.PushError($"zero-projection: {Error}");
+                return;
+            }
+            CrossfadeRenderer.Visible = false;
+            Presentation.RefreshPose();
+        }
+
         AddToGroup("zero_projection");
-        if (UseSinglePlaneAtStart)
+        if (UseSinglePlaneAtStart && !Use3DPoses)
         {
             UseSinglePlane(true);
         }

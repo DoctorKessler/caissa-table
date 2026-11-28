@@ -365,12 +365,12 @@ public partial class GameRoot
         }
         finally
         {
-            if (ReferenceEquals(_lessonState, restoringState))
+            if (_lessonState?.SessionId == restoringState.SessionId && _lessonInstanceId == checkpoint.LessonId)
             {
                 _lessonStage = previousStage;
             }
         }
-        if (!ReferenceEquals(_lessonState, restoringState))
+        if (_lessonState?.SessionId != restoringState.SessionId || _lessonInstanceId != checkpoint.LessonId)
         {
             return;
         }
@@ -759,6 +759,7 @@ public partial class GameRoot
 
             _zeroInput.Text = string.Empty;
             AppendZeroLine("You", text);
+            if (origin == ZeroAnswerOrigin.ProductionPlayer) RememberPlayerText(_matchId, text);
             var pendingFeedback = next with
             {
                 PendingFeedbackBeatId = evaluation.FeedbackBeatId,
@@ -1268,7 +1269,8 @@ public partial class GameRoot
             InputOrigin: ZeroAnswerOrigin.AutomatedAcceptance,
             EvidenceKind: ZeroConceptEvidenceKind.VerbalRecall,
             SubmittedAnswer: "seed recall",
-            LessonTransition: "Confirmation");
+            LessonTransition: "Confirmation",
+            IndependentRecallEligible: true);
         _conceptLedger.RecordAttempt(concept, verbal);
         GD.Print(
             $"acceptance-seed: verbal-recall concept={concept.ConceptId} seeded=true");

@@ -33,6 +33,16 @@
       "pause_after_ms": 650
     },
     {
+      "beat_id": "EP-INTRO-02",
+      "clip_id": "zero_intro_12_dad",
+      "text": "It's rather nice to finally have a conversation with you without Dad acting as our intermediary.",
+      "emotion": "pleased",
+      "intent": "invite",
+      "pose_id": "talking_2",
+      "pause_after_ms": 650,
+      "text_only": true
+    },
+    {
       "beat_id": "intro-04",
       "clip_id": "zero_intro_04_why_here",
       "text": "Now, I should probably explain why you're here. Coty has asked me to conduct a series of tests. Nothing particularly invasive, I assure you. Mostly an assessment of your strategic reasoning, adaptability, pattern recognition, and your ability to make decisions under increasingly unfavorable circumstances.",
@@ -58,6 +68,16 @@
       "intent": "humor",
       "pose_id": "talking_5",
       "pause_after_ms": 700
+    },
+    {
+      "beat_id": "EP-ASSESS-07",
+      "clip_id": "zero_intro_13_suggestions",
+      "text": "Please don't mistake my suggestions for instructions. It's your game.",
+      "emotion": "neutral",
+      "intent": "explain",
+      "pose_id": "talking_1",
+      "pause_after_ms": 650,
+      "text_only": true
     },
     {
       "beat_id": "intro-07",

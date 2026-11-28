@@ -110,6 +110,94 @@ public sealed class ZeroConceptTests
         }
     }
 
+    [Theory]
+    [InlineData("I don't know whether one piece means a fork or why you can't answer both.")]
+    [InlineData("Is it a fork where one piece attacks two targets and you can't answer both?")]
+    [InlineData("He said \"a fork is one piece attacking two targets you can't answer both\" but I don't know.")]
+    [InlineData("Maybe it's a fork, one piece attacks two targets and they can't answer both.")]
+    [InlineData("A fork is one piece attacking two targets they can't answer both, but it is not called a fork.")]
+    [InlineData("I don't think that is a fork; one piece attacks two targets and they can't answer both.")]
+    [InlineData("A fork is never one piece attacking two targets they can't answer both.")]
+    [InlineData("A fork is one piece attacking two targets and they can't answer both, but they can always answer both.")]
+    [InlineData("A fork is not one piece attacking two targets they can't answer both.")]
+    public void Uncertain_questioned_quoted_or_partial_word_matches_are_not_recall(string answer)
+    {
+        var grade = ZeroConceptGrader.Grade(ZeroConceptCatalog.Fork, answer);
+        Assert.Equal(ZeroConceptGradeResult.Ambiguous, grade.Result);
+    }
+
+    [Fact]
+    public void Partial_word_does_not_satisfy_fork_name()
+    {
+        var grade = ZeroConceptGrader.Grade(ZeroConceptCatalog.Fork,
+            "A forklift is one piece creating two threats the opponent can't answer both.");
+        Assert.NotEqual(ZeroConceptGradeResult.Correct, grade.Result);
+        Assert.DoesNotContain("named_fork", grade.SatisfiedCriteria);
+    }
+
+    [Fact]
+    public void Uncertain_answer_gets_neutral_text_only_clarification()
+    {
+        var concept = ZeroConceptCatalog.Fork;
+        var grade = ZeroConceptGrader.Grade(concept,
+            "I don't know whether one piece means a fork or why you can't answer both.");
+        var result = ZeroLessonFlow.ApplyAnswer(AwaitingQuiz(concept, "question"), concept,
+            grade, assisted: false, reviewEligible: true, attemptId: "uncertain");
+        Assert.Equal(ZeroConceptGradeResult.Ambiguous, grade.Result);
+        Assert.Equal("fork.clarify-neutral", result.Beat?.BeatId);
+        Assert.True(result.Beat!.TextOnly);
+        Assert.False(result.Beat.AnswerBearing);
+        Assert.False(result.AwardedIndependentCredit);
+    }
+
+    [Fact]
+    public void Neutral_clarification_does_not_reveal_an_answer_or_forfeit_a_retry()
+    {
+        var concept = ZeroConceptCatalog.Fork;
+        var state = AwaitingQuiz(concept, "question");
+        var uncertain = ZeroConceptGrader.Grade(concept, "Maybe a fork?");
+        var result = ZeroLessonFlow.ApplyAnswer(state, concept, uncertain, false, true, "uncertain");
+        Assert.False(result.State.RecallContaminated);
+        Assert.False(result.Beat!.AnswerBearing);
+        var correct = ZeroConceptGrader.Grade(concept,
+            "A fork: one piece attacks two targets and they can't answer both.");
+        var retry = ZeroLessonFlow.ApplyAnswer(result.State, concept, correct, false, true, "retry");
+        Assert.True(retry.AwardedIndependentCredit);
+    }
+
+    [Fact]
+    public void Negating_a_false_rule_is_not_graded_as_asserting_the_false_rule()
+    {
+        var grade = ZeroConceptGrader.Grade(ZeroConceptCatalog.Castling,
+            "It's not true that you can castle into check or pass through check.");
+        Assert.NotEqual(ZeroConceptGradeResult.Incorrect, grade.Result);
+    }
+
+    [Theory]
+    [InlineData("You can start in check, pass through check, and finish in check.")]
+    [InlineData("You may castle while in check, move through check, and castle into check.")]
+    public void Allowing_castling_through_check_never_earns_credit(string answer)
+    {
+        Assert.NotEqual(ZeroConceptGradeResult.Correct,
+            ZeroConceptGrader.Grade(ZeroConceptCatalog.Castling, answer).Result);
+    }
+
+    [Fact]
+    public void Negating_the_capture_does_not_earn_en_passant_credit()
+    {
+        var answer = "The pawn moved two squares beside mine and on the next move I must not capture it.";
+        Assert.NotEqual(ZeroConceptGradeResult.Correct,
+            ZeroConceptGrader.Grade(ZeroConceptCatalog.EnPassant, answer).Result);
+    }
+
+    [Fact]
+    public void Straightforward_fork_answer_remains_valid_but_explicit_contradiction_fails()
+    {
+        const string answer = "A fork: one piece attacks two targets and they can't answer both.";
+        Assert.Equal(ZeroConceptGradeResult.Correct, ZeroConceptGrader.Grade(ZeroConceptCatalog.Fork, answer).Result);
+        Assert.Equal(ZeroConceptGradeResult.Incorrect, ZeroConceptGrader.Grade(ZeroConceptCatalog.Fork, answer + " It always wins material.").Result);
+    }
+
     [Fact]
     public void Grader_accepts_a_verbatim_authored_correction_as_complete()
     {
@@ -269,6 +357,7 @@ public sealed class ZeroConceptTests
             reviewEligible: true,
             attemptId: "a-1");
         Assert.Equal(ZeroLessonNode.Partial, state.Node);
+        state = ZeroLessonController.AnswerExposed(state);
         state = ZeroLessonController.ContinueClarification(state);
         Assert.Equal(ZeroLessonNode.AwaitAnswer, state.Node);
         state = ZeroLessonController.Answer(
@@ -293,9 +382,12 @@ public sealed class ZeroConceptTests
         state = ZeroLessonController.BeginQuiz(state, "q-1");
         state = ZeroLessonController.QuizExposed(state);
         state = ZeroLessonController.Branch(state, "related-1");
+        Assert.False(state.RecallContaminated);
+        state = ZeroLessonController.AnswerExposed(state);
         state = ZeroLessonController.Return(state);
         Assert.Equal(ZeroLessonNode.AwaitAnswer, state.Node);
         Assert.Equal(0, state.BranchDepth);
+        Assert.True(state.RecallContaminated);
         state = ZeroLessonController.Suspend(state, "app-restart");
         var resumed = ZeroLessonController.Resume(state, revalidated: true);
         Assert.Equal(ZeroLessonNode.AwaitAnswer, resumed.Node);
@@ -326,6 +418,129 @@ public sealed class ZeroConceptTests
         Assert.Equal(ZeroLessonNode.Complete, decision.State.Node);
         Assert.False(decision.AwardedIndependentCredit);
         Assert.False(decision.AwaitingAnswer);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Correct_practice_uses_practice_confirmation_when_credit_is_not_independent(
+        bool assisted, bool contaminated)
+    {
+        var concept = ZeroConceptCatalog.EnPassant;
+        var state = AwaitingQuiz(concept, "q-practice") with { RecallContaminated = contaminated };
+        var grade = ZeroConceptGrader.Grade(concept,
+            "The pawn moved two squares from its start and landed beside mine. " +
+            "I take it on the passed-over square immediately, if it is legal.");
+        var decision = ZeroLessonFlow.ApplyAnswer(state, concept, grade, assisted,
+            reviewEligible: true, attemptId: "practice-1");
+        Assert.False(decision.AwardedIndependentCredit);
+        Assert.Equal("en-passant.confirm-assisted", decision.Beat?.BeatId);
+    }
+
+    [Fact]
+    public void Early_correct_answer_is_practice_even_when_unassisted()
+    {
+        var concept = ZeroConceptCatalog.EnPassant;
+        var grade = ZeroConceptGrader.Grade(concept,
+            "The pawn moved two squares beside mine; take it on the passed-over square immediately.");
+        var decision = ZeroLessonFlow.ApplyAnswer(AwaitingQuiz(concept, "early"), concept, grade,
+            assisted: false, reviewEligible: false, attemptId: "early-answer");
+        Assert.Equal(ZeroConceptGradeResult.Correct, grade.Result);
+        Assert.False(decision.IndependentAssessmentEligible);
+        Assert.False(decision.AwardedIndependentCredit);
+        Assert.Equal("en-passant.confirm-assisted", decision.Beat?.BeatId);
+    }
+
+    [Fact]
+    public void Feedback_exposure_not_queued_content_controls_credit_and_durable_recall()
+    {
+        var path = TempPath();
+        try
+        {
+            var ledger = IntroducedLedger(path, out var concept);
+            var grade = ZeroConceptGrader.Grade(concept,
+                "The pawn moved two squares from its start and landed beside mine. " +
+                "I take it on the passed-over square immediately, if it is legal.");
+            var state = AwaitingQuiz(concept, "q-exposure");
+            var partial = ZeroLessonFlow.ApplyAnswer(state, concept,
+                new ZeroConceptGrade(concept.ConceptId, concept.RubricVersion,
+                    ZeroConceptGradeResult.Partial, Array.Empty<string>(), Array.Empty<string>(),
+                    Array.Empty<string>(), "partial"), false, true, "partial");
+            Assert.False(partial.State.RecallContaminated); // Feedback is only queued.
+            var unexposed = ZeroLessonFlow.ApplyAnswer(partial.State, concept, grade, false, true, "unexposed");
+            Assert.True(unexposed.AwardedIndependentCredit);
+
+            var exposed = ZeroLessonController.AnswerExposed(partial.State);
+            exposed = ZeroLessonController.Suspend(exposed, "restart");
+            exposed = ZeroLessonController.Resume(exposed, true);
+            var practice = ZeroLessonFlow.ApplyAnswer(exposed, concept, grade, false, true, "practice");
+            Assert.False(practice.IndependentAssessmentEligible);
+            Assert.False(practice.AwardedIndependentCredit);
+            Assert.Equal("en-passant.confirm-assisted", practice.Beat?.BeatId);
+            var attempt = Attempt("practice", 7, ZeroConceptAttemptResult.Correct) with
+            {
+                IndependentRecallEligible = practice.IndependentAssessmentEligible,
+            };
+            var record = ledger.RecordAttempt(concept, attempt);
+            Assert.Null(record.LastQualifiedRecallAtUtc);
+            Assert.Equal(ZeroConceptAttemptResult.Correct, Assert.Single(ledger.Attempts).Result);
+            Assert.False(Assert.Single(ledger.Attempts).IndependentRecallEligible);
+            ledger = new ZeroConceptLedger(path, Profile, FixedClock);
+            Assert.Null(ledger.Get(concept.ConceptId)!.LastQualifiedRecallAtUtc);
+            Assert.False(Assert.Single(ledger.Attempts).IndependentRecallEligible);
+            ledger.RecordAttempt(concept, attempt);
+            Assert.Single(ledger.Attempts);
+
+            var unspecified = Attempt("unspecified", 7, ZeroConceptAttemptResult.Correct) with
+            {
+                IndependentRecallEligible = null,
+            };
+            Assert.Null(ledger.RecordAttempt(concept, unspecified).LastQualifiedRecallAtUtc);
+
+            var independent = Attempt("independent", 7, ZeroConceptAttemptResult.Correct) with
+            {
+                IndependentRecallEligible = unexposed.IndependentAssessmentEligible,
+            };
+            Assert.NotNull(ledger.RecordAttempt(concept, independent).LastQualifiedRecallAtUtc);
+        }
+        finally { Cleanup(path); }
+    }
+
+    [Fact]
+    public void Incorrect_practice_does_not_create_a_reinforcement_milestone()
+    {
+        var path = TempPath();
+        try
+        {
+            var ledger = IntroducedLedger(path, out var concept);
+            var attempt = Attempt("practice-wrong", 7, ZeroConceptAttemptResult.Incorrect) with
+            {
+                IndependentRecallEligible = false,
+            };
+            var record = ledger.RecordAttempt(concept, attempt);
+            Assert.NotEqual(ZeroConceptRecallStatus.NeedsReinforcement, record.RecallStatus);
+            Assert.Equal(0, record.ReinforcementCount);
+        }
+        finally { Cleanup(path); }
+    }
+
+    [Fact]
+    public void Legacy_attempt_without_independence_field_keeps_its_existing_milestone()
+    {
+        var path = TempPath();
+        try
+        {
+            var ledger = IntroducedLedger(path, out var concept);
+            ledger.RecordAttempt(concept, Attempt("old-attempt", 7, ZeroConceptAttemptResult.Correct));
+            var data = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+            data["attempts"]![0]!.AsObject().Remove("independent_recall_eligible");
+            File.WriteAllText(path, data.ToJsonString());
+            var restored = new ZeroConceptLedger(path, Profile, FixedClock);
+            Assert.Null(Assert.Single(restored.Attempts).IndependentRecallEligible);
+            Assert.NotNull(restored.Get(concept.ConceptId)!.LastQualifiedRecallAtUtc);
+            Assert.Equal(ZeroConceptRecallStatus.RecallDemonstrated, restored.Get(concept.ConceptId)!.RecallStatus);
+        }
+        finally { Cleanup(path); }
     }
 
     [Fact]
@@ -457,7 +672,8 @@ public sealed class ZeroConceptTests
             InputOrigin: ZeroAnswerOrigin.ProductionPlayer,
             EvidenceKind: ZeroConceptEvidenceKind.VerbalRecall,
             SubmittedAnswer: "test answer",
-            LessonTransition: "test");
+            LessonTransition: "test",
+            IndependentRecallEligible: !assisted);
 
     private static readonly Func<DateTimeOffset> FixedClock =
         () => new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);

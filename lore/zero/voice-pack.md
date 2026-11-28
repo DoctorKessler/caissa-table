@@ -8,7 +8,7 @@ none is approved and none is used unless `CAISSA_ZERO_AUDITION=1` is set.
 
 Source files:
 
-- `opening.json` — the 11-beat introduction, one clip id per beat.
+- `opening.json` — the 13-beat introduction; the two text-only bank lines are excluded from voice generation.
 - `opening.md` — the human-readable script; tests keep it aligned with the
   runtime JSON.
 - `commentary.md` — chess commentary with explicit backend evidence gates.

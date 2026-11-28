@@ -97,7 +97,7 @@ public sealed class TtsClient : IDisposable
         {
             using var response = await _http.PostAsJsonAsync(
                 $"{_baseUrl}/speak",
-                new { text, voice },
+                new { text = PronunciationText(text), voice },
                 cancellationToken).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
@@ -119,6 +119,16 @@ public sealed class TtsClient : IDisposable
         {
             return new TtsResult(null, error.Message);
         }
+    }
+
+    /// <summary>Prepare text for speech only: Coty is pronounced like Cody. Displayed dialogue is unchanged.</summary>
+    public static string PronunciationText(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return System.Text.RegularExpressions.Regex.Replace(text,
+            @"(?<![\p{L}\p{N}_])Coty(?![\p{L}\p{N}_])", "Cody",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
     }
 
     private static string Truncate(string text) =>

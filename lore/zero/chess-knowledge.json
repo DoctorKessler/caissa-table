@@ -1,0 +1,2152 @@
+{
+  "schema": "caissa/chess-reference/v1",
+  "sources": [
+    {
+      "id": "essential",
+      "file": "ESSENTIAL_CHESS_KNOWLEDGE.md",
+      "sha256": "afad8ba5fd327f5d120961d8043f6324f8c086d6e25ab3391ed582ac396e7f15"
+    },
+    {
+      "id": "advanced",
+      "file": "ADVANCED_CHESS_GUIDE.md",
+      "sha256": "30b25b8fa5376ee4bcb31604044de6cd95ae70a08305b0ad6bf3f5e8e291ff53"
+    },
+    {
+      "id": "prologue",
+      "file": "PROLOGUE_CHESS_REFERENCE.md",
+      "sha256": "0bdffe906169894647a2dab4c81e4789f6b9076544ed1bec9f15d7fcabb315df"
+    }
+  ],
+  "passages": [
+    {
+      "id": "essential-0001",
+      "source": "essential",
+      "heading": "1.1 Board literacy",
+      "text": "- **R01 — Board geometry.** The board contains 64 squares, arranged into eight files (a–h), eight ranks (1–8), and diagonals. White's right-hand corner is light. The four central squares are d4, e4, d5 and e5."
+    },
+    {
+      "id": "essential-0002",
+      "source": "essential",
+      "heading": "1.1 Board literacy",
+      "text": "- **R02 — Starting position.** White's back rank from a1 to h1 is rook, knight, bishop, queen, king, bishop, knight, rook. Black mirrors it on rank 8, with its queen on d8 and king on e8. Pawns occupy ranks 2 and 7. White moves first; turns alternate."
+    },
+    {
+      "id": "essential-0003",
+      "source": "essential",
+      "heading": "1.1 Board literacy",
+      "text": "- **R03 — Occupancy and captures.** A piece may not land on a friendly piece. An ordinary capture removes an enemy piece from the destination. Sliding pieces cannot move through occupied squares. The king is never captured; checkmate ends the game."
+    },
+    {
+      "id": "essential-0004",
+      "source": "essential",
+      "heading": "1.2 Piece movement and approximate values",
+      "text": "| ID | Piece | Movement | Approximate relative value |"
+    },
+    {
+      "id": "essential-0005",
+      "source": "essential",
+      "heading": "1.2 Piece movement and approximate values",
+      "text": "|---|---|---|---:|"
+    },
+    {
+      "id": "essential-0006",
+      "source": "essential",
+      "heading": "1.2 Piece movement and approximate values",
+      "text": "| R04 | Pawn | One square forward if empty; optionally two from its starting rank if both squares are empty; captures one square diagonally forward | 1 |"
+    },
+    {
+      "id": "essential-0007",
+      "source": "essential",
+      "heading": "1.2 Piece movement and approximate values",
+      "text": "| R05 | Knight | Two squares along one axis and one along the other; can jump intervening pieces | 3 |"
+    },
+    {
+      "id": "essential-0008",
+      "source": "essential",
+      "heading": "1.2 Piece movement and approximate values",
+      "text": "| R06 | Bishop | Any unobstructed distance diagonally; stays on its original square color | 3 |"
+    },
+    {
+      "id": "essential-0009",
+      "source": "essential",
+      "heading": "1.2 Piece movement and approximate values",
+      "text": "| R07 | Rook | Any unobstructed distance horizontally or vertically | 5 |"
+    },
+    {
+      "id": "essential-0010",
+      "source": "essential",
+      "heading": "1.2 Piece movement and approximate values",
+      "text": "| R08 | Queen | Any unobstructed distance horizontally, vertically or diagonally | 9 |"
+    },
+    {
+      "id": "essential-0011",
+      "source": "essential",
+      "heading": "1.2 Piece movement and approximate values",
+      "text": "| R09 | King | One square in any direction, provided the destination is safe | Not meaningfully exchangeable |"
+    },
+    {
+      "id": "essential-0012",
+      "source": "essential",
+      "heading": "1.2 Piece movement and approximate values",
+      "text": "Values are planning approximations, not points awarded by the rules. Bishops and knights are not always equal in practice; a pawn can be worth more than a piece when it is close to promotion. The king is indispensable, not infinitely valuable as an ordinary material unit."
+    },
+    {
+      "id": "essential-0013",
+      "source": "essential",
+      "heading": "1.3 Special moves",
+      "text": "- **R10 — Castling.** The king moves two squares toward its original rook; the rook passes to the adjacent square on the king's other side. The king and that rook must never have moved, the intervening squares must be empty, and the king cannot begin, cross or finish on an attacked square. The rook may be attacked. Kingside castling: O-O. Queenside: O-O-O. Returning the king or rook to its original square does not restore lost rights."
+    },
+    {
+      "id": "essential-0014",
+      "source": "essential",
+      "heading": "1.3 Special moves",
+      "text": "- **R11 — En passant.** When a pawn advances two squares from its starting rank and finishes beside an opposing pawn, that opposing pawn may capture it as if it had advanced only one square. This is available only on the immediately following move and only if the capture is legal with respect to king safety. Example: White pawn e5, Black plays d7–d5; White may play exd6, removing the pawn on d5."
+    },
+    {
+      "id": "essential-0015",
+      "source": "essential",
+      "heading": "1.3 Special moves",
+      "text": "- **R12 — Promotion.** A pawn reaching the far rank must become a queen, rook, bishop or knight of its own color, even if no such piece was previously captured. The new piece acts immediately. Choosing a non-queen piece is called underpromotion; it can avoid stalemate or create a unique tactical resource."
+    },
+    {
+      "id": "essential-0016",
+      "source": "essential",
+      "heading": "1.4 King safety and results",
+      "text": "- **R13 — Check.** A king is in check when an enemy piece attacks its square. A legal response must remove the check: move the king, capture the checker, or interpose a piece where possible. A double check requires a king move. A player cannot leave their own king attacked, and kings cannot stand next to each other. A pinned enemy piece can still attack a square for purposes of king safety."
+    },
+    {
+      "id": "essential-0017",
+      "source": "essential",
+      "heading": "1.4 King safety and results",
+      "text": "- **R14 — Checkmate.** The side to move is in check and has no legal move. The checking side wins. Material superiority is irrelevant once mate occurs."
+    },
+    {
+      "id": "essential-0018",
+      "source": "essential",
+      "heading": "1.4 King safety and results",
+      "text": "- **R15 — Stalemate.** The side to move is not in check and has no legal move. The result is a draw, even if the other side has overwhelming material."
+    },
+    {
+      "id": "essential-0019",
+      "source": "essential",
+      "heading": "1.4 King safety and results",
+      "text": "- **R16 — Dead position.** Neither player can deliver checkmate by any possible sequence of legal moves. Common examples are king versus king, king and bishop versus king, and king and knight versus king. Inability to force mate is not necessarily a dead position: two knights against a bare king can produce mate with cooperation."
+    },
+    {
+      "id": "essential-0020",
+      "source": "essential",
+      "heading": "1.4 King safety and results",
+      "text": "- **R17 — Repetition.** A player may claim a draw at the third occurrence of the same position (including a qualifying intended move under FIDE procedure); five occurrences cause an automatic draw. Positions must have the same side to move, same pieces on the same squares and same available moves, including relevant castling and en passant rights. The occurrences need not be consecutive."
+    },
+    {
+      "id": "essential-0021",
+      "source": "essential",
+      "heading": "1.4 King safety and results",
+      "text": "- **R18 — Move-count draws.** A draw can be claimed after 50 moves by each side without a pawn move or capture; after 75 by each side it is automatic unless the final move delivers checkmate. A qualifying intended move can also support the 50-move claim under FIDE procedures. Digital platforms may automate claims differently."
+    },
+    {
+      "id": "essential-0022",
+      "source": "essential",
+      "heading": "1.4 King safety and results",
+      "text": "- **R19 — Other results.** Resignation normally concedes the game; draw by agreement is possible subject to event rules. A time loss normally awards the opponent a win unless they could not possibly mate by any legal sequence, in which case it is a draw. Formal game result notation: 1-0, 0-1, 1/2-1/2."
+    },
+    {
+      "id": "essential-0023",
+      "source": "essential",
+      "heading": "1.4 King safety and results",
+      "text": "- **R20 — Chess clock.** Each player has an allotted time. Increment adds time per completed move; delay postpones clock consumption under the specific clock mode. A 10+5 control means ten minutes initially and a five-second increment per move."
+    },
+    {
+      "id": "essential-0024",
+      "source": "essential",
+      "heading": "1.5 Notation",
+      "text": "- **R21 — Standard algebraic notation (SAN).** K king, Q queen, R rook, B bishop, N knight; pawn moves have no piece letter. `Nf3` means a knight moves to f3; `exd5` means an e-file pawn captures on d5; `Qh7+` gives check; `Qh7#` gives mate. Ambiguous same-type moves include origin file, rank or both as needed, e.g. `Nbd2`. A promotion is written `e8=Q` in common digital SAN. `1. e4 e5 2. Nf3` records a move sequence."
+    },
+    {
+      "id": "essential-0025",
+      "source": "essential",
+      "heading": "1.5 Notation",
+      "text": "- **R22 — Position and game records.** FEN describes a position, side to move, castling rights, en passant target, halfmove counter and fullmove number. PGN stores games and annotations. UCI coordinate moves such as `e2e4` identify origin and destination; a promotion appends a piece letter, e.g. `e7e8q`. FEN alone does not encode the complete repetition history."
+    },
+    {
+      "id": "essential-0026",
+      "source": "essential",
+      "heading": "1.5 Notation",
+      "text": "**Mastery checkpoint:** Identify the board coordinates and legal destinations of every piece; demonstrate castling, promotion and en passant; distinguish checkmate, stalemate and other draws; read a short game in SAN."
+    },
+    {
+      "id": "essential-0027",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "- **S01 — Attacked vs. defended.** A piece is attacked if an enemy piece threatens its square, and defended if a friendly piece can recapture or protect it in the relevant context. Count legal captures, not just geometric attackers: pins and king safety can change what is possible."
+    },
+    {
+      "id": "essential-0028",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "- **S02 — Hanging piece.** Material that can be captured without adequate compensation. A defended piece can also hang if its defender cannot legally or profitably recapture."
+    },
+    {
+      "id": "essential-0029",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "- **S03 — Loose piece.** An undefended piece is a potential tactical target even if it is not currently attacked. Multiple loose pieces make forks and double attacks more dangerous."
+    },
+    {
+      "id": "essential-0030",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "- **S04 — Threat recognition.** After every opponent move, ask what changed: which lines opened, which squares are attacked, which defenders moved, and whether mate or a material loss is threatened."
+    },
+    {
+      "id": "essential-0031",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "- **S05 — Safe squares.** Before moving a piece, identify whether the destination is attacked and what happens after the opponent's strongest capture or threat. A square can be attacked yet safe to occupy if a capture is unfavorable or impossible."
+    },
+    {
+      "id": "essential-0032",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "- **S06 — Exchanges and recaptures.** A capture sequence may change material and position. Start from the opponent's best response, not an assumed automatic recapture. Zwischenzugs, pins and threats can change exchange outcomes."
+    },
+    {
+      "id": "essential-0033",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "- **S07 — Checks, captures, threats.** Examine forcing moves for both sides. Checks are not automatically good and not all forcing threats are checks. A quiet defense may be the best move."
+    },
+    {
+      "id": "essential-0034",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "- **S08 — Mate threats.** Look for checks that restrict escape squares, attacks on undefended king-adjacent squares and threats of mate on the next move."
+    },
+    {
+      "id": "essential-0035",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "- **S09 — Blunder check.** Before committing: is my king safe, does my opponent have a forcing reply, did I leave material undefended, and did my move open a line against me?"
+    },
+    {
+      "id": "essential-0036",
+      "source": "essential",
+      "heading": "2. Safety and fundamental tactical awareness",
+      "text": "**Practice:** Given an unfamiliar position, name every immediate opponent threat, find a legal response and explain why the tempting unsafe move fails. Repeat without move highlighting or coaching."
+    },
+    {
+      "id": "essential-0037",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "The opening is the transition from the starting position into a functional middlegame. Its end is not determined by a fixed move number."
+    },
+    {
+      "id": "essential-0038",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O01 — Center control.** Central squares provide mobility and access to both wings. Control them with pawns, pieces, or pressure from a distance; occupying every central square is not necessary."
+    },
+    {
+      "id": "essential-0039",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O02 — Development.** Bring pieces off their starting squares to useful locations. A developed piece influences relevant squares and participates in a plan. Knights and bishops usually develop before major pieces, subject to tactics."
+    },
+    {
+      "id": "essential-0040",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O03 — Tempo.** A unit of move opportunity. Repeatedly moving a piece without a concrete reason can surrender development time; forcing an opponent to respond can gain time. A forced move is not always a useful tempo gain."
+    },
+    {
+      "id": "essential-0041",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O04 — King safety.** Castle when it improves safety and coordination, but assess the actual pawn structure, enemy activity and available alternatives. Castling into an attack is not automatically safe."
+    },
+    {
+      "id": "essential-0042",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O05 — Early queen exposure.** Developing the queen too early can invite attacks that also develop the opponent's pieces. Early queen moves are justified when the position calls for them."
+    },
+    {
+      "id": "essential-0043",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O06 — Connect the rooks.** Clear the back rank between the rooks, often by developing minor pieces, moving the queen and castling. Connected rooks defend one another and can coordinate on files."
+    },
+    {
+      "id": "essential-0044",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O07 — Pawn moves and commitment.** Pawns cannot retreat. Opening pawn moves should contest space, release pieces or support a plan; excessive or careless pawn moves can weaken squares and delay development."
+    },
+    {
+      "id": "essential-0045",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O08 — Opening families.** Open games often arise from 1.e4 e5; semi-open games from other replies to 1.e4; closed and semi-closed families commonly arise from 1.d4 and its replies. These names classify openings, not guaranteed pawn structures."
+    },
+    {
+      "id": "essential-0046",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O09 — Opening preparation.** Learn a small set of playable structures, typical plans and threats before memorizing long move sequences. Know why each move is played and what to do when the opponent deviates."
+    },
+    {
+      "id": "essential-0047",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O10 — Transpositions.** Different move orders can reach the same position. A move order matters when one sequence permits a tactical or strategic option another avoids."
+    },
+    {
+      "id": "essential-0048",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O11 — Gambit.** An intentional early material offer for development, initiative, space or attack. Compensation must be evaluated concretely; declining a gambit is often possible."
+    },
+    {
+      "id": "essential-0049",
+      "source": "essential",
+      "heading": "3. Opening fundamentals",
+      "text": "- **O12 — Opening traps.** A tempting move can allow a tactical punishment. Learn the threat and its defense, not merely the trap's memorized sequence. Sound development takes precedence over hoping for a mistake."
+    },
+    {
+      "id": "essential-0050",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "These are examples to recognize, not required memorization or an opening prescription."
+    },
+    {
+      "id": "essential-0051",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "| Family | Typical identifying moves | What it illustrates |"
+    },
+    {
+      "id": "essential-0052",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "|---|---|---|"
+    },
+    {
+      "id": "essential-0053",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "| Italian Game | 1.e4 e5 2.Nf3 Nc6 3.Bc4 | Rapid development and pressure toward f7 |"
+    },
+    {
+      "id": "essential-0054",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "| Spanish (Ruy Lopez) | 1.e4 e5 2.Nf3 Nc6 3.Bb5 | Indirect central pressure and long-term planning |"
+    },
+    {
+      "id": "essential-0055",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "| Queen's Gambit | 1.d4 d5 2.c4 | Challenging Black's center |"
+    },
+    {
+      "id": "essential-0056",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "| Slav Defense | 1.d4 d5 2.c4 c6 | Supporting d5 with the c-pawn |"
+    },
+    {
+      "id": "essential-0057",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "| Sicilian Defense | 1.e4 c5 | Asymmetric central contest |"
+    },
+    {
+      "id": "essential-0058",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "| French Defense | 1.e4 e6 2.d4 d5 | Pawn chains and central breaks |"
+    },
+    {
+      "id": "essential-0059",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "| Caro-Kann Defense | 1.e4 c6 2.d4 d5 | Solid central challenge and bishop development plans |"
+    },
+    {
+      "id": "essential-0060",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "| King's Indian Defense | 1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 | Piece pressure, later central counterplay |"
+    },
+    {
+      "id": "essential-0061",
+      "source": "essential",
+      "heading": "Opening repertoire orientation",
+      "text": "**Mastery checkpoint:** Develop several pieces, contest the center, address king safety and explain the resulting middlegame plan without relying on a memorized script."
+    },
+    {
+      "id": "essential-0062",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "A tactic is a concrete sequence exploiting a temporary feature of the position. Identify the target, calculate the response and verify that the final position is favorable."
+    },
+    {
+      "id": "essential-0063",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| ID | Pattern | Definition and recognition cue |"
+    },
+    {
+      "id": "essential-0064",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "|---|---|---|"
+    },
+    {
+      "id": "essential-0065",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T01 | Double attack | One move creates two significant threats. Look for two vulnerable targets. |"
+    },
+    {
+      "id": "essential-0066",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T02 | Fork | One piece attacks multiple targets at once. Knights are especially effective, but all piece types can fork. |"
+    },
+    {
+      "id": "essential-0067",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T03 | Absolute pin | A piece cannot legally move in a way that exposes its own king to attack. Some movement along the pin line may remain legal. |"
+    },
+    {
+      "id": "essential-0068",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T04 | Relative pin | Moving a piece exposes a valuable target other than its king; the move may be legal but costly. |"
+    },
+    {
+      "id": "essential-0069",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T05 | Skewer | A higher-priority target is attacked in front of another target; moving the first exposes the second. |"
+    },
+    {
+      "id": "essential-0070",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T06 | Discovered attack | Moving one piece opens an attack by a different friendly piece. |"
+    },
+    {
+      "id": "essential-0071",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T07 | Discovered check / double check | A move uncovers a check; if the moving piece also checks, both attack the king simultaneously. |"
+    },
+    {
+      "id": "essential-0072",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T08 | Removal of the defender | Capture or otherwise neutralize a piece protecting an important target. |"
+    },
+    {
+      "id": "essential-0073",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T09 | Deflection | Force a defender away from its defensive duty. |"
+    },
+    {
+      "id": "essential-0074",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T10 | Decoy | Lure a piece onto a specific disadvantageous square. |"
+    },
+    {
+      "id": "essential-0075",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T11 | Overloading | A defender has multiple duties it cannot fulfill simultaneously after a forcing move. |"
+    },
+    {
+      "id": "essential-0076",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T12 | Interference | Insert a piece to disrupt a defensive line or coordination between enemy pieces. |"
+    },
+    {
+      "id": "essential-0077",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T13 | Clearance | Vacate a square, file or diagonal so another piece can exploit it. |"
+    },
+    {
+      "id": "essential-0078",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T14 | Zwischenzug (in-between move) | Insert a stronger forcing move before an expected continuation, often before recapturing. |"
+    },
+    {
+      "id": "essential-0079",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T15 | Desperado | A doomed piece makes a useful capture or threat before it is lost. |"
+    },
+    {
+      "id": "essential-0080",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T16 | X-ray | A sliding piece exerts latent influence through an intervening piece or square; this may become direct when the obstruction moves. |"
+    },
+    {
+      "id": "essential-0081",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T17 | Sacrifice | Intentionally give up material for a concrete or positional return. Verify the compensation rather than assuming it. |"
+    },
+    {
+      "id": "essential-0082",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T18 | Trapped piece | A piece has no satisfactory escape route and can be attacked or won. |"
+    },
+    {
+      "id": "essential-0083",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T19 | Perpetual check | Repeated checking that the opponent cannot escape without unacceptable consequences. It can lead to repetition; it is not a separate formal draw rule. |"
+    },
+    {
+      "id": "essential-0084",
+      "source": "essential",
+      "heading": "4. Tactical patterns",
+      "text": "| T20 | Quiet move | A non-forcing-looking move that creates or prepares a decisive threat or defense. Do not overlook it merely because it is not a check or capture. |"
+    },
+    {
+      "id": "essential-0085",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "| ID | Pattern | Key feature |"
+    },
+    {
+      "id": "essential-0086",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "|---|---|---|"
+    },
+    {
+      "id": "essential-0087",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "| M01 | Back-rank mate | A rook or queen checks along the back rank while the king's escape is blocked. Creating luft (an escape square) can help. |"
+    },
+    {
+      "id": "essential-0088",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "| M02 | Ladder mate | Two major pieces progressively restrict the king along ranks or files. |"
+    },
+    {
+      "id": "essential-0089",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "| M03 | Supported queen mate | A queen delivers close-range check protected by another piece; all escapes must be covered. |"
+    },
+    {
+      "id": "essential-0090",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "| M04 | Smothered mate | A knight mates a king whose available adjacent squares are blocked, typically by its own pieces. |"
+    },
+    {
+      "id": "essential-0091",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "| M05 | Arabian mate | Rook and knight coordinate against a king near a corner. |"
+    },
+    {
+      "id": "essential-0092",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "| M06 | Anastasia's mate | A knight restricts escape while a rook or queen delivers mate along an edge, often with a blocking pawn. |"
+    },
+    {
+      "id": "essential-0093",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "| M07 | Greek gift | The classic Bxh7+ or ...Bxh2+ sacrifice against a castled king, often followed by knight and queen activity. It is an attacking motif, not automatically sound or a forced mate. |"
+    },
+    {
+      "id": "essential-0094",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "| M08 | Scholar's mate | A common beginner mating idea combining queen and bishop pressure against f7 (or f2 for Black). Learn how to defend and develop rather than chase it. |"
+    },
+    {
+      "id": "essential-0095",
+      "source": "essential",
+      "heading": "Essential mating patterns",
+      "text": "**Mastery checkpoint:** Solve positions containing both successful and unsound examples of a pattern. Name the pattern only after demonstrating the best response and the resulting gain or defense."
+    },
+    {
+      "id": "essential-0096",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C01 — Candidate moves.** Identify plausible checks, captures, threats, defensive necessities and strategic improvements before committing to one line."
+    },
+    {
+      "id": "essential-0097",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C02 — Variation.** A hypothetical sequence of moves. Calculate the opponent's strongest reply, then your response. Do not assume cooperation."
+    },
+    {
+      "id": "essential-0098",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C03 — Ply and depth.** A ply is one side's move; a full move consists of a White and a Black move. Think in concrete variations rather than claiming a fixed number of moves ahead."
+    },
+    {
+      "id": "essential-0099",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C04 — Visualization.** Mentally update piece locations, captured material and attack lines as a variation develops. Return to the original position when comparing a different candidate."
+    },
+    {
+      "id": "essential-0100",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C05 — Branching.** More than one enemy response may be plausible. Prioritize forcing replies and refutations, then test relevant alternatives."
+    },
+    {
+      "id": "essential-0101",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C06 — Calculation stopping point.** Continue until the immediate tactical uncertainty is resolved or the remaining position can reasonably be evaluated. A material gain midway through a line may be temporary."
+    },
+    {
+      "id": "essential-0102",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C07 — Evaluation.** Compare material, king safety, activity, pawn structure, space, initiative and concrete tactical possibilities. No single factor is decisive in every position."
+    },
+    {
+      "id": "essential-0103",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C08 — Refutation.** Find the strongest answer that makes your intended move fail. Test a sacrifice or mating attack against the opponent's least cooperative defense."
+    },
+    {
+      "id": "essential-0104",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C09 — Static exchange awareness.** Consider the sequence of captures and recaptures on a contested square, including changing attackers and defenders. The cheapest attacker is a useful starting point, not an inviolable rule."
+    },
+    {
+      "id": "essential-0105",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C10 — Prophylaxis.** Identify what the opponent wants to accomplish and take action to prevent or reduce it. Preventing counterplay is useful even when no immediate threat exists."
+    },
+    {
+      "id": "essential-0106",
+      "source": "essential",
+      "heading": "5. Calculation and decision-making",
+      "text": "- **C11 — Forcing vs. positional decisions.** If a concrete tactical sequence exists, calculate it first. If not, choose a positionally justified improvement and test it for tactical safety."
+    },
+    {
+      "id": "essential-0107",
+      "source": "essential",
+      "heading": "A repeatable move-selection routine",
+      "text": "1. What did the opponent's last move change? 2. Is either king in immediate danger? Is any material hanging? 3. What are my strongest candidate moves, including necessary defensive ones? 4. What is the opponent's best reply to each? 5. Which final position is most favorable and practical? 6. Before moving, run one last blunder check."
+    },
+    {
+      "id": "essential-0108",
+      "source": "essential",
+      "heading": "A repeatable move-selection routine",
+      "text": "Use the full routine at critical moments. With little time, prioritize immediate threats, legal king safety and a short blunder scan."
+    },
+    {
+      "id": "essential-0109",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P01 — Piece activity.** A piece is active when it influences important squares, creates threats or supports the plan. Raw legal move count is not the same as usefulness."
+    },
+    {
+      "id": "essential-0110",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P02 — Improve the worst piece.** In a quiet position, identify the least useful piece and find a meaningful route to improve it. Urgent tactical demands override this principle."
+    },
+    {
+      "id": "essential-0111",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P03 — Coordination.** Pieces work together when they cover one another, support shared targets and allow forcing operations without leaving essential defenses behind."
+    },
+    {
+      "id": "essential-0112",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P04 — Initiative.** The ability to make threats that constrain the opponent's choices. Initiative may disappear if the opponent consolidates."
+    },
+    {
+      "id": "essential-0113",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P05 — Space.** Control of useful territory, especially in the center, which gives pieces room to maneuver and may restrict the opponent. Overextension can create weaknesses."
+    },
+    {
+      "id": "essential-0114",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P06 — Open and closed positions.** Open lines usually improve sliding-piece activity; locked pawn structures often reward knight maneuvering and well-timed pawn breaks. Actual piece placement matters more than the label."
+    },
+    {
+      "id": "essential-0115",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P07 — Open and semi-open files.** An open file has no pawns; a semi-open file has no friendly pawns. Rooks can use them to pressure targets and penetrate, when entry squares are available."
+    },
+    {
+      "id": "essential-0116",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P08 — Outpost.** A useful square, often for a knight, where the opponent cannot easily drive the piece away with a pawn. Protection and strategic relevance matter."
+    },
+    {
+      "id": "essential-0117",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P09 — Bishop pair.** Two bishops can cover both square colors and often excel with open diagonals. Their advantage depends on the structure and opposing pieces."
+    },
+    {
+      "id": "essential-0118",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P10 — Good and bad bishops.** A bishop may be restricted by its own pawns, especially on its color complex, or have a poor role in the plan. An apparently bad bishop can still defend vital squares or become active outside its pawn chain."
+    },
+    {
+      "id": "essential-0119",
+      "source": "essential",
+      "heading": "6.1 Activity and coordination",
+      "text": "- **P11 — Color complexes and weak squares.** A network of weak light or dark squares can provide invasion routes. Losing a bishop of the relevant color can make these weaknesses harder to defend."
+    },
+    {
+      "id": "essential-0120",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| ID | Concept | Meaning and practical significance |"
+    },
+    {
+      "id": "essential-0121",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "|---|---|---|"
+    },
+    {
+      "id": "essential-0122",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P12 | Pawn chain | Pawns connected diagonally so one protects another. The base may be a target, but attacking the head or undermining the chain can also work. |"
+    },
+    {
+      "id": "essential-0123",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P13 | Isolated pawn | No friendly pawn exists on either adjacent file. Can be weak, but may provide open lines, space or dynamic play. |"
+    },
+    {
+      "id": "essential-0124",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P14 | Doubled pawns | Two friendly pawns occupy one file. May be vulnerable, but can open files, control useful squares or reinforce the center. |"
+    },
+    {
+      "id": "essential-0125",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P15 | Backward pawn | A pawn that has fallen behind adjacent friendly pawns and cannot safely advance in the relevant structure. It can be a long-term target. |"
+    },
+    {
+      "id": "essential-0126",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P16 | Passed pawn | No enemy pawn on its own or adjacent files can block or capture it through normal forward progress. Its promotion potential demands attention. |"
+    },
+    {
+      "id": "essential-0127",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P17 | Protected / connected passers | A passer defended by a friendly pawn, or adjacent-file passers that can cooperate. They can restrict the enemy and create promotion threats. |"
+    },
+    {
+      "id": "essential-0128",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P18 | Pawn majority | More pawns on one region of the board than the opponent. Can sometimes create a passed pawn, but structure and activity determine feasibility. |"
+    },
+    {
+      "id": "essential-0129",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P19 | Pawn break | Advance a pawn to challenge an opposing structure, open lines, gain space or create a passer. Timing and resulting weaknesses are crucial. |"
+    },
+    {
+      "id": "essential-0130",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P20 | Blockade | Stop a pawn's advance by occupying a square in front of it. Knights can be effective blockaders, but other pieces may be appropriate. |"
+    },
+    {
+      "id": "essential-0131",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P21 | Pawn islands | Groups of pawns on contiguous occupied files, separated by empty files. More islands can mean more defensive targets, not automatic inferiority. |"
+    },
+    {
+      "id": "essential-0132",
+      "source": "essential",
+      "heading": "6.2 Pawn structures",
+      "text": "| P22 | Minority attack | Use a smaller pawn group to create weaknesses in a larger opposing group, often on a wing. Requires appropriate structural conditions. |"
+    },
+    {
+      "id": "essential-0133",
+      "source": "essential",
+      "heading": "6.3 King safety, defense and planning",
+      "text": "- **P23 — Pawn shelter and luft.** Pawns near a king can shield it; creating an escape square can prevent back-rank threats, but may weaken the shelter. Assess the tradeoff."
+    },
+    {
+      "id": "essential-0134",
+      "source": "essential",
+      "heading": "6.3 King safety, defense and planning",
+      "text": "- **P24 — Open lines toward the king.** Open files and diagonals can allow enemy pieces to attack. Count attackers, defenders and entry squares before opening or closing lines."
+    },
+    {
+      "id": "essential-0135",
+      "source": "essential",
+      "heading": "6.3 King safety, defense and planning",
+      "text": "- **P25 — Exchange strategy.** Decide whether an exchange improves your position, removes counterplay, changes the structure or leads to a favorable ending. Being ahead in material often favors exchanging pieces, not necessarily pawns; never simplify blindly into a draw or loss."
+    },
+    {
+      "id": "essential-0136",
+      "source": "essential",
+      "heading": "6.3 King safety, defense and planning",
+      "text": "- **P26 — Counterplay.** Active threats or resources that force the opponent to respond. Passive defense can be necessary, but active defense often prevents a stronger side from attacking freely."
+    },
+    {
+      "id": "essential-0137",
+      "source": "essential",
+      "heading": "6.3 King safety, defense and planning",
+      "text": "- **P27 — Weakness and target selection.** Prefer attainable targets that cannot easily be defended or repaired. Do not attack a theoretical weakness if reaching it costs more than it is worth."
+    },
+    {
+      "id": "essential-0138",
+      "source": "essential",
+      "heading": "6.3 King safety, defense and planning",
+      "text": "- **P28 — Two weaknesses.** Stretch a defender by creating or attacking a second weakness when the first alone cannot be converted. Avoid allowing tactical counterplay while switching targets."
+    },
+    {
+      "id": "essential-0139",
+      "source": "essential",
+      "heading": "6.3 King safety, defense and planning",
+      "text": "- **P29 — Restriction and maneuvering.** Limit opposing activity, improve piece placement and prepare a favorable break. A useful waiting move maintains flexibility rather than wasting time."
+    },
+    {
+      "id": "essential-0140",
+      "source": "essential",
+      "heading": "6.3 King safety, defense and planning",
+      "text": "- **P30 — Plan formation.** Evaluate what is favorable, choose a realistic objective, identify the pieces needed and plan the pawn breaks or routes that support it. Re-evaluate when the opponent changes the position."
+    },
+    {
+      "id": "essential-0141",
+      "source": "essential",
+      "heading": "6.3 King safety, defense and planning",
+      "text": "**Mastery checkpoint:** Explain a plan using at least two features of the actual position, predict the opponent's likely counterplay, and identify a concrete candidate move that supports the plan."
+    },
+    {
+      "id": "essential-0142",
+      "source": "essential",
+      "heading": "7.1 Basic mating technique",
+      "text": "- **E01 — King and queen versus king.** Restrict the enemy king, progressively shrink its available area, bring your king into support and mate at the edge. Avoid stalemate while restricting the king."
+    },
+    {
+      "id": "essential-0143",
+      "source": "essential",
+      "heading": "7.1 Basic mating technique",
+      "text": "- **E02 — King and rook versus king.** Use the rook to cut off territory and the king to support the shrinking barrier. Drive the enemy king to an edge, then mate with king support."
+    },
+    {
+      "id": "essential-0144",
+      "source": "essential",
+      "heading": "7.1 Basic mating technique",
+      "text": "- **E03 — Material and mate potential.** King and two bishops versus king and king, bishop and knight versus king can force mate with correct play. The latter is advanced and lower priority than pawn and rook endings. King and two knights against a bare king generally cannot force mate."
+    },
+    {
+      "id": "essential-0145",
+      "source": "essential",
+      "heading": "7.1 Basic mating technique",
+      "text": "- **E04 — Stalemate awareness.** Before a non-checking move in a dominant position, verify the opponent has a legal reply. Promote carefully when extra queens unnecessarily eliminate escape squares."
+    },
+    {
+      "id": "essential-0146",
+      "source": "essential",
+      "heading": "7.2 King and pawn endings",
+      "text": "- **E05 — Active king.** When immediate mating dangers diminish, the king becomes a strong attacking and defensive piece. Centralize or approach key targets when safe."
+    },
+    {
+      "id": "essential-0147",
+      "source": "essential",
+      "heading": "7.2 King and pawn endings",
+      "text": "- **E06 — Opposition.** In direct opposition, kings face each other along a rank or file with one square between them. The side not to move often has the ability to force the other to yield ground, but the objective and pawn placement determine its value. Distant and diagonal forms also exist."
+    },
+    {
+      "id": "essential-0148",
+      "source": "essential",
+      "heading": "7.2 King and pawn endings",
+      "text": "- **E07 — Key squares.** Squares the stronger king can occupy to guarantee promotion in specified king-and-pawn positions with correct play. Their locations depend on the pawn's rank, file and position; rook pawns have special exceptions."
+    },
+    {
+      "id": "essential-0149",
+      "source": "essential",
+      "heading": "7.2 King and pawn endings",
+      "text": "- **E08 — Rule of the square.** Imagine a square extending from an advancing pawn to its promotion rank. In a simple unassisted pawn race, a defending king that can enter the square on its turn can generally catch the pawn. Account for initial double moves, blockers and tactical interference."
+    },
+    {
+      "id": "essential-0150",
+      "source": "essential",
+      "heading": "7.2 King and pawn endings",
+      "text": "- **E09 — Zugzwang.** The obligation to move worsens a position; a player would prefer to pass if that were legal. Common in king-and-pawn and other endings, not simply any forced loss."
+    },
+    {
+      "id": "essential-0151",
+      "source": "essential",
+      "heading": "7.2 King and pawn endings",
+      "text": "- **E10 — Triangulation.** Use a three-move king maneuver or analogous sequence to return to a strategically equivalent position with the move transferred to the opponent, often creating zugzwang."
+    },
+    {
+      "id": "essential-0152",
+      "source": "essential",
+      "heading": "7.2 King and pawn endings",
+      "text": "- **E11 — Outside passed pawn.** A distant passer can distract the defending king while the attacking king wins pawns elsewhere. Calculate whether the opponent can ignore it or race to promotion."
+    },
+    {
+      "id": "essential-0153",
+      "source": "essential",
+      "heading": "7.2 King and pawn endings",
+      "text": "- **E12 — Pawn race.** Compare both sides' promotion times, king routes and checking promotions. The first promotion is not always decisive; calculate the exact resulting position."
+    },
+    {
+      "id": "essential-0154",
+      "source": "essential",
+      "heading": "7.2 King and pawn endings",
+      "text": "- **E13 — Rook pawn exceptions.** A defending king in the appropriate corner may draw king-and-rook-pawn endings even against a more active king. Wrong-colored bishop plus rook pawn is a famous example when the defender reaches the promotion corner."
+    },
+    {
+      "id": "essential-0155",
+      "source": "essential",
+      "heading": "7.3 Rook and minor-piece endings",
+      "text": "- **E14 — Active rook.** A rook often belongs behind a passed pawn, friendly or enemy, where it can support or restrain it. Side attacks and cutting off the king may be better in some positions."
+    },
+    {
+      "id": "essential-0156",
+      "source": "essential",
+      "heading": "7.3 Rook and minor-piece endings",
+      "text": "- **E15 — Lucena position.** A fundamental winning rook-and-pawn ending pattern: the stronger king is advanced in front of a non-rook passer, the enemy king is cut off, and the rook can build a bridge to shield the king from checks. Exact setup matters."
+    },
+    {
+      "id": "essential-0157",
+      "source": "essential",
+      "heading": "7.3 Rook and minor-piece endings",
+      "text": "- **E16 — Philidor position.** A fundamental drawing rook-and-pawn pattern: with the defending king in front of the pawn, use the rook on the appropriate third rank from the defender's perspective to restrict the attacking king, then give rear checks after the pawn advances. The classic defense has specific positional prerequisites."
+    },
+    {
+      "id": "essential-0158",
+      "source": "essential",
+      "heading": "7.3 Rook and minor-piece endings",
+      "text": "- **E17 — Opposite-colored bishops.** Pure bishop endings with opposite-colored bishops are frequently drawish even with material imbalances because each bishop controls squares the other cannot challenge. In middlegames with other pieces, opposite-colored bishops may strengthen attacks instead."
+    },
+    {
+      "id": "essential-0159",
+      "source": "essential",
+      "heading": "7.3 Rook and minor-piece endings",
+      "text": "- **E18 — Knight versus bishop.** Knights may excel in restricted structures and on stable outposts; bishops can work across both wings and on open diagonals. Compare the actual pawn structure and targets."
+    },
+    {
+      "id": "essential-0160",
+      "source": "essential",
+      "heading": "7.3 Rook and minor-piece endings",
+      "text": "- **E19 — Fortresses.** A defensible configuration the stronger side cannot penetrate with best play. Material and engine evaluations alone do not prove a win."
+    },
+    {
+      "id": "essential-0161",
+      "source": "essential",
+      "heading": "7.3 Rook and minor-piece endings",
+      "text": "- **E20 — Conversion and drawing resources.** With an advantage, reduce unnecessary risks, activate the king and preserve winning chances. When worse, look for activity, repetition, stalemate, exchanges into drawn endings and fortresses rather than resigning automatically."
+    },
+    {
+      "id": "essential-0162",
+      "source": "essential",
+      "heading": "7.3 Rook and minor-piece endings",
+      "text": "**Mastery checkpoint:** Mate with king and queen and king and rook; solve opposition and pawn-race exercises; recognize common rook-endgame positions and explain what creates their win or draw."
+    },
+    {
+      "id": "essential-0163",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A01 — Time management.** Spend more time when the position changes sharply or several plausible candidates exist. Avoid burning most of your clock on familiar opening moves or hopelessly exhaustive calculations."
+    },
+    {
+      "id": "essential-0164",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A02 — Playing the position.** A rating, opponent personality or prior result may inform practical choices but does not change legal moves or prove the current evaluation."
+    },
+    {
+      "id": "essential-0165",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A03 — Elo.** Ratings estimate relative playing strength within a population. They are not a checklist of concepts mastered. Online, over-the-board, engine and custom game ratings are not automatically interchangeable."
+    },
+    {
+      "id": "essential-0166",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A04 — Engine evaluation.** A numerical score commonly estimates advantage in pawn-related units; an engine may use a calibrated scale. A mate score indicates a predicted forced mate within a search result. An evaluation is not a guarantee, and perspective must be specified."
+    },
+    {
+      "id": "essential-0167",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A05 — Best move vs. practical move.** Several moves may be viable. A practical choice can prioritize manageable calculation or time constraints, but a losing tactic cannot be excused merely by calling it practical."
+    },
+    {
+      "id": "essential-0168",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A06 — Analyze without assistance first.** Review the game, mark critical decisions, reconstruct what you were thinking and propose alternatives before consulting an engine."
+    },
+    {
+      "id": "essential-0169",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A07 — Learn from errors.** Separate missed threats, rule gaps, visualization errors, tactical pattern gaps, strategic misunderstandings and clock trouble. Find the earliest meaningful mistake, not just the final blunder."
+    },
+    {
+      "id": "essential-0170",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A08 — Engine-assisted review.** Compare candidate moves, inspect relevant variations and verify the reason an alternative works. Do not memorize unexplained evaluation swings."
+    },
+    {
+      "id": "essential-0171",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A09 — Deliberate practice.** Study a concept, solve varied examples, revisit it after a delay, and look for independent application in real games. Mixed practice prevents recognition based solely on a puzzle label."
+    },
+    {
+      "id": "essential-0172",
+      "source": "essential",
+      "heading": "8. Practical play, analysis and ratings",
+      "text": "- **A10 — Fair play.** Do not use external assistance in games where it is prohibited. Training and explicitly assisted modes are separate from independent performance measurements."
+    },
+    {
+      "id": "advanced-0001",
+      "source": "advanced",
+      "heading": "ADV-A01 — Critical positions",
+      "text": "A critical position is one where the decision has unusually large consequences or where a previously useful plan may cease to apply. Examples include an irreversible pawn break, an exchange of queens, an exposed king, an unstable tactical balance, or a transition into a pawn ending."
+    },
+    {
+      "id": "advanced-0002",
+      "source": "advanced",
+      "heading": "ADV-A01 — Critical positions",
+      "text": "Spend time where it can change the decision. Not every quiet position requires a long search; not every forcing position is simple. Identify which moves change the structure, material, king safety, or available counterplay. Compare the consequences of acting now with waiting one move."
+    },
+    {
+      "id": "advanced-0003",
+      "source": "advanced",
+      "heading": "ADV-A02 — Candidate generation and pruning",
+      "text": "Generate candidates according to the position, not a predetermined number. Begin with forced responses if in check, then consider forcing opportunities, responses to threats, quiet improvements, pawn breaks, sacrifices and simplifications. Include at least one plausible alternative when time and position warrant it."
+    },
+    {
+      "id": "advanced-0004",
+      "source": "advanced",
+      "heading": "ADV-A02 — Candidate generation and pruning",
+      "text": "Checks, captures and threats are a useful search order, but a check is not automatically good. A quiet move that removes a defender, blocks a flight square, or creates an unavoidable threat may be more forcing in practice."
+    },
+    {
+      "id": "advanced-0005",
+      "source": "advanced",
+      "heading": "ADV-A02 — Candidate generation and pruning",
+      "text": "Prune a candidate only after identifying a sufficient reason: a tactical refutation, an inferior resulting position, or a clearer alternative. Avoid dismissing unusual moves simply because they look unnatural."
+    },
+    {
+      "id": "advanced-0006",
+      "source": "advanced",
+      "heading": "ADV-A03 — Adversarial calculation",
+      "text": "For each candidate, ask what the opponent would most want to play. Search for the strongest defensive reply, not a cooperative line. A combination is sound only if the relevant alternatives have been accounted for to an adequate horizon."
+    },
+    {
+      "id": "advanced-0007",
+      "source": "advanced",
+      "heading": "ADV-A03 — Adversarial calculation",
+      "text": "A useful manual search loop:"
+    },
+    {
+      "id": "advanced-0008",
+      "source": "advanced",
+      "heading": "ADV-A03 — Adversarial calculation",
+      "text": "1. State the intended outcome of the candidate. 2. Identify the opponent's strongest forcing and quiet replies. 3. Follow the most dangerous branches until a meaningful evaluation is possible. 4. Return to the original position before testing another candidate. 5. Compare results under best resistance; perform a final blunder check."
+    },
+    {
+      "id": "advanced-0009",
+      "source": "advanced",
+      "heading": "ADV-A03 — Adversarial calculation",
+      "text": "Do not claim a forced win merely because one winning variation exists. If you cannot adequately resolve a branch, record uncertainty and choose based on available evidence."
+    },
+    {
+      "id": "advanced-0010",
+      "source": "advanced",
+      "heading": "ADV-A04 — Visualization and calculation hygiene",
+      "text": "Track captures, empty squares, king locations, promotion possibilities and changes in attack lines mentally. Recalculate from the root when a branch becomes confused. A tactical sequence can change the legal availability of en passant or castling and can expose a previously blocked attack."
+    },
+    {
+      "id": "advanced-0011",
+      "source": "advanced",
+      "heading": "ADV-A04 — Visualization and calculation hygiene",
+      "text": "Avoid phantom defenders: pieces may have been captured, pinned or diverted in a calculated line. Conversely, do not assume an absolutely pinned piece ceases to attack squares for king-safety purposes. At the end of a variation, check whose turn it is and whether the position is stable enough to evaluate."
+    },
+    {
+      "id": "advanced-0012",
+      "source": "advanced",
+      "heading": "ADV-A05 — Intermezzo and move-order tactics",
+      "text": "An intermediate move (zwischenzug) interrupts an apparently forced sequence. A player may give check, threaten something more valuable, remove a defender, or change the tactical geometry before making the expected recapture."
+    },
+    {
+      "id": "advanced-0013",
+      "source": "advanced",
+      "heading": "ADV-A05 — Intermezzo and move-order tactics",
+      "text": "At every forced-looking recapture, test alternative checks, captures and threats. When defending, ask whether your opponent has an intermediate move that invalidates an automatic response. Related techniques include counterchecks, interposition, desperado captures and delayed recapture."
+    },
+    {
+      "id": "advanced-0014",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "Advanced combinations often combine basic motifs. A clearance sacrifice can open a file for a rook; a deflection can remove a defender; a subsequent quiet move can threaten mate on several squares. The named pattern is an explanation, not proof that it works."
+    },
+    {
+      "id": "advanced-0015",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "Recognize these additional mechanisms:"
+    },
+    {
+      "id": "advanced-0016",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "- **X-ray:** pressure through an intervening piece; removal or relocation may expose the target."
+    },
+    {
+      "id": "advanced-0017",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "- **Interference:** block a line connecting a defender to its task."
+    },
+    {
+      "id": "advanced-0018",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "- **Overloading:** exploit a defender's inability to satisfy multiple incompatible obligations."
+    },
+    {
+      "id": "advanced-0019",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "- **Decoy versus deflection:** lure a piece onto a harmful square versus draw it away from a necessary duty."
+    },
+    {
+      "id": "advanced-0020",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "- **Clearance:** vacate a square, rank, file or diagonal for another piece."
+    },
+    {
+      "id": "advanced-0021",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "- **Desperado:** obtain value with a piece likely to be lost, often during mutual attacks."
+    },
+    {
+      "id": "advanced-0022",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "- **Cross-check:** answer check with a legal move that also gives check."
+    },
+    {
+      "id": "advanced-0023",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "- **Windmill:** repeated discovered checks allowing the checking side to make useful moves between checks."
+    },
+    {
+      "id": "advanced-0024",
+      "source": "advanced",
+      "heading": "ADV-A06 — Compound tactical motifs",
+      "text": "- **Domination:** restrict a piece until safe destinations are unavailable, even without attacking it directly."
+    },
+    {
+      "id": "advanced-0025",
+      "source": "advanced",
+      "heading": "ADV-A07 — Quiet moves and threats",
+      "text": "A quiet move may be tactically decisive if it creates a threat the opponent cannot adequately meet. Calculate the threatened continuation, then test captures of the threatening piece, counterchecks, flight-square creation, defender additions and exchanges. A threat is only useful if it is real and timely."
+    },
+    {
+      "id": "advanced-0026",
+      "source": "advanced",
+      "heading": "ADV-A08 — Sacrifice classification",
+      "text": "A temporary sacrifice regains material by a concrete sequence. A positional sacrifice seeks durable compensation such as superior activity, control, or a passed pawn. A speculative sacrifice has unclear objective soundness but may create practical difficulties. Do not confuse these categories."
+    },
+    {
+      "id": "advanced-0027",
+      "source": "advanced",
+      "heading": "ADV-A08 — Sacrifice classification",
+      "text": "Evaluate the minimum guaranteed compensation, the opponent's safest defensive setup, the duration of the initiative, and whether the material can be returned to neutralize the attack. A sacrifice that wins against one natural reply but loses against a readily available defense is not a forced combination."
+    },
+    {
+      "id": "advanced-0028",
+      "source": "advanced",
+      "heading": "ADV-A09 — Elimination and comparison",
+      "text": "Sometimes proving the best move directly is expensive. Eliminate moves that fail tactically or reach an unacceptable ending, then compare the surviving choices. Compare two lines at a meaningful endpoint, not merely by counting checks or captures. In a tactical emergency, prioritize staying within viable positions over searching endlessly for perfection."
+    },
+    {
+      "id": "advanced-0029",
+      "source": "advanced",
+      "heading": "ADV-B01 — Static and dynamic factors",
+      "text": "Static factors tend to persist: material, pawn skeleton, durable weak squares, structural majorities. Dynamic factors may vanish quickly: lead in development, initiative, exposed king, temporary piece coordination. Their relative weight is position-dependent."
+    },
+    {
+      "id": "advanced-0030",
+      "source": "advanced",
+      "heading": "ADV-B01 — Static and dynamic factors",
+      "text": "When you hold a temporary advantage, determine how to convert it into mate, material, structural damage or lasting activity before the opponent consolidates. When your advantage is durable, avoid unnecessary concessions simply to make something happen. Temporary and permanent are not absolute categories; a pawn break can radically change a seemingly permanent feature."
+    },
+    {
+      "id": "advanced-0031",
+      "source": "advanced",
+      "heading": "ADV-B02 — Imbalance-based evaluation",
+      "text": "Evaluate material, king safety, activity, pawn structure, space, squares and files, initiative, and plausible transitions. Compare the two sides rather than cataloging isolated strengths. A bishop pair is more valuable if diagonals can open; a knight outpost matters if the knight influences important squares and cannot cheaply be exchanged."
+    },
+    {
+      "id": "advanced-0032",
+      "source": "advanced",
+      "heading": "ADV-B02 — Imbalance-based evaluation",
+      "text": "Ask three questions: What is the most important imbalance? Who can exploit it first? What would change the answer? This produces a plan rather than a verbal inventory."
+    },
+    {
+      "id": "advanced-0033",
+      "source": "advanced",
+      "heading": "ADV-B03 — Prophylaxis",
+      "text": "Prophylaxis is anticipating and limiting the opponent's intentions before they become dangerous. Identify the opponent's most desirable pawn break, invasion, exchange or piece improvement. Decide whether it needs to be prevented, rendered harmless, or allowed in exchange for a superior continuation."
+    },
+    {
+      "id": "advanced-0034",
+      "source": "advanced",
+      "heading": "ADV-B03 — Prophylaxis",
+      "text": "A prophylactic move need not be passive. It can improve a piece while denying counterplay. Excessive prevention, however, may waste time against threats that are not real. In Piece Between Worlds, this is a particularly useful strategic and thematic concept: restriction of another player's choices can be a powerful move without being a direct attack."
+    },
+    {
+      "id": "advanced-0035",
+      "source": "advanced",
+      "heading": "ADV-B04 — Restriction, blockade and domination",
+      "text": "Restrict enemy mobility by controlling destinations, fixing pawns, denying freeing breaks and occupying key squares. A blockade stops a pawn or chain from advancing, often using a piece on the square directly ahead of it. A blockading knight may simultaneously attack other squares, but another piece may be better suited in a specific position."
+    },
+    {
+      "id": "advanced-0036",
+      "source": "advanced",
+      "heading": "ADV-B04 — Restriction, blockade and domination",
+      "text": "Restriction is valuable when it prevents meaningful activity, not when it merely reduces the number of legal moves. Maintain flexibility and avoid creating a prison for your own pieces."
+    },
+    {
+      "id": "advanced-0037",
+      "source": "advanced",
+      "heading": "ADV-B05 — Principle of two weaknesses",
+      "text": "A defender may be able to protect one target indefinitely. Creating a second weakness, ideally far from the first, can force the defender to stretch resources beyond their ability to coordinate. Shift pressure between targets and preserve access routes."
+    },
+    {
+      "id": "advanced-0038",
+      "source": "advanced",
+      "heading": "ADV-B05 — Principle of two weaknesses",
+      "text": "The second weakness can be a pawn, a vulnerable king, an entry square or a passed pawn threat. Do not create one by giving up the first advantage or allowing a decisive counterattack."
+    },
+    {
+      "id": "advanced-0039",
+      "source": "advanced",
+      "heading": "ADV-B06 — Fixing and attacking targets",
+      "text": "A weak pawn is not necessarily exploitable if it can advance, exchange, or cannot be attacked safely. Fix the target when appropriate, occupy the relevant file or diagonal, and only then increase pressure. Assess the number of attackers and defenders, tactical resources, and whether the defending pieces are tied down in a useful way."
+    },
+    {
+      "id": "advanced-0040",
+      "source": "advanced",
+      "heading": "ADV-B07 — Transforming advantages",
+      "text": "An advantage need not be preserved in its original form. Trade a strong knight for a structural weakness, give up a pawn to activate a rook, exchange queens to enter a favorable ending, or return material to extinguish counterplay. Evaluate the resulting position rather than treating the original advantage as sacred."
+    },
+    {
+      "id": "advanced-0041",
+      "source": "advanced",
+      "heading": "ADV-B08 — Positional sacrifice and compensation",
+      "text": "An exchange sacrifice trades a rook for a minor piece, potentially gaining pawns, a dominant outpost, open lines or control of a color complex. A pawn sacrifice may secure development or remove a blockade. Evaluate compensation by concrete access, threats and persistence; do not equate attractive geometry with objective equality."
+    },
+    {
+      "id": "advanced-0042",
+      "source": "advanced",
+      "heading": "ADV-B09 — Space and tension",
+      "text": "Space can restrict opposing pieces and permit maneuvering behind the pawn front. It also risks overextension and leaves weakened squares when pawns advance. Preserve tension if its existence restricts the opponent or retains favorable options. Release it when the resulting structure or tactical sequence benefits you. Avoid automatic captures merely because a pawn is attacked."
+    },
+    {
+      "id": "advanced-0043",
+      "source": "advanced",
+      "heading": "ADV-B10 — Good and bad simplification",
+      "text": "A trade is favorable if the resulting position serves your objective. Trading pieces while materially ahead can reduce opposing counterplay, but a technically drawn pawn ending or opposite-colored bishop ending may squander the win. Trading while behind may help reach a theoretical draw. Evaluate which pieces remain, not only which disappear."
+    },
+    {
+      "id": "advanced-0044",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "Pawn structure provides a map of likely plans; piece placement and tactics determine whether those plans are available. The following are typical ideas, never forced prescriptions. A structure may arise by transposition from multiple openings."
+    },
+    {
+      "id": "advanced-0045",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ID | Structure | Typical plans for the side with the named feature or White where specified | Typical opposition and caveats |"
+    },
+    {
+      "id": "advanced-0046",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "|---|---|---|---|"
+    },
+    {
+      "id": "advanced-0047",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C01 | Isolated queen's pawn (IQP) | Active pieces, open/semi-open lines, central d-pawn advance when justified, attacks against king | Blockade the pawn, exchange active pieces, pressure the isolated pawn. IQP endgames vary with activity. |"
+    },
+    {
+      "id": "advanced-0048",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C02 | Hanging pawns | Use central space, maintain mobility, prepare one pawn advance to create a passer or open lines | Force an unfavorable advance, attack the base or blockade the resulting isolated pawn. |"
+    },
+    {
+      "id": "advanced-0049",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C03 | Carlsbad | White minority attack with b4–b5, or central e4 break or kingside play | Black seeks active piece play, timely central breaks or kingside chances. Do not force a minority attack against immediate threats. |"
+    },
+    {
+      "id": "advanced-0050",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C04 | French Advance chain | White has e5/d4 space; kingside play and reinforcement of the center may be useful | Black often attacks d4 with ...c5 and e5 with ...f6 where justified. Timing and king safety matter. |"
+    },
+    {
+      "id": "advanced-0051",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C05 | King's Indian locked center | White often seeks queenside expansion or a c-file break | Black often pursues ...f5 and kingside play. Concrete attack speed and central counterplay decide. |"
+    },
+    {
+      "id": "advanced-0052",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C06 | Maróczy Bind | White c4/e4 pawns restrain ...d5; improve pieces and preserve control | Black seeks freeing ...b5 or ...d5, exchanges to relieve congestion, and targets overextended pawns. |"
+    },
+    {
+      "id": "advanced-0053",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C07 | Hedgehog | Compact side retains flexible pieces and prepares ...b5 or ...d5 | Space-owning side restricts breaks, avoids premature overextension and may exploit weak pawns. |"
+    },
+    {
+      "id": "advanced-0054",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C08 | Benoni | White's d5 pawn and central/queenside space can support e5 or other breakthroughs | Black often seeks queenside majority play, ...b5 and active diagonals. Variations differ substantially. |"
+    },
+    {
+      "id": "advanced-0055",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C09 | Stonewall | Central e5 outpost for White (e4 for Black), kingside attacking chances | Exploit the weakened central square on the other color and restricted bishop; open lines when appropriate. |"
+    },
+    {
+      "id": "advanced-0056",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C10 | Open center | Development, active bishops, open files, king safety, tactical play | An activity advantage can outweigh a pawn; prevent direct invasion and avoid neglecting development. |"
+    },
+    {
+      "id": "advanced-0057",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C11 | Symmetrical structure | Seek a favorable break, more active pieces, or better king placement | Symmetry is not a draw by itself; tempo and piece placement may matter greatly. |"
+    },
+    {
+      "id": "advanced-0058",
+      "source": "advanced",
+      "heading": "C. Pawn structures and strategic plans",
+      "text": "| ADV-C12 | Connected passed pawns | Advance with coordination; use one pawn to support the other and restrict enemy pieces | Blockade before advancement, attack the base, seek counterplay or a timely sacrifice. |"
+    },
+    {
+      "id": "advanced-0059",
+      "source": "advanced",
+      "heading": "ADV-C13 — Pawn-break readiness",
+      "text": "Before a break, identify what will be opened and who benefits. Analyze captures, non-captures, pawn advances and tactical counterblows. Consider the position of both kings, rook access to newly opened files, resulting weak squares, potential passed pawns and whether pieces support the new structure."
+    },
+    {
+      "id": "advanced-0060",
+      "source": "advanced",
+      "heading": "ADV-C13 — Pawn-break readiness",
+      "text": "A break may be sound now but unavailable later. Sometimes the correct move is preparation; sometimes preparation lets the opponent prevent it. In closed positions, understanding both sides' freeing breaks is essential."
+    },
+    {
+      "id": "advanced-0061",
+      "source": "advanced",
+      "heading": "ADV-C14 — Pawn-chain bases and undermining",
+      "text": "Attacking the base of a pawn chain can destabilize the chain. Attacking its head can also be correct when it opens lines or removes a space advantage. Determine which supporting pawns can be removed or advanced and whether your attack creates a dangerous passed pawn. Do not apply the base rule mechanically."
+    },
+    {
+      "id": "advanced-0062",
+      "source": "advanced",
+      "heading": "ADV-C15 — Minority attacks and majorities",
+      "text": "A minority attack uses fewer pawns to undermine a larger opposing group. It often creates a fixed backward or isolated pawn rather than an immediate passed pawn. In Carlsbad positions, White's b-pawn advance commonly targets Black's queenside formation; the exact outcome depends on captures and replies."
+    },
+    {
+      "id": "advanced-0063",
+      "source": "advanced",
+      "heading": "ADV-C15 — Minority attacks and majorities",
+      "text": "A pawn majority can produce a passed pawn in suitable circumstances. An outside majority may be especially valuable in a king ending because an outside passer can draw the opposing king away. Compare mobility and structural defects; merely counting pawns on a wing is insufficient."
+    },
+    {
+      "id": "advanced-0064",
+      "source": "advanced",
+      "heading": "ADV-C16 — Weak color complexes",
+      "text": "Pawn moves can permanently reduce control of squares of a given color. If the bishop that could defend those squares is absent, the weakness may become more serious. Knights, queens and pawns can also exploit or repair color complexes. Look for routes to entry squares, not just visually empty squares."
+    },
+    {
+      "id": "advanced-0065",
+      "source": "advanced",
+      "heading": "ADV-C17 — Reserve tempi and pawn timing",
+      "text": "A pawn move may preserve or consume a waiting move that matters in a later zugzwang. In king and pawn endings, calculate the timing of each advance and the exact side to move at critical squares. In the middlegame, retain flexible pawn moves unless advancing creates a justified improvement."
+    },
+    {
+      "id": "advanced-0066",
+      "source": "advanced",
+      "heading": "ADV-D01 — The worst-placed piece",
+      "text": "When no forcing tactic or urgent threat exists, identify the piece contributing least to your current plan. Determine where it belongs and how to reach that square safely. Improving the worst piece is a strong default in quiet positions, not a reason to ignore a winning break or imminent attack."
+    },
+    {
+      "id": "advanced-0067",
+      "source": "advanced",
+      "heading": "ADV-D02 — Knight maneuvering and permanent outposts",
+      "text": "A strong knight square is difficult for enemy pawns to challenge and relevant to the game. Plan routes by working backward from the destination; compare alternative routes for tempo, vulnerability and interference with friendly pieces. A beautiful knight on the rim is still poor if it influences nothing important."
+    },
+    {
+      "id": "advanced-0068",
+      "source": "advanced",
+      "heading": "ADV-D02 — Knight maneuvering and permanent outposts",
+      "text": "An outpost is not permanent merely because a pawn cannot attack it immediately. A future pawn break, favorable minor-piece exchange or tactical sequence may undermine it."
+    },
+    {
+      "id": "advanced-0069",
+      "source": "advanced",
+      "heading": "ADV-D03 — Bishop quality and bishop pair",
+      "text": "A bishop is often described as bad when its own pawns occupy its color and restrict it. But a nominally bad bishop may defend crucial targets or operate outside the chain. Improve it via pawn breaks, maneuvering, or a favorable exchange. The bishop pair becomes more powerful when the board opens and both color complexes are relevant; it is not an automatic advantage regardless of structure."
+    },
+    {
+      "id": "advanced-0070",
+      "source": "advanced",
+      "heading": "ADV-D04 — Rook coordination and invasion",
+      "text": "Open files matter when they lead somewhere. Occupy entry squares, double rooks when useful, and coordinate with other pieces. Seventh-rank invasion can attack pawns and restrict the king. A rook lift may transfer pressure across a rank, but it takes time and can leave the back rank vulnerable."
+    },
+    {
+      "id": "advanced-0071",
+      "source": "advanced",
+      "heading": "ADV-D04 — Rook coordination and invasion",
+      "text": "Do not fight for a file solely because it is open; a blocked entry square may make it irrelevant. Sometimes conceding a file is correct if the opponent has no effective invasion."
+    },
+    {
+      "id": "advanced-0072",
+      "source": "advanced",
+      "heading": "ADV-D05 — Queen placement and batteries",
+      "text": "The queen is strongest when it combines attacking power with safety from tempo-gaining attacks. Place it where it supports threats, defends key points and coordinates with pieces. Batteries align major pieces or a queen and bishop toward a target; verify that the lines can actually open. A queen can be trapped by apparently minor restrictions."
+    },
+    {
+      "id": "advanced-0073",
+      "source": "advanced",
+      "heading": "ADV-D06 — Exchange selection and piece asymmetry",
+      "text": "Trade the opponent's most important attacker, blockader or defender when the resulting position benefits you. Preserve your piece that enables your plan. Evaluate knight versus bishop, bishop pair versus rook and pawns, or queen versus multiple pieces through king safety, passed pawns, mobility and coordination rather than nominal material alone."
+    },
+    {
+      "id": "advanced-0074",
+      "source": "advanced",
+      "heading": "ADV-D07 — Maneuvering and regrouping",
+      "text": "A retreat can improve a piece if it opens routes or removes it from an unfavorable exchange. In quiet positions, identify a destination and sequence maneuvers while checking the opponent's counterplan at each step. Do not assume you have three free moves because the center looks closed."
+    },
+    {
+      "id": "advanced-0075",
+      "source": "advanced",
+      "heading": "ADV-E01 — Initiative versus attack",
+      "text": "The initiative is the ability to dictate the immediate course of play through credible threats. It does not require a direct attack on the king. An attack is one use of initiative; forcing a structural concession or favorable ending is another. Count the opponent's useful replies, not simply your number of threats."
+    },
+    {
+      "id": "advanced-0076",
+      "source": "advanced",
+      "heading": "ADV-E02 — Development advantage and opening the center",
+      "text": "When the opposing king remains central and your pieces are better developed, opening lines may exploit the lead before it disappears. Check whether your own king is safe, whether the opponent can close the center, and whether a tactical sequence actually opens the intended files. Development is temporary; convert it before it evaporates."
+    },
+    {
+      "id": "advanced-0077",
+      "source": "advanced",
+      "heading": "ADV-E03 — Attack prerequisites",
+      "text": "A sound king attack often relies on accessible lines, sufficient attacking pieces, weakened shelter, restricted defenders and time. Compare attackers' actual ability to enter the position with defenders' resources. Calculate the defender's escapes, exchanges, counterchecks and central breaks. Do not sacrifice just because the king has moved a pawn."
+    },
+    {
+      "id": "advanced-0078",
+      "source": "advanced",
+      "heading": "ADV-E04 — Opposite-side castling and racing attacks",
+      "text": "With kings on opposite wings, pawn advances may attack the opposing shelter while leaving your own king relatively intact. Speed, open files, piece development and central tactics matter more than the number of pawns advanced. Sometimes defending a single move gains time by preventing a decisive threat; sometimes a central break defeats the entire flank attack."
+    },
+    {
+      "id": "advanced-0079",
+      "source": "advanced",
+      "heading": "ADV-E05 — Sacrifices on the king's shelter",
+      "text": "Typical sacrifices on h7/h2, g7/g2 or f7/f2 aim to remove defenders, expose the king or open lines. The Greek Gift usually involves Bxh7+ or ...Bxh2+, followed by knight and queen access in favorable circumstances. The king may decline the sacrifice, flee, or defend successfully. Confirm specific continuations and the availability of supporting pieces; do not teach the motif as universally sound."
+    },
+    {
+      "id": "advanced-0080",
+      "source": "advanced",
+      "heading": "ADV-E06 — Attacking with a local superiority",
+      "text": "A numerical superiority on one wing can create mating or invasion chances, but piece quality and line access determine effectiveness. A rook behind closed pawns is not yet an attacker. Redirect inactive pieces, prevent reinforcement, and calculate when opening the position helps the defender."
+    },
+    {
+      "id": "advanced-0081",
+      "source": "advanced",
+      "heading": "ADV-E07 — Converting an attack into another advantage",
+      "text": "An attack need not end in checkmate. If the defender can survive only by conceding material, structure, a favorable ending or a lasting initiative, that may be the best conversion. Do not reject a reliable gain to chase a spectacular but uncertain finish."
+    },
+    {
+      "id": "advanced-0082",
+      "source": "advanced",
+      "heading": "ADV-E08 — Consolidation after winning material",
+      "text": "After gaining material, the opponent may have temporary activity or threats. Neutralize their most dangerous resources, complete development, improve king safety and seek favorable exchanges. Avoid grabbing a second pawn if the first gain has already made a stable win possible. Winning material is not the same as winning the game."
+    },
+    {
+      "id": "advanced-0083",
+      "source": "advanced",
+      "heading": "ADV-F01 — Threat diagnosis",
+      "text": "Distinguish a forced threat from an apparent one. Ask what the opponent actually threatens if you do nothing and whether the threatened continuation is legal, sound and urgent. Consider captures of attackers, exchanges, interpositions, king relocation, extra defenders, counterthreats and preventive changes to the pawn structure."
+    },
+    {
+      "id": "advanced-0084",
+      "source": "advanced",
+      "heading": "ADV-F02 — Active defense and counterplay",
+      "text": "A passive defender may have no way to improve while the attacker can accumulate pressure. Active defense creates threats, seeks freeing breaks, activates rooks, or contests the opponent's coordination. If immediate mate is threatened, however, counterplay only works if it adequately answers the threat or forces a superior result."
+    },
+    {
+      "id": "advanced-0085",
+      "source": "advanced",
+      "heading": "ADV-F03 — Returning material",
+      "text": "Giving back some or all of a material advantage can eliminate dangerous compensation. Exchange attacking pieces, restore king safety, or enter a defensible ending. The relevant comparison is the resulting evaluation, not whether you retain every pawn you won earlier."
+    },
+    {
+      "id": "advanced-0086",
+      "source": "advanced",
+      "heading": "ADV-F04 — Defensive exchanges and defender preservation",
+      "text": "Identify the piece that anchors the defense and the piece that enables the opponent's attack. Trading an attacker may relieve pressure; trading a key defender can be fatal. Compare remaining mating threats, pawn weaknesses, color complexes and endgame prospects after the exchange."
+    },
+    {
+      "id": "advanced-0087",
+      "source": "advanced",
+      "heading": "ADV-F05 — King relocation and shelter",
+      "text": "Castling is not the only method of achieving safety. A king may escape to the other wing, enter the center after queens are exchanged, or remain behind a stable pawn barrier. Calculate the route, checks, pawn breaks and open lines. A pawn push intended to give luft can create exploitable holes; verify the actual threat first."
+    },
+    {
+      "id": "advanced-0088",
+      "source": "advanced",
+      "heading": "ADV-F06 — Fortress and blockade defenses",
+      "text": "A fortress is a setup where the stronger side cannot force progress despite apparent superiority. It may depend on a blockade, protected squares or inability to create a second weakness. Do not label any passive position a fortress: identify what prevents every meaningful breakthrough and whether the defender has sufficient legal waiting moves. Engine evaluations alone may be unreliable in some fortress-like positions; tablebases establish exact results within their coverage."
+    },
+    {
+      "id": "advanced-0089",
+      "source": "advanced",
+      "heading": "ADV-F07 — Perpetual check and repetition",
+      "text": "An ongoing checking mechanism can force a draw through repetition or lead to another drawn outcome. Verify the opponent cannot escape, interpose, exchange queens or reach a winning position. Perpetual check is a tactical mechanism, not an independent automatic result under standard rules."
+    },
+    {
+      "id": "advanced-0090",
+      "source": "advanced",
+      "heading": "ADV-F08 — Stalemate resources and defensive sacrifices",
+      "text": "A player with few legal moves may be able to force stalemate by sacrificing remaining mobile pieces. Check that the king is not in check and all possible legal moves are absent. Other resources include underpromotion, perpetual attacks on pieces, and exchanges into theoretically drawn endings. These ideas are especially important when materially behind."
+    },
+    {
+      "id": "advanced-0091",
+      "source": "advanced",
+      "heading": "ADV-F09 — Practical resistance in objectively worse positions",
+      "text": "Identify the opponent's easiest route to victory, then choose legal resources that complicate or prevent it without unnecessarily worsening the objective position. Preserve activity, create real choices, and seek defensible transitions. A move that relies solely on an opponent missing a trivial tactic is not necessarily good practical resistance."
+    },
+    {
+      "id": "advanced-0092",
+      "source": "advanced",
+      "heading": "ADV-F10 — Defensive strategy as a coherent style",
+      "text": "For a player who prefers to force opponents to approach, the goal is controlled counterplay rather than passivity. Build flexible defenses, contest central breaks, deny entry squares, and maintain pieces capable of counterattacking. Invite trades only when they activate your pieces or open useful lines; a bait is sound only if declining it does not defeat your plan. Avoid confusing a cramped position with a secure one."
+    },
+    {
+      "id": "advanced-0093",
+      "source": "advanced",
+      "heading": "ADV-G01 — Repertoire design",
+      "text": "A repertoire is a connected set of responses and resulting positions, not a collection of memorized move sequences. Build one primary White approach and dependable responses as Black to the main first-move families. Cover plausible sidelines and transpositions rather than only popular main lines. Select structures you enjoy and understand, while deliberately practicing positions that expose your weaknesses."
+    },
+    {
+      "id": "advanced-0094",
+      "source": "advanced",
+      "heading": "ADV-G01 — Repertoire design",
+      "text": "For each opening branch, record the purpose of key moves, opponent's alternatives, typical pawn skeleton, best and worst pieces, freeing breaks, tactical motifs, and typical endgames. Avoid memorizing moves beyond the point where you understand the position they produce."
+    },
+    {
+      "id": "advanced-0095",
+      "source": "advanced",
+      "heading": "ADV-G02 — Move order and transposition",
+      "text": "Different move orders can lead to the same position, but intermediate positions may allow different options. A premature development move can permit a pawn advance, pin or tactical shot that the normal sequence prevents. Compare available replies at each step. Castling rights, en passant availability and side to move are relevant when identifying equivalent positions."
+    },
+    {
+      "id": "advanced-0096",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| Family | Typical strategic questions (variation-dependent) |"
+    },
+    {
+      "id": "advanced-0097",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "|---|---|"
+    },
+    {
+      "id": "advanced-0098",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| Italian Game | Central d4 break, maneuvering with c3/d3, bishop activity, f7 pressure and king safety. |"
+    },
+    {
+      "id": "advanced-0099",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| Ruy Lopez | Pressure on e5, central tension, knight maneuvering, queenside expansion and timing of ...d5. |"
+    },
+    {
+      "id": "advanced-0100",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| Queen's Gambit Declined | Central tension, light-squared bishop development, ...c5 or ...e5 breaks, Carlsbad or IQP transitions. |"
+    },
+    {
+      "id": "advanced-0101",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| Slav and Semi-Slav | Preservation of d5, development of the c8 bishop, central ...c5 or ...e5, queenside pawn retention versus development. |"
+    },
+    {
+      "id": "advanced-0102",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| Sicilian | Asymmetric pawn structure, d-file and c-file activity, central breaks, attack races; no universal plan across all Sicilians. |"
+    },
+    {
+      "id": "advanced-0103",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| French | Pressure on the d4/e5 chain, freeing the c8 bishop, center versus wing play. |"
+    },
+    {
+      "id": "advanced-0104",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| Caro-Kann | Stable central structure and bishop development; timely ...c5 or other freeing breaks, depending on the line. |"
+    },
+    {
+      "id": "advanced-0105",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| King's Indian | Central concessions in exchange for counterattack, timing of flank breaks, handling the locked center. |"
+    },
+    {
+      "id": "advanced-0106",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| Grünfeld | Attacking White's pawn center with pieces and pawn breaks; dynamic rather than purely static evaluation. |"
+    },
+    {
+      "id": "advanced-0107",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| Nimzo-Indian | Pressure on c3, control of e4, potential bishop-pair versus structural compensation. |"
+    },
+    {
+      "id": "advanced-0108",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "| English/Réti | Flexible development, control of central squares from the flanks, transposition management. |"
+    },
+    {
+      "id": "advanced-0109",
+      "source": "advanced",
+      "heading": "ADV-G03 — Opening family plan map",
+      "text": "These are research prompts, not recommendations of specific theoretical moves. Exact opening lines must be validated separately against a current database and analysis engine."
+    },
+    {
+      "id": "advanced-0110",
+      "source": "advanced",
+      "heading": "ADV-G04 — Gambits and prepared novelties",
+      "text": "A gambit offers material for development, initiative, structure or other compensation. Learn how to accept, decline and return the material. A novelty is a move absent from a defined reference dataset, not necessarily an objectively superior move. Use dated opening databases, sample sizes, rating/time-control filters and engine analysis before making novelty or popularity claims."
+    },
+    {
+      "id": "advanced-0111",
+      "source": "advanced",
+      "heading": "ADV-G05 — Exiting theory gracefully",
+      "text": "When an unfamiliar move appears, stop trying to recall a memorized answer. Reassess threats, center, development, king safety and relevant breaks. Ask what changed relative to the position you expected. Punish only genuine inaccuracies; unfamiliar does not mean unsound."
+    },
+    {
+      "id": "advanced-0112",
+      "source": "advanced",
+      "heading": "ADV-G06 — Opening preparation against an opponent",
+      "text": "Review public games available for the intended competition or training. Study recurring structures and decision errors rather than merely selecting obscure traps. Prepare a playable fallback if the opponent deviates. Avoid external assistance during live games where it is prohibited. Use preparation to reach understandable positions, not to replace independent thinking."
+    },
+    {
+      "id": "advanced-0113",
+      "source": "advanced",
+      "heading": "ADV-G07 — Middlegame and endgame transition",
+      "text": "Before an opening exchange or structural change, ask what the resulting middlegame requires. Will a pawn become isolated? Does a bishop become strong or weak? Which side benefits from queens leaving? Which rook file or knight square will matter? This is the bridge from opening memorization to actual opening understanding."
+    },
+    {
+      "id": "advanced-0114",
+      "source": "advanced",
+      "heading": "H. Advanced endgame technique",
+      "text": "Endgames combine strategic judgment with exact calculation. A single tempo or square may change a win into a draw. Use tablebases for exact covered positions and distinguish theoretical positions from superficially similar ones."
+    },
+    {
+      "id": "advanced-0115",
+      "source": "advanced",
+      "heading": "H1. King and pawn endings",
+      "text": "- **ADV-H01 — Key squares:** Identify squares the attacking king must occupy to force promotion under the specific pawn geometry. The rules vary with pawn rank, rook pawns, and blockers. Recalculate rather than applying one diagram everywhere."
+    },
+    {
+      "id": "advanced-0116",
+      "source": "advanced",
+      "heading": "H1. King and pawn endings",
+      "text": "- **ADV-H02 — Opposition, distant opposition and corresponding squares:** Opposition is one means of controlling access. Corresponding squares generalize the idea: a defender may need a specific response square to maintain a blockade. When neither king can penetrate directly, map the available entry routes and responses."
+    },
+    {
+      "id": "advanced-0117",
+      "source": "advanced",
+      "heading": "H1. King and pawn endings",
+      "text": "- **ADV-H03 — Triangulation:** Use a three-move king route to transfer the move to the opponent while recreating the relevant position. Works only where movement geometry and opponent restrictions permit it."
+    },
+    {
+      "id": "advanced-0118",
+      "source": "advanced",
+      "heading": "H1. King and pawn endings",
+      "text": "- **ADV-H04 — Shouldering and body checks:** Use the king to cut off the opposing king's route to a key area. Calculate both kings' travel times, legal adjacency restrictions and pawn races."
+    },
+    {
+      "id": "advanced-0119",
+      "source": "advanced",
+      "heading": "H1. King and pawn endings",
+      "text": "- **ADV-H05 — Breakthroughs and outside passed pawns:** A breakthrough may sacrifice pawns to create an unstoppable passer. An outside passer can divert the king from the other wing. Verify capture orders, king access, promotion with check, and counter-promotion."
+    },
+    {
+      "id": "advanced-0120",
+      "source": "advanced",
+      "heading": "H1. King and pawn endings",
+      "text": "- **ADV-H06 — Reserve tempi and mutual zugzwang:** Count waiting moves and evaluate the position with either side to move. Before trading into a pawn ending, calculate exact outcomes; do not assume an extra pawn wins."
+    },
+    {
+      "id": "advanced-0121",
+      "source": "advanced",
+      "heading": "H1. King and pawn endings",
+      "text": "- **ADV-H07 — Réti-style dual-purpose king moves:** A diagonal king route can simultaneously approach a friendly pawn and pursue an opposing passed pawn. Look for paths that preserve multiple threats rather than treating the goals independently."
+    },
+    {
+      "id": "advanced-0122",
+      "source": "advanced",
+      "heading": "H2. Rook endings",
+      "text": "- **ADV-H08 — Rook activity:** Active rooks can attack multiple targets, check the king and support passed pawns. A passive rook protecting one pawn may concede more than that pawn is worth. The best defensive move may activate a rook at the cost of material."
+    },
+    {
+      "id": "advanced-0123",
+      "source": "advanced",
+      "heading": "H2. Rook endings",
+      "text": "- **ADV-H09 — Cutoff and checking distance:** Use a rook to separate the king from the pawn or from a supporting square. The defending rook needs sufficient distance for checks to remain effective. Check whether the king can approach and attack the rook or find cover."
+    },
+    {
+      "id": "advanced-0124",
+      "source": "advanced",
+      "heading": "H2. Rook endings",
+      "text": "- **ADV-H10 — Lucena:** A standard winning rook-and-pawn configuration in which the stronger king is in front of an advanced non-rook pawn and the enemy king is sufficiently cut off. The bridge-building technique uses the rook to shield the king from checks. Learn exact conditions and execute from verified positions, not from the name alone."
+    },
+    {
+      "id": "advanced-0125",
+      "source": "advanced",
+      "heading": "H2. Rook endings",
+      "text": "- **ADV-H11 — Philidor:** A standard drawing rook-and-pawn configuration. The defender uses the third rank from their side (sixth from the attacker's side) to prevent the enemy king from advancing, then uses rear checks after the pawn advances. Exact setup, pawn location and timing matter."
+    },
+    {
+      "id": "advanced-0126",
+      "source": "advanced",
+      "heading": "H2. Rook endings",
+      "text": "- **ADV-H12 — Vančura defense:** A drawing technique for certain rook-and-rook-pawn versus rook endings with the attacking rook in front of its pawn and the pawn not beyond the sixth rank. The defender's rook attacks the pawn from the side and can check the approaching king laterally; king placement and checking distance are critical. If the pawn advances, the defensive plan may change to rear attack. It is not a universal draw for all rook-pawn endings."
+    },
+    {
+      "id": "advanced-0127",
+      "source": "advanced",
+      "heading": "H2. Rook endings",
+      "text": "- **ADV-H13 — Short-side defense:** In suitable rook endings, the defender keeps the king on the short side of the passed pawn and checks from the long side to maximize checking distance. This is geometry-dependent; verify whether the king or rook has time to reach the necessary squares."
+    },
+    {
+      "id": "advanced-0128",
+      "source": "advanced",
+      "heading": "H2. Rook endings",
+      "text": "- **ADV-H14 — Rook behind the passed pawn:** A common placement guideline for supporting one's own passer or attacking an enemy passer from behind. Front or side placement can be better when it permits active checks, cuts off the king, or supports a tactical resource."
+    },
+    {
+      "id": "advanced-0129",
+      "source": "advanced",
+      "heading": "H2. Rook endings",
+      "text": "- **ADV-H15 — Rook ending conversion:** Coordinate king and rook, restrain counterplay, create a passed pawn or a second target, and exchange into a verified winning pawn ending when available. Avoid becoming passive just to retain a small material lead."
+    },
+    {
+      "id": "advanced-0130",
+      "source": "advanced",
+      "heading": "H3. Minor-piece endings",
+      "text": "- **ADV-H16 — Bishop against knight:** Bishops thrive on open positions and targets on both wings; knights may be superior in fixed structures with accessible outposts. Compare mobility, king placement, passed-pawn geometry and accessible targets."
+    },
+    {
+      "id": "advanced-0131",
+      "source": "advanced",
+      "heading": "H3. Minor-piece endings",
+      "text": "- **ADV-H17 — Same-colored bishops:** Seek active diagonals, favorable pawn placement, king penetration and opportunities to trade into a winning pawn ending. A bad bishop can become decisive when its defensive obligations prevent activity."
+    },
+    {
+      "id": "advanced-0132",
+      "source": "advanced",
+      "heading": "H3. Minor-piece endings",
+      "text": "- **ADV-H18 — Opposite-colored bishops:** Pure bishop endings often provide drawing chances because each bishop controls squares the other cannot challenge. Two widely separated passed pawns, king penetration or a vulnerable blockade can still win. With other pieces present, the inability to contest the enemy bishop's color can make an attack especially dangerous."
+    },
+    {
+      "id": "advanced-0133",
+      "source": "advanced",
+      "heading": "H3. Minor-piece endings",
+      "text": "- **ADV-H19 — Wrong-colored bishop and rook pawn:** In the classic bishop-and-rook-pawn ending, the defending king can draw if it reaches the promotion corner that the attacking bishop cannot control and cannot be dislodged in time. If the king cannot reach that corner, the position may win."
+    },
+    {
+      "id": "advanced-0134",
+      "source": "advanced",
+      "heading": "H3. Minor-piece endings",
+      "text": "- **ADV-H20 — Knight endings:** Calculate routes and reserve tempi, especially where a knight must stop a distant passer. The knight changes square color every move, so its maneuvering options and access to key squares differ from a king's. Do not assume a knight ending with an extra pawn is automatically won."
+    },
+    {
+      "id": "advanced-0135",
+      "source": "advanced",
+      "heading": "H3. Minor-piece endings",
+      "text": "- **ADV-H21 — Bishop and knight mate:** Learn how to drive the bare king to a corner controlled by the bishop, using coordinated king, bishop and knight movement. The wrong corner requires transferring the king along the edge; practice a verified technique such as the W maneuver. Manage the move-count rule."
+    },
+    {
+      "id": "advanced-0136",
+      "source": "advanced",
+      "heading": "H4. Queen and mixed-material endings",
+      "text": "- **ADV-H22 — Queen endings:** Centralize the queen where appropriate, coordinate with king and passed pawns, and calculate perpetual checks and queen trades. A passed pawn near promotion may decide the result despite an apparently small material imbalance. King shelter can be more important than extra pawns."
+    },
+    {
+      "id": "advanced-0137",
+      "source": "advanced",
+      "heading": "H4. Queen and mixed-material endings",
+      "text": "- **ADV-H23 — Queen versus advanced pawn:** The queen often wins by checking the king away from the pawn and bringing its own king closer. Certain rook-pawn and bishop-pawn configurations near promotion can draw because of stalemate resources, especially when the attacking king is too distant. Validate the exact geometry."
+    },
+    {
+      "id": "advanced-0138",
+      "source": "advanced",
+      "heading": "H4. Queen and mixed-material endings",
+      "text": "- **ADV-H24 — Queen versus rook:** Use king and queen coordination to restrict the defending king and separate the rook from it; beware of perpetual checks, forks and stalemate resources. Some positions have immediate drawing tactics. Practice with exact tablebases rather than assuming a short conversion."
+    },
+    {
+      "id": "advanced-0139",
+      "source": "advanced",
+      "heading": "H4. Queen and mixed-material endings",
+      "text": "- **ADV-H25 — Rook versus minor piece:** A rook's nominal material advantage does not guarantee a win. Bare rook versus bishop or knight is often drawn; king position, pawn presence, traps and access to safe defensive squares can change the result."
+    },
+    {
+      "id": "advanced-0140",
+      "source": "advanced",
+      "heading": "H4. Queen and mixed-material endings",
+      "text": "- **ADV-H26 — Queen versus multiple pieces:** Assess coordination, king safety, protected passed pawns and the ability of minor pieces or rooks to support each other. Nominal point totals do not determine the result. The queen's fork and checking potential must be weighed against durable coordination."
+    },
+    {
+      "id": "advanced-0141",
+      "source": "advanced",
+      "heading": "H5. Exact verification and training",
+      "text": "Syzygy tablebases provide exact win/draw/loss information for positions in their coverage, commonly through seven pieces including kings. Access, rules and metric interpretation depend on the implementation. Distinguish distance to zeroing move (DTZ), distance to mate (DTM, when supported), and win/draw/loss (WDL). DTZ is not a mate countdown, and 50-move rule implications must be checked with the current halfmove clock and tablebase semantics. A tablebase outcome is not the same thing as a human-friendly explanation."
+    },
+    {
+      "id": "advanced-0142",
+      "source": "advanced",
+      "heading": "H5. Exact verification and training",
+      "text": "Practice by playing both sides from a verified starting position. For winning positions, require preservation of the winning result; for drawing positions, require maintenance of the draw against meaningful resistance. Record alternative successful moves rather than enforcing one arbitrary line."
+    },
+    {
+      "id": "advanced-0143",
+      "source": "advanced",
+      "heading": "ADV-I01 — Time allocation",
+      "text": "Use the clock according to decision complexity, not move count alone. Spend more time on irreversible changes, tactical crises and transitions with uncertain consequences. Reserve enough time for the remaining game and account for increment. When time is low, use a short safety scan and choose a viable move instead of trying to solve an entire position from scratch."
+    },
+    {
+      "id": "advanced-0144",
+      "source": "advanced",
+      "heading": "ADV-I02 — Calculation under uncertainty",
+      "text": "Distinguish what you know, what you strongly suspect, and what you have not checked. Avoid mistaking a plausible line for a proof. In a balanced position, choose a sound plan you can execute; in a lost position, seek the best genuine resistance; in a winning position, prefer a reliable conversion unless a concrete faster win is established."
+    },
+    {
+      "id": "advanced-0145",
+      "source": "advanced",
+      "heading": "ADV-I03 — Emotional control and risk selection",
+      "text": "An opponent's fast move is not proof of preparation or confidence. A prior mistake does not justify a reckless sacrifice. Reset the evaluation after every move and respond to the actual position. Adjust risk to the objective situation, clock, and competition goals; don't conflate an objectively strong move with the best practical decision under all circumstances."
+    },
+    {
+      "id": "advanced-0146",
+      "source": "advanced",
+      "heading": "ADV-I04 — Analyze games before consulting the engine",
+      "text": "Mark moments of uncertainty, write candidate moves and intended plans, and record what you thought the opponent threatened. Identify the first decision that caused a meaningful problem rather than only the final blunder. Then compare with engine analysis, check alternative moves, and extract a transferable lesson."
+    },
+    {
+      "id": "advanced-0147",
+      "source": "advanced",
+      "heading": "ADV-I04 — Analyze games before consulting the engine",
+      "text": "Classify errors by root cause: missed threat, incomplete candidate generation, incorrect visualization, premature pruning, misjudged structure, misunderstanding of a theoretical ending, time pressure, or emotional decision. A single move can have more than one cause; inferred causes should not be presented as established facts without player confirmation."
+    },
+    {
+      "id": "advanced-0148",
+      "source": "advanced",
+      "heading": "ADV-I05 — Engine literacy",
+      "text": "Stockfish is an analysis reference, not a human explanation engine. Use a consistent engine version, search budget, options and evaluation perspective. MultiPV can expose several candidate continuations; increasing it typically changes the work devoted to each line. Report depth and other search metadata where meaningful. Evaluation values can shift as search deepens, and normalized centipawn scores are not a literal count of material. WDL output represents the engine's model under its calibration assumptions, not a guaranteed real-world human winning probability."
+    },
+    {
+      "id": "advanced-0149",
+      "source": "advanced",
+      "heading": "ADV-I05 — Engine literacy",
+      "text": "Compare candidate moves at the same root position, with consistent perspective and suitable analysis budgets. Do not compare unrelated scores from opposite sides to move without normalizing them. Mate scores must be handled separately from ordinary numerical scores. Never let an LLM invent an engine result or imply a searched line is exhaustive simply because it is the principal variation."
+    },
+    {
+      "id": "advanced-0150",
+      "source": "advanced",
+      "heading": "ADV-I06 — Structured improvement cycles",
+      "text": "| Session | Suggested activity | Review outcome |"
+    },
+    {
+      "id": "advanced-0151",
+      "source": "advanced",
+      "heading": "ADV-I06 — Structured improvement cycles",
+      "text": "|---|---|---|"
+    },
+    {
+      "id": "advanced-0152",
+      "source": "advanced",
+      "heading": "ADV-I06 — Structured improvement cycles",
+      "text": "| Calculation | Solve difficult positions without moving pieces; write main line and resistance | Identify missed candidates, defensive resources and visualization errors |"
+    },
+    {
+      "id": "advanced-0153",
+      "source": "advanced",
+      "heading": "ADV-I06 — Structured improvement cycles",
+      "text": "| Strategy | Annotate a master game before revealing each important move | Compare plans and structural reasoning, not only exact moves |"
+    },
+    {
+      "id": "advanced-0154",
+      "source": "advanced",
+      "heading": "ADV-I06 — Structured improvement cycles",
+      "text": "| Endgames | Drill verified win/draw positions from both sides | Preserve theoretical outcome under resistance |"
+    },
+    {
+      "id": "advanced-0155",
+      "source": "advanced",
+      "heading": "ADV-I06 — Structured improvement cycles",
+      "text": "| Repertoire | Review one structure and its likely transitions | Explain plans independently of memorized moves |"
+    },
+    {
+      "id": "advanced-0156",
+      "source": "advanced",
+      "heading": "ADV-I06 — Structured improvement cycles",
+      "text": "| Serious game | Play a longer time control and record critical decisions | Identify repeatable process weaknesses |"
+    },
+    {
+      "id": "advanced-0157",
+      "source": "advanced",
+      "heading": "ADV-I06 — Structured improvement cycles",
+      "text": "| Review | Revisit previous failures on new positions | Demonstrate transfer and retention |"
+    },
+    {
+      "id": "advanced-0158",
+      "source": "advanced",
+      "heading": "ADV-I06 — Structured improvement cycles",
+      "text": "Progress should be measured by fewer recurring decision errors, better independent application, and more reliable conversions, not puzzle completion count alone. Rating reflects competitive results over time and is specific to a rating pool and time control."
+    },
+    {
+      "id": "advanced-0159",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "Use a reputable PGN source and review full games, not isolated highlights. The following are classic study targets; no move-by-move analysis is claimed here."
+    },
+    {
+      "id": "advanced-0160",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "| Game | Suggested focus |"
+    },
+    {
+      "id": "advanced-0161",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "|---|---|"
+    },
+    {
+      "id": "advanced-0162",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "| Capablanca–Tartakower, New York 1924 | Rook activity, king activation and pawn conversion |"
+    },
+    {
+      "id": "advanced-0163",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "| Botvinnik–Capablanca, AVRO 1938 | Strategic buildup and tactical transformation |"
+    },
+    {
+      "id": "advanced-0164",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "| Petrosian–Spassky, World Championship 1966, game 10 | Coordination, initiative and exchange-sacrifice ideas |"
+    },
+    {
+      "id": "advanced-0165",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "| Fischer–Taimanov, Candidates 1971, game 4 | Piece quality and technical conversion |"
+    },
+    {
+      "id": "advanced-0166",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "| Kasparov–Topalov, Wijk aan Zee 1999 | Long forcing calculation and king attack |"
+    },
+    {
+      "id": "advanced-0167",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "| Carlsen–Anand, World Championship 2013, game 5 | Practical pressure and endgame conversion |"
+    },
+    {
+      "id": "advanced-0168",
+      "source": "advanced",
+      "heading": "I7. Model-game study assignments",
+      "text": "For each game: identify critical positions, compare candidate moves, examine the losing side's best resistance, explain what changed after each important transformation, and verify lines against a trusted engine or annotated source."
+    },
+    {
+      "id": "prologue-0001",
+      "source": "prologue",
+      "heading": "Development",
+      "text": "EP-FUND-02: Development isn't simply moving your pieces. It's moving them somewhere useful."
+    },
+    {
+      "id": "prologue-0002",
+      "source": "prologue",
+      "heading": "Development",
+      "text": "EP-FUND-03: Try to avoid moving the same piece repeatedly in the opening unless there's a compelling reason to do so."
+    },
+    {
+      "id": "prologue-0003",
+      "source": "prologue",
+      "heading": "Development",
+      "text": "EP-FUND-04: Your queen is powerful, but developing her too early can give your opponent opportunities to develop their pieces by attacking her."
+    },
+    {
+      "id": "prologue-0004",
+      "source": "prologue",
+      "heading": "En passant",
+      "text": "EP-RULE-01: En passant allows a pawn to capture an adjacent enemy pawn that has just advanced two squares from its starting square and landed alongside it, as though it had advanced only one. You must exercise that opportunity immediately, and the capture must be legal."
+    },
+    {
+      "id": "prologue-0005",
+      "source": "prologue",
+      "heading": "Castling",
+      "text": "EP-RULE-02: You cannot castle while in check, through an attacked square, or onto an attacked square."
+    },
+    {
+      "id": "prologue-0006",
+      "source": "prologue",
+      "heading": "Castling",
+      "text": "EP-RULE-03: Moving your king permanently removes its castling rights, even if you subsequently move it back."
+    },
+    {
+      "id": "prologue-0007",
+      "source": "prologue",
+      "heading": "Promotion",
+      "text": "EP-RULE-04: When a pawn reaches the opposite end of the board, you may promote it to a queen, rook, bishop, or knight. You aren't restricted to pieces you've previously lost."
+    },
+    {
+      "id": "prologue-0008",
+      "source": "prologue",
+      "heading": "Stalemate and checkmate",
+      "text": "EP-RULE-06: Stalemate occurs when a player has no legal moves but is not in check. The result is a draw."
+    },
+    {
+      "id": "prologue-0009",
+      "source": "prologue",
+      "heading": "Stalemate and checkmate",
+      "text": "EP-RULE-07: Checkmate doesn't require actually capturing the king. The game ends when the king is in check and no legal move can resolve it."
+    },
+    {
+      "id": "prologue-0010",
+      "source": "prologue",
+      "heading": "Repetition",
+      "text": "EP-RULE-08: Threefold repetition can allow a player to claim a draw. The repeated positions don't need to occur consecutively, but the same player must have the move, the same pieces must occupy the same squares, and the relevant legal possibilities must be identical."
+    },
+    {
+      "id": "prologue-0011",
+      "source": "prologue",
+      "heading": "Fork",
+      "text": "LP-TACT-01: A fork occurs when a single piece attacks two or more targets simultaneously. Knights are particularly effective at this because of their unusual movement."
+    },
+    {
+      "id": "prologue-0012",
+      "source": "prologue",
+      "heading": "Pin",
+      "text": "LP-TACT-02: A pin restricts a piece because moving it would expose something valuable behind it. If that piece is shielding its king from check, moving it off the line of attack may be outright illegal."
+    },
+    {
+      "id": "prologue-0013",
+      "source": "prologue",
+      "heading": "Prophylaxis",
+      "text": "LP-STRAT-03: Prophylaxis is the strategic practice of anticipating and preventing your opponent's plans before they become dangerous."
+    },
+    {
+      "id": "prologue-0014",
+      "source": "prologue",
+      "heading": "Direct opposition",
+      "text": "KN-OPP-INTRO: In a king-and-pawn endgame, direct opposition occurs when the kings face each other on the same rank or file with one square between them. The side not required to move has the opposition."
+    },
+    {
+      "id": "prologue-0015",
+      "source": "prologue",
+      "heading": "Zugzwang",
+      "text": "KN-ZUG-INTRO: Zugzwang describes a position where being required to move puts you at a disadvantage."
+    }
+  ]
+}

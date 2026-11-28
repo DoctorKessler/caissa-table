@@ -1,4 +1,4 @@
-# Caissa's Table
+# A Piece Between Worlds
 
 A playable, offline-first chess game: a legal C# referee, a Caissa UCI opponent,
 an in-character local LLM, Chatterbox Turbo voice and the lab's Glicko-2 rating
@@ -84,9 +84,9 @@ Headless import check (no window, no game logic):
 - Type in **Ask Zero** and press Enter or **Ask**. The phase line shows the
   current phase, W/D/L and open lore topics. The gold task line shows what Zero
   needs next; a reflection needs a sentence or two, not a question. Finish the
-  required games and complete each task to unlock the next lore tier. After game
-  30 and the final task, the task line shows the final skill/growth assessment;
-  the report to Coty is shown in the Ask Zero transcript.
+  required games and complete available tasks to unlock lore. The prologue ends
+  after game 30 with Zero's instruction to send the file to Coty; conversation
+  tasks do not block the assessment or ending.
 
 ## Configuration
 
@@ -208,7 +208,9 @@ dialogue available. `COPY_MANIFEST.json` lists the included files and hashes.
   stage is `blender/caissa_table.blend`, with project-relative paths and a GLB
   export contract documented in `blender/README.md`; final art and import into
   Godot are still open.
-- No timer, promotion picker, chat input, campaign, or post-game report yet.
+- This WIP has no chess clock or promotion picker (promotion auto-queens), and
+  no dedicated post-game analysis report. The 30-game prologue and in-game
+  conversation are implemented.
 
 See [`../docs/GAME_RUNTIME.md`](../docs/GAME_RUNTIME.md) for the contracts and
 licence posture, and [`../docs/CHESSBOT_GAUNTLET_RESEARCH_ARCHITECTURE.md`](../docs/CHESSBOT_GAUNTLET_RESEARCH_ARCHITECTURE.md)

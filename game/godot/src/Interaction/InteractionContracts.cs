@@ -259,7 +259,8 @@ public sealed record CharacterInteractionResult(
     long PlaybackMs,
     long QueueDelayMs,
     long TimeToFirstAudioMs,
-    long TotalMs)
+    long TotalMs,
+    string? AuthoredSourceId = null)
 {
     public bool Cancelled => Phase == InteractionPhase.Cancelled;
 }

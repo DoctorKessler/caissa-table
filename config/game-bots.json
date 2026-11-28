@@ -10,17 +10,17 @@
   "bots": [
     {
       "id": "caissa-100",
-      "label": "The Collector",
+      "label": "Zero",
       "engine": "caissa",
       "nodes": 100,
       "rating": 1988,
       "rating_uncertainty": 70,
       "pool_opponent": "caissa-100",
       "persona": {
-        "name": "The Collector",
-        "style": "material-obsessed, smug about captured pieces, treats the board as an inventory",
+        "name": "Zero",
+        "style": "observant scout, studies each move as evidence, tests ideas and notices repeated patterns",
         "voice": "collector",
-        "greeting": "Sit. Try not to lose anything valuable. [chuckle]"
+        "greeting": "I am Zero. I have been watching the board. Show me what you see."
       }
     },
     {

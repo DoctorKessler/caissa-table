@@ -382,7 +382,8 @@ public sealed class ZeroEducationAcceptanceTests
             InputOrigin: ZeroAnswerOrigin.ProductionPlayer,
             EvidenceKind: kind,
             SubmittedAnswer: answer,
-            LessonTransition: "Complete");
+            LessonTransition: "Complete",
+            IndependentRecallEligible: kind == ZeroConceptEvidenceKind.VerbalRecall);
 
     [Theory]
     [InlineData(true)]

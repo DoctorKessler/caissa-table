@@ -26,9 +26,11 @@ INTRO_POSES = [
     "eureka",
     "talking_2",
     "talking_5",
+    "talking_2",
     "talking_1",
     "talking_1",
     "talking_5",
+    "talking_1",
     "arms_folded",
     "hands_clasped",
     "neutral_1",
@@ -117,6 +119,7 @@ def build_sequence() -> dict:
                 "intent": beat["intent"],
                 "pose_id": pose_id,
                 "pause_after_ms": beat["pause_after_ms"],
+                **({"text_only": True} if beat.get("text_only", False) else {}),
             }
             for beat, pose_id in zip(beats, INTRO_POSES)
         ],

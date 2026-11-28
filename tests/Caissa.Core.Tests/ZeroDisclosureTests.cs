@@ -49,6 +49,8 @@ public sealed class ZeroDisclosureTests
                 "What is the Cosmic Accord?"));
         Assert.False(
             ZeroChatIntentClassifier.LooksLikeReflection("I noticed."));
+        Assert.True(ZeroChatIntentClassifier.LooksLikeReflection("I play too fast."));
+        Assert.False(ZeroChatIntentClassifier.LooksLikeReflection("The board is nice."));
     }
 
     [Fact]
@@ -74,7 +76,8 @@ public sealed class ZeroDisclosureTests
         Assert.True(snapshot.TaskAdvanced);
         Assert.Equal(1, backend.Disclosure.CompletedTasks);
         Assert.Equal(NarrativePhase.Contact, backend.Disclosure.UnlockedPhase);
-        Assert.Equal(6, backend.Disclosure.AudibleFacts.Count);
+        Assert.Equal(13, backend.Disclosure.AudibleFacts.Count);
+        Assert.Contains(backend.Disclosure.AudibleFacts, fact => fact.FactId == "rad-006");
         Assert.Contains(
             backend.Disclosure.AudibleFacts,
             fact => fact.FactId == "zero-001");
@@ -106,7 +109,7 @@ public sealed class ZeroDisclosureTests
 
         Assert.True(snapshot.TaskAdvanced);
         Assert.Equal(NarrativePhase.Baseline, backend.Disclosure.UnlockedPhase);
-        Assert.Contains(
+        Assert.DoesNotContain(
             backend.Disclosure.AudibleFacts,
             fact => fact.FactId == "premise-001");
         Assert.Equal("coaching-insight", backend.Disclosure.Task!.TaskId);
@@ -129,7 +132,7 @@ public sealed class ZeroDisclosureTests
         var insight = backend.RecordChatRequest(ZeroChatIntent.Insight);
         Assert.True(insight.TaskAdvanced);
         Assert.Equal(NarrativePhase.Coaching, backend.Disclosure.UnlockedPhase);
-        Assert.Contains(
+        Assert.DoesNotContain(
             backend.Disclosure.AudibleFacts,
             fact => fact.FactId == "variant-001");
         Assert.Equal("pressure-notice", backend.Disclosure.Task!.TaskId);
@@ -168,17 +171,18 @@ public sealed class ZeroDisclosureTests
         Assert.Null(backend.Disclosure.Task);
         Assert.Equal(5, backend.Disclosure.CompletedTasks);
         Assert.Equal(NarrativePhase.FinalAssessment, backend.Disclosure.UnlockedPhase);
-        Assert.Equal(21, backend.Disclosure.AudibleFacts.Count);
-        Assert.Contains(
+        Assert.Equal(16, backend.Disclosure.AudibleFacts.Count);
+        Assert.DoesNotContain(backend.Disclosure.AudibleFacts, fact => fact.FactId == "coty-003");
+        Assert.DoesNotContain(
             backend.Disclosure.AudibleFacts,
             fact => fact.FactId == "premise-001");
-        Assert.Contains(
+        Assert.DoesNotContain(
             backend.Disclosure.AudibleFacts,
             fact => fact.FactId == "accord-001");
-        Assert.Contains(
+        Assert.DoesNotContain(
             backend.Disclosure.AudibleFacts,
             fact => fact.FactId == "board-001");
-        Assert.Contains(
+        Assert.DoesNotContain(
             backend.Disclosure.AudibleFacts,
             fact => fact.FactId == "coty-005");
         Assert.DoesNotContain(
@@ -187,6 +191,34 @@ public sealed class ZeroDisclosureTests
         Assert.DoesNotContain(
             backend.Disclosure.AudibleFacts,
             fact => fact.FactId == "king-002");
+    }
+
+    [Fact]
+    public void Thirty_game_progress_and_disclosure_survive_reloads_at_each_story_gate()
+    {
+        using var temp = new TempDirectory();
+        var backend = Create(temp);
+        backend.RecordChatRequest(ZeroChatIntent.Other, reflection: true);
+        for (var game = 1; game <= 30; game++)
+        {
+            var result = backend.RecordCompletedGame($"game-{game:000}", ZeroPlayerResult.Draw);
+            Assert.True(result.Recorded);
+            if (game is not (2 or 7 or 22 or 30)) continue;
+            backend = Create(temp);
+            Assert.Equal(game, backend.Progress.GamesCompleted);
+            Assert.True(backend.Disclosure.TaskAvailable);
+            Assert.DoesNotContain(backend.Disclosure.AudibleFacts,
+                fact => fact.FactId is "stakes-001" or "king-002");
+            var taskResult = game is 2 or 22
+                ? backend.RecordChatRequest(ZeroChatIntent.Other, reflection: true)
+                : backend.RecordChatRequest(ZeroChatIntent.Insight);
+            Assert.True(taskResult.TaskAdvanced);
+            backend = Create(temp);
+            Assert.Equal(game switch { 2 => 2, 7 => 3, 22 => 4, _ => 5 },
+                backend.Disclosure.CompletedTasks);
+        }
+        Assert.NotNull(backend.FinalAssessment);
+        Assert.Equal(30, backend.Progress.Draws);
     }
 
     [Fact]

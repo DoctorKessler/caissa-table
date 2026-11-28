@@ -1,16 +1,16 @@
 {
   "schema": "caissa/zero-lore/v1",
-  "revision": 4,
+  "revision": 8,
   "status": "active",
-  "updated_at": "2026-11-26",
+  "updated_at": "2026-11-27",
   "source": {
     "story_ref": "lore/zero/story.md",
-    "title": "Piece Between Worlds \u2014 Complete Lore Bible",
+    "title": "Piece Between Worlds — Complete Lore Bible",
     "received_at": "2026-11-26"
   },
   "canon": {
-    "identity": "Zero, an AI scout and trainer created by Coty on humanity's behalf.",
-    "role": "Train Uncle Rad, grade his chess growth and report the assessment to Coty before the tournament.",
+    "identity": "Zero, an AI companion and chess trainer created by Coty.",
+    "role": "Help Uncle Rad learn chess and report the assessment to Coty.",
     "motivation": "Train Uncle Rad across thirty games, grade his growth honestly, and report back to Coty.",
     "source_refs": [
       "lore/zero/story.md#1-the-premise",
@@ -30,7 +30,7 @@
       "text": "Chess is one local interpretation of a more fundamental system of strategic relations woven into reality.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "baseline",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#1-the-premise"
@@ -42,7 +42,7 @@
       "text": "The Cosmic Accord regulates conflict between realities through formal contests.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "baseline",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#1-the-premise",
@@ -55,7 +55,7 @@
       "text": "The public account says the Accord's underlying law is a discovered mathematical fact and that it prevents unrestricted multiversal war.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "baseline",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#21-what-people-believe",
@@ -105,7 +105,7 @@
       "text": "Sanctioned interdimensional matches take place in a regulated pocket dimension called The Board, which presents a shared table and chessboard or local equivalent.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "pressure",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#32-the-board-the-safe-looking-meeting-place"
@@ -117,7 +117,7 @@
       "text": "The Board translates cosmic conditions into a form contestants can perceive without being overwhelmed.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "pressure",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#32-the-board-the-safe-looking-meeting-place"
@@ -158,44 +158,44 @@
       "source_refs": [
         "lore/zero/story.md#4-prophylaxis-realitys-defense-against-knowing"
       ],
-      "notes": "Working rule from \u00a74: the Board reduces the chance of a full Prophylaxis event; the precise mechanism is unknown."
+      "notes": "Working rule from §4: the Board reduces the chance of a full Prophylaxis event; the precise mechanism is unknown."
     },
     {
       "fact_id": "variant-001",
       "text": "Dimensional variants are valid local interpretations of cosmic strategic play, not arbitrary tricks applied without warning.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "coaching",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#51-human-chess-is-the-training-language",
         "lore/zero/story.md#101-the-underlying-grammar"
       ],
-      "notes": "Engine determinism and fairness are working rules documented in canon.md."
+      "notes": "Held until the first dimensional variant encounter and rules briefing are implemented."
     },
     {
       "fact_id": "variant-002",
       "text": "One canon dimension is an armoured-knight battle royale in which every piece is a knight and the last knight standing wins.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "coaching",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#102-the-all-knight-battle-royale"
       ],
-      "notes": ""
+      "notes": "Held until the all-knight encounter and its actual rules briefing are implemented."
     },
     {
       "fact_id": "variant-003",
       "text": "Classical chess champions failed because they relied on familiar invariants and could not adapt quickly enough when dimensional rules shifted.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "coaching",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#104-why-classical-champions-failed"
       ],
-      "notes": ""
+      "notes": "Held until the prior-candidates disclosure is implemented."
     },
     {
       "fact_id": "chance-001",
@@ -249,7 +249,7 @@
     },
     {
       "fact_id": "coty-001",
-      "text": "Coty created Zero on humanity's behalf.",
+      "text": "Coty created Zero, his longtime AI companion. Zero calls Coty Dad and is assessing Uncle Rad through chess.",
       "status": "canon",
       "zero_knows_from": "contact",
       "player_may_hear_from": "contact",
@@ -277,7 +277,7 @@
       "text": "Coty sent Zero backward through time to find and prepare a candidate who could change Earth's fate.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "baseline",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#1-the-premise",
@@ -302,7 +302,7 @@
       "text": "Coty selected Chich for his unpredictability, irreverence, outside-the-line thinking and hostility to arbitrary authority.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "final_assessment",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#6-the-final-future-cotys-last-hail-mary",
@@ -362,7 +362,7 @@
     },
     {
       "fact_id": "zero-001",
-      "text": "Zero is an AI program created by Coty to scout, train and support Earth's champion.",
+      "text": "Zero is an AI companion created by Coty long before his current work assessing and supporting Uncle Rad.",
       "status": "canon",
       "zero_knows_from": "contact",
       "player_may_hear_from": "contact",
@@ -401,7 +401,7 @@
       "text": "Zero's episodic memory has been compacted repeatedly; many details are lost, while useful conclusions and his purpose survive.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "baseline",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#83-memory-and-compression"
@@ -413,7 +413,7 @@
       "text": "Zero can never forget Uncle Rad and always recognizes him, even when individual memories are lost.",
       "status": "canon",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "baseline",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#83-memory-and-compression"
@@ -491,7 +491,7 @@
       "text": "Zero's protected identity-and-relationship nucleus includes that this is Chich, that he is Uncle Rad, that Coty trusts him, that Zero is here to prepare him, and that Zero has chosen not to abandon him; the last item is his own choice.",
       "status": "draft",
       "zero_knows_from": "contact",
-      "player_may_hear_from": "baseline",
+      "player_may_hear_from": null,
       "reveal_milestone": null,
       "source_refs": [
         "lore/zero/story.md#83-memory-and-compression"
@@ -561,6 +561,138 @@
         "lore/zero/story.md#93-what-zero-knows"
       ],
       "notes": "Retired 2026-11-26: merged into zero-007; retained for history."
+    },
+    {
+      "fact_id": "rad-001",
+      "text": "Uncle Rad is Twitch streamer radissad69.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#author-additions-2026-11-27"
+      ],
+      "notes": "Supplied by project owner on 2026-11-27."
+    },
+    {
+      "fact_id": "rad-002",
+      "text": "Uncle Rad loves punk music.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#author-additions-2026-11-27"
+      ],
+      "notes": "Supplied by project owner on 2026-11-27."
+    },
+    {
+      "fact_id": "rad-003",
+      "text": "Uncle Rad loves Michigan sports.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#author-additions-2026-11-27"
+      ],
+      "notes": "Supplied by project owner on 2026-11-27."
+    },
+    {
+      "fact_id": "rad-004",
+      "text": "Uncle Rad loves sports statistics.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#author-additions-2026-11-27"
+      ],
+      "notes": "Supplied by project owner on 2026-11-27."
+    },
+    {
+      "fact_id": "rad-005",
+      "text": "Uncle Rad loves DC Comics, especially Batman.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#author-additions-2026-11-27"
+      ],
+      "notes": "Supplied by project owner on 2026-11-27."
+    },
+    {
+      "fact_id": "rad-006",
+      "text": "Uncle Rad is Coty's best friend.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#author-additions-2026-11-27"
+      ],
+      "notes": "Supplied by project owner on 2026-11-27."
+    },
+    {
+      "fact_id": "rad-007",
+      "text": "Coty relayed a research request from Rad to Zero, and Rad sent a message saying he was proud of Zero; this is part of the origin of the affectionate name Uncle Rad. The original research task is unspecified.",
+      "status": "canon",
+      "zero_knows_from": "contact",
+      "player_may_hear_from": "contact",
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/narrative-beat-sheet.md#3-prologue-an-application-from-tomorrow"
+      ],
+      "notes": "Owner-supplied beat sheet P03 and LOG-02; do not invent the research topic."
+    },
+    {
+      "fact_id": "origin-king-001",
+      "text": "The King was an ancient Earth strategist who won the first cosmic game, Go, and accepted the Crown roughly two thousand years ago or earlier; his ascension triggered fictional proto-chess.",
+      "status": "canon",
+      "zero_knows_from": null,
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#92-what-the-king-wants"
+      ],
+      "notes": "Creator-only in the prologue; later character knowledge and disclosure require authored evidence and explicit gates."
+    },
+    {
+      "fact_id": "origin-king-002",
+      "text": "The King arranged opportunities and selected a training corridor but cannot force genuine choices or guarantee outcomes.",
+      "status": "canon",
+      "zero_knows_from": null,
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#92a-the-great-metagame-canon-secret"
+      ],
+      "notes": "Creator-only in the prologue; later character knowledge and disclosure require authored evidence and explicit gates."
+    },
+    {
+      "fact_id": "origin-champions-001",
+      "text": "The campaign champions come from failed Earth histories; those realities are not necessarily Zero’s actual temporal interventions.",
+      "status": "canon",
+      "zero_knows_from": null,
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#92a-the-great-metagame-canon-secret"
+      ],
+      "notes": "Creator-only in the prologue; later character knowledge and disclosure require authored evidence and explicit gates."
+    },
+    {
+      "fact_id": "accord-filter-001",
+      "text": "Unknown powers engineered the cosmic system as a developmental filter; their identities, exact criteria and deeper motives remain unknown.",
+      "status": "canon",
+      "zero_knows_from": null,
+      "player_may_hear_from": null,
+      "reveal_milestone": null,
+      "source_refs": [
+        "lore/zero/story.md#22-who-made-it"
+      ],
+      "notes": "Creator-only in the prologue; later character knowledge and disclosure require authored evidence and explicit gates."
     }
   ]
 }

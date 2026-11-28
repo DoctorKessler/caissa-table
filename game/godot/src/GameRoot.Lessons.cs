@@ -219,6 +219,27 @@ public partial class GameRoot
         }
     }
 
+    /// <summary>Persist answer-bearing feedback or assistance only once it is displayed or spoken.</summary>
+    private void RememberRecallAnswerExposure(CharacterInteractionNotice notice)
+    {
+        if (_lessonState is not { PendingQuestionId: not null } state ||
+            notice.SessionId != _matchId) return;
+        var beat = _lessonStage == "feedback" && state.PendingFeedbackBeatId is { } beatId
+            ? ZeroConceptCatalog.Get(state.ConceptId)?.Beats.FirstOrDefault(item => item.BeatId == beatId)
+            : null;
+        var feedbackExposed = notice.DialogueProvider == "authored" && beat is not null &&
+            (beat.Kind is ZeroConceptBeatKind.Correction or ZeroConceptBeatKind.Clarification) && beat.AnswerBearing &&
+            string.Equals(notice.Speech, Caissa.Core.Dialogue.DialogueClient.Sanitise(beat.Text, 600), StringComparison.Ordinal);
+        var assistanceExposed = notice.AssistanceLevel != ZeroAssistanceLevel.None &&
+            state.Node == ZeroLessonNode.AwaitAnswer;
+        if (!feedbackExposed && !assistanceExposed) return;
+        _lessonState = ZeroLessonController.AnswerExposed(state);
+        if (feedbackExposed)
+            SaveLessonCheckpoint(beat!.Kind == ZeroConceptBeatKind.Correction
+                ? ZeroLessonNode.Correction : ZeroLessonNode.Partial, beat.BeatId);
+        else SaveLessonCheckpoint();
+    }
+
     /// <summary>
     /// Finalize the introduction only after the authored content actually
     /// completed. A scheduled, cancelled or failed delivery leaves the ledger
@@ -501,6 +522,7 @@ public partial class GameRoot
         {
             _zeroInput.Text = string.Empty;
             AppendZeroLine("You", text);
+            if (origin == ZeroAnswerOrigin.ProductionPlayer) RememberPlayerText(_matchId, text);
             var grade = ZeroConceptGrader.Grade(concept, text);
             _lastEducationGrade = grade;
             var assistedLevel = _assistanceJournal?.AssistanceFor(
@@ -510,13 +532,16 @@ public partial class GameRoot
             var assistanceIds = assistedLevel == ZeroAssistanceLevel.None
                 ? Array.Empty<string>()
                 : new[] { $"assistance:{assistedLevel}" };
+            var reviewRecord = _conceptLedger.Get(concept.ConceptId);
+            var reviewEligible = reviewRecord?.IntroducedAtUtc is not null &&
+                _conceptLedger.CompletedGames >= reviewRecord.NextEligibleCompletedGames;
             var attemptId = $"lesson-attempt-{_matchId}-{++_lessonSequence}";
             var decision = ZeroLessonFlow.ApplyAnswer(
                 state,
                 concept,
                 grade,
                 assisted,
-                reviewEligible: !state.RecallContaminated,
+                reviewEligible: reviewEligible,
                 attemptId);
             var attempt = new ZeroConceptAttempt(
                 attemptId,
@@ -539,7 +564,8 @@ public partial class GameRoot
                 LessonTransition: decision.State.Node.ToString(),
                 SatisfiedCriteria: grade.SatisfiedCriteria,
                 MissingCriteria: grade.MissingCriteria,
-                Contradictions: grade.Contradictions);
+                Contradictions: grade.Contradictions,
+                IndependentRecallEligible: decision.IndependentAssessmentEligible);
 
             ZeroConceptRecord? record;
             try
@@ -612,7 +638,7 @@ public partial class GameRoot
             AppendLog(
                 "Teaching",
                 $"{concept.Title}: {grade.Result}" +
-                (assisted ? " (assisted practice)" : string.Empty));
+                (!decision.IndependentAssessmentEligible ? " (practice)" : string.Empty));
             GD.Print(
                 $"authored-lesson: answer concept={concept.ConceptId} result={grade.Result} " +
                 $"assisted={assisted} status={record.RecallStatus} node={_lessonState.Node} " +
@@ -730,8 +756,10 @@ public partial class GameRoot
         ZeroConceptBeat beat,
         string stage,
         string interactionId,
-        bool requireRevision) =>
-        BuildInteractionRequest(
+        bool requireRevision)
+    {
+        _stageView?.SetCameraPov(StagePov.SeatedTrainer);
+        return BuildInteractionRequest(
             DialogueTrigger.AuthoredReaction,
             CharacterQuestionKind.None,
             $"lesson:{concept.ConceptId}:{stage}",
@@ -749,4 +777,5 @@ public partial class GameRoot
             MaxSpeechWords = 0,
             MaxSpeechCharacters = 600,
         };
+    }
 }

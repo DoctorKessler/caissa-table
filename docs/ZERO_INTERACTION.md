@@ -416,7 +416,7 @@ Collector, and one gameplay line:
 ```
 zero interaction: trigger=PlayerMove provider=local-llm from_model=True
   pose=talking_1 cue=neutral/calm
-  speech="You've opened with e4, a solid choice against The Collector."
+  speech="You've opened with e4, a solid choice against Zero."
 finish phase=Completed voice=chatterbox gen_ms=1529 voice_ms=2059 play_ms=3199
 ```
 
@@ -541,3 +541,96 @@ mirror proxies and count), `CharacterPresentationController.cs`
 Unchanged but relevant: `export_presets.cfg` already includes `*.json` and
 `export_filter="all_resources"`, which covers the WAV fixture in a packaged
 build; no export was produced in this phase.
+
+## Conversation context and stage navigation
+
+Zero receives up to eight recent displayed lines from the local dialogue transcript,
+including his own previously spoken responses and earlier matches. The current
+question is not repeated in that history. The prompt treats that history as
+untrusted dialogue, not verified chess evidence or authority to disclose locked
+lore; the existing gated canon and referee evidence remain authoritative. This
+short window complements the longer-term semantic player-statement index. If the
+transcript cannot be read, a warning is logged and the current request continues
+without recent dialogue. Retrieval and model responses are still fallible.
+
+In the board view, hover Zero and click the prompt to open conversation. In the
+trainer view, hover and click the board to return to play; this first click only
+changes view and does not move a piece. The hover prompts respect HUD controls.
+
+## Journal and delivery receipts
+
+The Journal uses reviewed sections keyed to completed authored introduction,
+prologue story and lesson delivery events. The coordinator emits the source id only after the full
+line finishes in the voice or text-fallback lifecycle; cancelled and untrusted
+model responses cannot unlock an entry. After completion, a blue journal-update
+link appears in chat. Sections of one page unlock independently. The journal
+voice option synthesizes reviewed text only on explicit player request.
+
+Profile-scoped receipts live in `user://zero/journal-receipts-v1.json` and are
+written atomically. Existing conversation transcripts are retained and are not
+imported as proof of delivery. Migration recognizes completed lesson introductions
+in the current player's concept ledger only when their match is supported by a
+valid active checkpoint or matching archived metadata and PGN hash. Unverifiable
+history stays in the original transcript. Corrupt or mismatched journal state
+fails closed without overwriting it. Narrative lines still appended directly to
+chat are not treated as completed delivery events and require the separate
+story-delivery work before they can unlock new lore pages.
+
+The reviewed catalog covers the introduction, selected prologue reflections,
+four authored chess lessons and their associated pieces. Other lore, opening and piece pages require
+additional reviewed content and stable, actually delivered source events; they
+are not inferred from generated dialogue. Chess illustrations remain examples,
+not the live board. The journal retains its small conversation input and optional
+on-demand voice reader.
+
+The prologue bank's selected story lines use `sequence:prologue-story:<bank-id>`
+receipts and remain text-only; no new voice assets are generated. Legacy story
+receipts are retained for save compatibility but do not prove journal delivery.
+The authored bank is a set of independent candidates: unreleased variants,
+unverified memory anomalies and claims about player performance are not queued.
+`lore/zero/chess-sources/PROLOGUE_CHESS_REFERENCE.md` contributes selected
+general explanations to the generated chess index; it does not register lessons,
+grade recall, or supply evidence about a live position.
+
+## Typed hint requests
+
+### Recall credit and practice feedback
+
+Each new verbal attempt stores its graded result separately from
+`independent_recall_eligible`, the lesson controller's pre-answer decision.
+The ledger awards delayed recall or records a retention failure only when that
+field is explicitly true, the introduction and delay gates are satisfied,
+and no assistance was used. An absent field fails closed for new attempts;
+historical attempts and their existing milestones are not rewritten. Correct
+practice remains `Correct` but does not earn independent recall, and receives
+the existing authored practice confirmation.
+
+Answer-bearing clarification/correction and assistance mark the active quiz
+contaminated when playback or text display begins, not when the interaction is
+queued. The checkpoint records this exposure for interrupted/restarted lessons.
+A branch alone is not exposure. Unknown model-generated related answers do not
+yet have a general semantic exposure classifier; question identity and full
+pre-exposure revalidation remain separate follow-up work.
+
+The deterministic recall grader uses word-boundary matching rather than
+arbitrary substrings and treats recognizable questions, quotations, uncertainty
+and certain conflicting formulations as ambiguous. Ambiguous answers receive a
+neutral, text-only clarification that contains no answer; it does not itself
+contaminate independent recall. Existing concept-specific partial and incorrect
+feedback remains unchanged. The grader is still a bounded lexical rubric, not a
+complete semantic verifier: unrecognized paraphrases may require clarification,
+and unrecognized contradictions may still be misclassified. The model cannot
+award recall or independently validate its own interpretation.
+
+Both the main chat and journal chat route recognized requests such as “can I have
+a hint?” and “any tips?” through the scripted, engine-backed assistance path.
+The first response names a piece and square to consider; an explicit request for
+a move, or a short “yes” immediately after Zero offers one, supplies the
+referee-validated engine candidate in plain language. The offer applies only
+to the same match and board and is cleared by other dialogue.
+
+If analysis is still running, the game waits up to 20 seconds. It checks the
+match, FEN, revision, engine status and legal move before responding; changed
+positions, unavailable analysis and timeouts produce a notice instead. Hints
+are revision-bound during voice preparation. Strict-assessment rules and active
+lesson handling remain in force.

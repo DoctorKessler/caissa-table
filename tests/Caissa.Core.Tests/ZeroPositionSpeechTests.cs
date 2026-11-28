@@ -18,7 +18,7 @@ public sealed class ZeroPositionSpeechTests
             Array.Empty<ZeroAnalysisCandidate>(), "normal", Array.Empty<string>(),
             Fen: ForkFen);
 
-        Assert.Equal("Stockfish estimates +1.25 pawns from your side.",
+        Assert.Equal("Stockfish estimates +1.25 pawns from your side. This is a position estimate, not a count of captured pieces.",
             ZeroPositionSpeech.Evaluation(analysis, ForkFen, 4));
         Assert.Null(ZeroPositionSpeech.Evaluation(analysis, ForkFen, 5));
         Assert.Null(ZeroPositionSpeech.Evaluation(analysis with { Fen = null }, ForkFen, 4));

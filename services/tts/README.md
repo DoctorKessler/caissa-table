@@ -1,11 +1,16 @@
 # Chatterbox Turbo service
 
-Caissa's Table bundles this loopback-only speech service with a Windows export.
+A Piece Between Worlds bundles this loopback-only speech service with a Windows export.
 The package includes the locked Python 3.13.12 runtime, Chatterbox dependencies,
 the pinned Turbo model snapshot and the selected project-owner voice recording.
 The game starts the service automatically, waits for model readiness, and stops
 the Python child when it exits. Speech remains optional: if the service cannot
 load, Zero's text dialogue remains available.
+
+The game sends the phonetic spelling `Cody` to this service when displayed
+dialogue says `Coty`; subtitles and stored conversation keep the original name.
+This applies to newly synthesized speech, not existing prerecorded clips. The
+model may still vary in delivery, so the result needs a listening check.
 
 ## Build the Windows runtime
 

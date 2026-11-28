@@ -42,7 +42,7 @@ COLLECTIONS = (
     "EXPORT",
 )
 
-PIPELINE_NOTES = """CAISSA'S TABLE - ART PIPELINE
+PIPELINE_NOTES = """A PIECE BETWEEN WORLDS - ART PIPELINE
 
 Source of truth: this .blend. Export GLBs; never edit an imported GLB by hand.
 

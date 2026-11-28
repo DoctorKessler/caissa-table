@@ -98,6 +98,9 @@ public partial class GameRoot : Control
     private bool _zeroBusy;
     private int _uiSequence;
     private int _stockfishRequest;
+    private string? _hintOfferMatch;
+    private string? _hintOfferFen;
+    private Task? _stockfishRefreshTask;
     private bool _stockfishUnavailable;
     private ZeroAnalysisFacts? _lastStockfishAnalysis;
     private ZeroTacticalEngineConfirmation? _lastTacticalConfirmation;
@@ -115,6 +118,8 @@ public partial class GameRoot : Control
 
     public override void _Ready()
     {
+        MigrateLegacyUserData();
+
         try
         {
             var configuredCatalog = System.Environment.GetEnvironmentVariable("CAISSA_BOT_CONFIG");
@@ -148,7 +153,7 @@ public partial class GameRoot : Control
         _zeroChat = new ZeroChatClient(new LlmOptions(
             llmUrl,
             _catalog.Services.LlmModel,
-            MaxTokens: 140,
+            MaxTokens: 220,
             Temperature: 0.6,
             TimeoutSeconds: 30));
         _tts = new TtsClient(ttsUrl);
@@ -183,15 +188,61 @@ public partial class GameRoot : Control
             AddChild(_telemetry);
         }
 
-        StartNewGame();
+        StartOrResumeGame();
+    }
+
+    /// <summary>
+    /// Preserve ratings, match archives and Zero training state after the
+    /// product-name change. The migration is idempotent and leaves old data in
+    /// place; failures are logged while the game continues with the new folder.
+    /// </summary>
+    private static void MigrateLegacyUserData()
+    {
+        try
+        {
+            var currentDirectory = OS.GetUserDataDir();
+            var parent = Directory.GetParent(currentDirectory);
+            if (parent is null)
+            {
+                return;
+            }
+
+            var legacyDirectory = Path.Combine(
+                parent.FullName,
+                UserDataMigration.LegacyProductDirectoryName);
+            var result = UserDataMigration.CopyMissingUserState(legacyDirectory, currentDirectory);
+            if (result.FilesCopied > 0)
+            {
+                GD.Print($"user-data migration: copied {result.FilesCopied} saved file(s)");
+            }
+
+            foreach (var failedPath in result.FailedPaths)
+            {
+                GD.PushWarning($"user-data migration could not copy {failedPath}; the original remains intact");
+            }
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"user-data migration could not complete; legacy saves remain in place: {error.Message}");
+        }
     }
 
     public override void _ExitTree()
     {
+        if (!_suppressPersistenceOnExit)
+        {
+            if (_session is not null && (!_finished || (!_finishedSaveState.TrainingRecorded && !HasPrologueLockMarker()))) SaveActiveMatch();
+            SaveVisitTime();
+        }
+        // Invalidate deferred engine and service callbacks before UI nodes are freed.
+        StopJournalSpeech();
+        _generation++;
         _runtime.Mark("llm", RuntimeServiceState.Stopping, "application exit");
         _runtime.Mark("tts", RuntimeServiceState.Stopping, "application exit");
         _runtime.Mark("chess", RuntimeServiceState.Stopping, "application exit");
         ShutdownInteractionSystem();
+        _semanticMemory?.Dispose();
+        _semanticMemory = null;
         _dialogue?.Dispose();
         _zeroChat?.Dispose();
         _ttsServer?.Dispose();
@@ -434,6 +485,29 @@ public partial class GameRoot : Control
         {
             GD.PushWarning($"llm supervisor unavailable: {error.Message}");
         }
+    }
+
+    private void ConfigureSemanticMemory()
+    {
+        if (System.Environment.GetEnvironmentVariable("CAISSA_MEMORY_DISABLE") == "1") return;
+        var root = EngineLocator.RepositoryRoot;
+        var model = FirstExisting(Path.Combine(root, "models", "all-MiniLM-L6-v2-ggml-model-f16.gguf"));
+        var cpu = FirstExisting(Path.Combine(root, "llama", "cpu", "llama-server.exe"),
+            Path.Combine(root, "tools", "llama.cpp", "cpu", "llama-server.exe"));
+        if (model is null || cpu is null)
+        {
+            GD.PushWarning("semantic memory model or CPU runtime missing; using existing recall");
+            return;
+        }
+        try
+        {
+            _semanticMemory = new SemanticMemoryRuntime(
+                ProjectSettings.GlobalizePath("user://zero/conversation.jsonl"),
+                ProjectSettings.GlobalizePath("user://zero/semantic-memory-v1.json"),
+                model, cpu, _chessKnowledge?.Passages ?? Array.Empty<ZeroChessKnowledgePassage>(),
+                message => GD.PushWarning(message));
+        }
+        catch (Exception error) { GD.PushWarning($"semantic memory unavailable: {error.Message}"); }
     }
 
     private static string? ResolveConfiguredPath(string variable)
@@ -771,6 +845,18 @@ public partial class GameRoot : Control
 
     private void BuildUi()
     {
+        if (OS.IsDebugBuild() &&
+            System.Environment.GetEnvironmentVariable("CAISSA_LEGACY_UI") == "1")
+        {
+            BuildLegacyUi();
+            return;
+        }
+
+        BuildImmersiveUi();
+    }
+
+    private void BuildLegacyUi()
+    {
         var background = new ColorRect { Color = new Color(Background) };
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);
@@ -792,7 +878,7 @@ public partial class GameRoot : Control
         left.SizeFlagsVertical = SizeFlags.ExpandFill;
         columns.AddChild(left);
 
-        left.AddChild(Text("CAISSA'S TABLE", 30, Gold));
+        left.AddChild(Text("A PIECE BETWEEN WORLDS", 25, Gold));
         left.AddChild(Text("Offline chess against calibrated characters.", 13, Muted));
         BuildPlayableStage(left);
 
@@ -944,6 +1030,7 @@ public partial class GameRoot : Control
         _zeroInput.AddThemeFontSizeOverride("font_size", 13);
         _zeroInput.AddThemeColorOverride("font_color", new Color(Ink));
         _zeroInput.AddThemeColorOverride("font_placeholder_color", new Color(Muted));
+        _zeroInput.FocusEntered += OnZeroChatFocused;
         _zeroInput.TextSubmitted += _ => OnZeroChatSubmitted();
         chatRow.AddChild(_zeroInput);
 
@@ -1001,6 +1088,7 @@ public partial class GameRoot : Control
     /// <summary>An explicit new game cancels any unfinished lesson and checkpoint.</summary>
     private void OnNewGamePressed()
     {
+        if (_prologueLock is not null || _narrative?.Progress.IsComplete == true) return;
         AbandonLiveLesson("new-game");
         StartNewGame();
     }
@@ -1028,8 +1116,213 @@ public partial class GameRoot : Control
         _checkpointRestoreAttempted = true;
     }
 
+    private FinishedGameSaveState _finishedSaveState = new();
+    private bool _finishedRatingStarted;
+    private Task? _ratingTask;
+    private string? _finishedPgn;
+    private ActiveMatchCheckpointStore? _activeMatchStore;
+    private bool _activeMatchSaveAvailable = true;
+    private string? _activeMatchLoadError;
+    private bool _activeMatchWriteFailed;
+    private bool _resumedCurrentMatch;
+    private bool _returnedToGame;
+    private bool _returnedAfterLongBreak;
+    private ZeroVisitStore? _visitStore;
+    private DateTimeOffset? _startupReturnAtUtc;
+    private ZeroStoryBeatStore? _storyBeats;
+    private bool _storyBeatsUnavailable;
+    private bool _storyBeatRequested;
+    private bool _storyBeatInFlight;
+    private string? _storyBeatDeliveredMatch;
+
+    private void RecordPrologueOpeningDelivery(CharacterInteractionResult result)
+    {
+        if (!result.Completed || result.SessionId != _matchId || !_activeMatchSaveAvailable || _storyBeatsUnavailable ||
+            result.AuthoredSourceId != "sequence:zero-introduction:EP-INTRO-02") return;
+        try
+        {
+            _storyBeats ??= new ZeroStoryBeatStore(Path.Combine(StoryDataDirectory, "story-beats.json"), _catalog.PlayerId);
+            _storyBeats.RecordDelivered("EP-INTRO-02");
+        }
+        catch (Exception error)
+        {
+            _storyBeatsUnavailable = true;
+            GD.PushWarning($"Zero story beats unavailable; existing receipts kept: {error.Message}");
+            AppendZeroNotice("Zero could not save story progress. Your existing story data was kept.");
+        }
+    }
+
+    private bool DeliverPendingStoryBeat(bool allowPrologueEnd = false)
+    {
+        if (!_activeMatchSaveAvailable || _narrative is null || _storyBeatsUnavailable ||
+            (_narrative.Progress.IsComplete && !allowPrologueEnd)) return false;
+        if (!allowPrologueEnd)
+        {
+            _storyBeatRequested = true;
+            return true;
+        }
+        try
+        {
+            var directory = OS.HasFeature("editor")
+                ? Path.Combine(EngineLocator.RepositoryRoot, "data", "zero")
+                : ProjectSettings.GlobalizePath("user://zero");
+            _storyBeats ??= new ZeroStoryBeatStore(Path.Combine(directory, "story-beats.json"), _catalog.PlayerId);
+            var beat = ZeroStoryBeats.Next(_narrative.Progress, _narrative.Disclosure, _storyBeats.Delivered);
+            if (beat is null) return false;
+            AppendZeroLine("Zero", beat.Text);
+            _storyBeats.RecordDelivered(beat.Id);
+            return true;
+        }
+        catch (Exception error)
+        {
+            _storyBeatsUnavailable = true;
+            GD.PushWarning($"Zero story beats unavailable; existing receipts kept: {error.Message}");
+            AppendZeroNotice("Zero could not save story progress. Your existing story data was kept.");
+        }
+        return false;
+    }
+
+    // A requested beat waits for an idle conversation or the end-of-game pause.
+    // Only completion creates a receipt; interrupted lines remain eligible.
+    private async Task PumpPendingStoryBeatAsync()
+    {
+        if (!_storyBeatRequested || _storyBeatInFlight || _storyBeatsUnavailable ||
+            !_activeMatchSaveAvailable || _narrative is null || _narrative.Progress.IsComplete ||
+            _interactions is null || _interactions.HasActive || _interactions.QueueDepth > 0 ||
+            _introductionPlaying || _storyBeatDeliveredMatch == _matchId ||
+            (!_finished && _stageView?.Stage?.CurrentPov != StagePov.SeatedTrainer)) return;
+        _storyBeatRequested = false;
+        _storyBeatInFlight = true;
+        try
+        {
+            _storyBeats ??= new ZeroStoryBeatStore(Path.Combine(StoryDataDirectory, "story-beats.json"), _catalog.PlayerId);
+            var beat = ZeroStoryBeats.Next(_narrative.Progress, _narrative.Disclosure, _storyBeats.Delivered);
+            if (beat is null) return;
+            var session = _matchId;
+            var request = BuildInteractionRequest(DialogueTrigger.AuthoredSequence, CharacterQuestionKind.None,
+                beat.Id, beat.Text, significant: true, requireRevision: false) with
+            {
+                ProviderPreference = DialogueProviderPreference.Authored,
+                ProviderContext = new AuthoredBeatContext("prologue-story", "", new AuthoredBeat
+                {
+                    BeatId = beat.Id, ClipId = beat.Id, Text = beat.Text, Emotion = "neutral", Intent = "statement"
+                }, TextOnly: true),
+                MaxSpeechWords = 0,
+                MaxSpeechCharacters = 600,
+            };
+            var result = await _interactions.RequestAsync(request);
+            if (result.Completed && result.SessionId == session && _matchId == session &&
+                result.AuthoredSourceId == $"sequence:prologue-story:{beat.Id}")
+            {
+                _storyBeats.RecordDelivered(beat.Id);
+                _storyBeatDeliveredMatch = session;
+            }
+        }
+        catch (Exception error)
+        {
+            _storyBeatsUnavailable = true;
+            GD.PushWarning($"Zero story beats unavailable; existing receipts kept: {error.Message}");
+            AppendZeroNotice("Zero could not save story progress. Your existing story data was kept.");
+        }
+        finally { _storyBeatInFlight = false; }
+    }
+
+    private void SaveVisitTime()
+    {
+        if (_visitStore is null) return;
+        try { _visitStore.Save(DateTimeOffset.UtcNow); }
+        catch (Exception error) { GD.PushWarning($"Zero visit time could not be saved: {error.Message}"); }
+    }
+
+    private void SaveActiveMatch()
+    {
+        if (!_activeMatchSaveAvailable || _activeMatchStore is null || _session is null) return;
+        try
+        {
+            var termination = _session.IsOver ? _session.Result(_playerIsWhite).Termination : null;
+            _activeMatchStore.Save(new ActiveMatchCheckpoint(
+                1, _matchId, _catalog.PlayerId, _bot.Id, _session.InitialFen,
+                _session.UciMoves.ToArray(), _session.Fen, _playerIsWhite,
+                _assistanceUsedThisGame, _assistanceLevelThisGame,
+                termination == "resignation" ? "resignation" : null, DateTimeOffset.UtcNow, _finishedPgn));
+            if (_activeMatchWriteFailed && _zeroLog is not null)
+                AppendZeroNotice("Saving the current game is working again.");
+            _activeMatchWriteFailed = false;
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"Active match could not be saved: {error.Message}");
+            if (!_activeMatchWriteFailed && _zeroLog is not null)
+                AppendZeroNotice("The current game could not be saved. Check available storage and permissions.");
+            _activeMatchWriteFailed = true;
+        }
+    }
+
+    private void StartOrResumeGame()
+    {
+        if (OS.IsDebugBuild() && new[] { "CAISSA_ZERO_AUTO_ASK", "CAISSA_ZERO_AUTO_MOVE", "CAISSA_ZERO_AUTO_REQUEST", "CAISSA_ZERO_START_FEN", "CAISSA_STRESS_SECONDS", "CAISSA_UI_REVIEW", "CAISSA_PERF_SAMPLE" }
+            .Any(name => !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable(name))))
+        {
+            _activeMatchSaveAvailable = false;
+            StartGame(null);
+            return;
+        }
+        try
+        {
+            var path = OS.HasFeature("editor")
+                ? Path.Combine(EngineLocator.RepositoryRoot, "data", "zero", "active-match.json")
+                : ProjectSettings.GlobalizePath("user://zero/active-match.json");
+            try
+            {
+                _visitStore = new ZeroVisitStore(Path.Combine(Path.GetDirectoryName(path)!, "last-visit.json"));
+                _startupReturnAtUtc = _visitStore.Load();
+                SaveVisitTime();
+            }
+            catch (Exception error)
+            {
+                _visitStore = null;
+                GD.PushWarning($"Zero visit time could not be restored; file retained: {error.Message}");
+            }
+            _activeMatchStore = new ActiveMatchCheckpointStore(path);
+            var saved = _activeMatchStore.Load();
+            if (saved is not null &&
+                (saved.PlayerId != _catalog.PlayerId || !_catalog.Bots.Any(bot => bot.Id == saved.BotId)))
+                throw new InvalidDataException("The saved player or opponent is not in the current catalog.");
+            StartGame(saved);
+        }
+        catch (Exception error)
+        {
+            _activeMatchSaveAvailable = false;
+            _activeMatchLoadError = error.Message;
+            GD.PushWarning($"Active match could not be restored; checkpoint retained: {error.Message}");
+            StartGame(null);
+        }
+    }
+
     private void StartNewGame()
     {
+        if (_prologueLock is not null || _narrative?.Progress.IsComplete == true)
+        {
+            AppendZeroNotice("The prologue assessment is complete.");
+            return;
+        }
+        _pendingBotMove = null;
+        StartGame(null);
+    }
+
+    private void StartGame(ActiveMatchCheckpoint? saved)
+    {
+        _resumedCurrentMatch = saved is not null;
+        var returnedAt = saved?.SavedAtUtc ?? _startupReturnAtUtc;
+        _returnedToGame = returnedAt is not null ||
+            (_activeMatchSaveAvailable && (_narrative?.Progress.GamesCompleted ?? 0) > 0 && _generation == 0);
+        _returnedAfterLongBreak = returnedAt is not null && DateTimeOffset.UtcNow - returnedAt.Value >= TimeSpan.FromDays(7);
+        _startupReturnAtUtc = null;
+        if (_nextGameButton is not null) _nextGameButton.Visible = false;
+        if (_retryMatchSaveButton is not null) _retryMatchSaveButton.Visible = false;
+        _finishedSaveState = new FinishedGameSaveState();
+        _finishedRatingStarted = false;
+        _finishedPgn = saved?.CompletionPgn;
         _generation++;
         var oldEngine = _engine;
         _engine = null;
@@ -1038,17 +1331,22 @@ public partial class GameRoot : Control
             _ = oldEngine.DisposeAsync().AsTask();
         }
 
-        _session = CreateStartSession();
+        if (saved is not null)
+        {
+            _bot = _catalog.Bots.First(bot => bot.Id == saved.BotId);
+            _opponentPicker.Select(_catalog.Bots.ToList().FindIndex(bot => bot.Id == saved.BotId));
+        }
+        _session = saved is null ? CreateStartSession() : ActiveMatchCheckpointStore.Restore(saved);
         // A debug start FEN may give the move to either side; the player takes
         // the side to move, so the table is never waiting on a move nobody owns.
-        _playerIsWhite = _session.WhiteToMove;
+        _playerIsWhite = saved?.PlayerIsWhite ?? _session.WhiteToMove;
         _selected = null;
         _targets.Clear();
         _busy = false;
         _finished = false;
         _lastPlayerMove = null;
         _lastBotMove = null;
-        _matchId = $"game-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}";
+        _matchId = saved?.MatchId ?? $"game-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}";
         _uiEvents.Clear();
         _uiEventCounts.Clear();
         _uiSequence = 0;
@@ -1061,17 +1359,52 @@ public partial class GameRoot : Control
         _playerMoveAssistanceLevel = ZeroAssistanceLevel.None;
         _assessmentTracker = new ZeroAssessmentTracker(_matchId);
         _currentObservations = Array.Empty<ZeroObservation>();
-        _assistanceUsedThisGame = false;
-        _assistanceLevelThisGame = ZeroAssistanceLevel.None;
+        _assistanceUsedThisGame = saved?.AssistanceUsed ?? false;
+        _assistanceLevelThisGame = saved?.AssistanceLevel ?? ZeroAssistanceLevel.None;
         _activeAssistanceLevel = ZeroAssistanceLevel.None;
         _stockfishRequest++;
         ResetCurriculumForGame();
         BeginInteractionSession();
+        if (saved is not null)
+        {
+            _boardRevision = _session.Ply;
+            _interactions?.UpdateBoardRevision(_boardRevision);
+            _authoredReactions?.UpdateBoardRevision(_boardRevision);
+        }
 
-        RecordUiEvent("game_start", detail: _bot.Label);
+        RecordUiEvent(saved is null ? "game_start" : "game_resumed", detail: _bot.Label);
 
         _log.Clear();
         _zeroLog.Clear();
+        _moveLedgerView?.Clear();
+        _moveLedgerHasMoves = false;
+        _recentMoveRows.Clear();
+        _recentMoveView?.SetText(
+            $"Opening position · {(_playerIsWhite ? "White" : "Black")} to move.");
+        if (saved is not null)
+        {
+            var firstWhite = saved.InitialFen.Split(' ')[1] == "w";
+            foreach (var move in _session.MoveHistory)
+            {
+                var moverWhite = ((move.Ply - 1) % 2 == 0) == firstWhite;
+                if (moverWhite == _playerIsWhite) _lastPlayerMove = move;
+                else _lastBotMove = move;
+                AppendMove(moverWhite == _playerIsWhite ? "You" : _bot.Label, move);
+            }
+            _playerMovesThisGame = _session.MoveHistory.Count(move =>
+                (((move.Ply - 1) % 2 == 0) == firstWhite) == _playerIsWhite);
+            var recentConversation = ConversationIndex()?.RecentForGame(saved.MatchId);
+            if (recentConversation is not null)
+            {
+                _restoringConversation = true;
+                foreach (var turn in recentConversation)
+                {
+                    AppendZeroLine("You", turn.PlayerText);
+                    if (!string.IsNullOrWhiteSpace(turn.ZeroReply)) AppendZeroLine("Zero", turn.ZeroReply);
+                }
+                _restoringConversation = false;
+            }
+        }
         AppendLog(_bot.Persona.Name, _bot.Persona.Greeting);
         if (_narrative is not null)
         {
@@ -1083,12 +1416,29 @@ public partial class GameRoot : Control
         _servicesLabel.Text = "engine: caissa · llm: checking · voice: checking";
         UpdateBoard();
         UpdateZeroPhaseLabel();
-        _stageView?.SyncBoard(_session);
-
         _ = RefreshRatingAsync();
         _ = ProbeServicesAsync();
+        if (_activeMatchLoadError is not null)
+            AppendZeroNotice("Your saved game could not be opened. The original save was kept; new match saving is disabled until it is repaired.");
+        if (_narrative?.Progress.IsComplete == true || HasPrologueLockMarker())
+        {
+            if (saved is not null && _session.IsOver && _narrative?.Progress.IsComplete == true && !HasPrologueLockMarker()) _ = FinishGameAsync();
+            else ShowPrologueEnding();
+            return;
+        }
         _ = RefreshStockfishAsync();
-        _ = StartZeroConversationAsync();
+        if (!_returnedToGame) _ = StartZeroConversationAsync();
+        else
+        {
+            var phase = _narrative?.Progress.Phase ?? NarrativePhase.Contact;
+            AppendZeroLine("Zero", ZeroNarrativeMoments.ReturnGreeting(phase,
+                returnedAt is null ? TimeSpan.Zero : DateTimeOffset.UtcNow - returnedAt.Value,
+                resumingMatch: saved is not null));
+        }
+        DeliverPendingStoryBeat();
+        if (saved is null) SaveActiveMatch();
+        else if (_session.IsOver) _ = FinishGameAsync();
+        else if (_session.WhiteToMove != _playerIsWhite) _ = BotTurnAsync();
         _ = MaybeAutoAskAsync();
         _ = MaybeAutoMoveAsync();
         _ = MaybeRunUiReviewAsync();
@@ -1125,6 +1475,7 @@ public partial class GameRoot : Control
 
     private void OnOpponentSelected(long index)
     {
+        if (_prologueLock is not null || _narrative?.Progress.IsComplete == true) return;
         if (index < 0 || index >= _catalog.Bots.Count)
         {
             return;
@@ -1144,6 +1495,7 @@ public partial class GameRoot : Control
 
         RecordUiEvent("resign", detail: "player");
         _session.Resign(_playerIsWhite);
+        SaveActiveMatch();
         UpdateBoard();
         _ = FinishGameAsync();
     }
@@ -1278,6 +1630,41 @@ public partial class GameRoot : Control
         UpdateBoard();
     }
 
+    private (int Generation, BotPreset Bot, string Move)? _pendingBotMove;
+
+    private bool ConversationHoldsBotMove() =>
+        _stageView?.Stage?.CurrentPov == StagePov.SeatedTrainer ||
+        (_zeroInput?.HasFocus() ?? false) || _zeroBusy || _introductionPlaying ||
+        _interactions?.ActiveSnapshot?.Trigger is DialogueTrigger.DirectQuestion or
+            DialogueTrigger.AssistanceRequest or DialogueTrigger.AuthoredSequence ||
+        (_lessonInteractionId is not null && _interactions?.ActiveSnapshot?.InteractionId == _lessonInteractionId);
+
+    private void TryCommitPendingBotMove()
+    {
+        if (_pendingBotMove is not { } pending) return;
+        if (pending.Generation != _generation || _finished)
+        {
+            _pendingBotMove = null;
+            return;
+        }
+        if (ConversationHoldsBotMove()) return;
+        _pendingBotMove = null;
+        MoveOutcome outcome;
+        try { outcome = _session.ApplyUci(pending.Move); }
+        catch (Exception error)
+        {
+            SetBusy(false, $"Engine returned an illegal move ({pending.Move}): {error.Message}");
+            return;
+        }
+        _lastBotMove = outcome;
+        AppendMove(pending.Bot.Label, outcome);
+        UpdateBoard();
+        OnBoardChanged(playerMove: false, outcome);
+        _ = RefreshStockfishAsync();
+        if (_session.IsOver) { _ = FinishGameAsync(); return; }
+        SetBusy(false, "Your move.");
+    }
+
     private async Task BotTurnAsync()
     {
         var generation = _generation;
@@ -1300,30 +1687,10 @@ public partial class GameRoot : Control
                     return;
                 }
 
-                MoveOutcome outcome;
-                try
-                {
-                    outcome = _session.ApplyUci(best);
-                }
-                catch (Exception error)
-                {
-                    SetBusy(false, $"Engine returned an illegal move ({best}): {error.Message}");
-                    return;
-                }
-
-                _lastBotMove = outcome;
-                AppendMove(bot.Label, outcome);
-                UpdateBoard();
-                OnBoardChanged(playerMove: false, outcome);
-                _ = RefreshStockfishAsync();
-
-                if (_session.IsOver)
-                {
-                    _ = FinishGameAsync();
-                    return;
-                }
-
-                SetBusy(false, "Your move.");
+                _pendingBotMove = (generation, bot, best);
+                if (ConversationHoldsBotMove())
+                    SetBusy(true, "Game paused for conversation. Select Board to continue.");
+                TryCommitPendingBotMove();
             }).CallDeferred();
         }
         catch (Exception error)
@@ -1375,13 +1742,48 @@ public partial class GameRoot : Control
                 : "Draw.";
 
         AppendLog("Result", $"{result.ResultText}  ({result.Termination})");
-        var pgn = _session.ToPgn("Player", _bot.Label);
-        ArchiveMatch(pgn, result);
-        RecordTrainingGame();
-        _ = RequestZeroMatchCompletionAsync(result);
+        _finishedPgn ??= _session.ToPgn("Player", _bot.Label);
+        SaveActiveMatch();
+        SaveFinishedGame(result);
+        if (_nextGameButton is not null)
+            _nextGameButton.Visible = _finishedSaveState.TrainingRecorded && _narrative?.Progress.IsComplete != true;
+        if (_narrative?.Progress.IsComplete != true) _ = RequestZeroMatchCompletionAsync(result);
 
-        if (result.PlayerScore is { } score && _rating is not null)
+        return Task.CompletedTask;
+    }
+
+    private void RetryFinishedGameSave()
+    {
+        if (!_finished) return;
+        _narrative ??= TryCreateNarrativeBackend();
+        SaveFinishedGame(_session.Result(_playerIsWhite));
+    }
+
+    private void SaveFinishedGame(GameResult result)
+    {
+        var pgn = _finishedPgn ??= _session.ToPgn("Player", _bot.Label);
+        var saved = _finishedSaveState.TrySave(() => ArchiveMatch(pgn, result), RecordTrainingGame);
+        if (!_finishedSaveState.Archived)
         {
+            AppendZeroNotice("The game could not be saved. Retry saving before starting another game.");
+            if (_retryMatchSaveButton is not null) _retryMatchSaveButton.Visible = true;
+            return;
+        }
+
+        if (_retryMatchSaveButton is not null) _retryMatchSaveButton.Visible = !saved;
+        if (saved) AppendZeroNotice("Game and training progress saved.");
+        if (saved && _activeMatchSaveAvailable && _narrative?.Progress.IsComplete != true)
+        {
+            try { _activeMatchStore?.Clear(); }
+            catch (Exception error) { GD.PushWarning($"Completed match checkpoint could not be cleared: {error.Message}"); }
+        }
+
+        if (saved && _narrative?.Progress.IsComplete == true) ShowPrologueEnding();
+        else if (_nextGameButton is not null) _nextGameButton.Visible = saved;
+
+        if (!_finishedRatingStarted && result.PlayerScore is { } score && _rating is not null)
+        {
+            _finishedRatingStarted = true;
             var receivedAssistance = _assistanceJournal?.Events.Any(item =>
                 string.Equals(item.GameId, _matchId, StringComparison.Ordinal) &&
                 item.Lifecycle == ZeroAssistanceLifecycle.Exposed) ?? _assistanceUsedThisGame;
@@ -1394,15 +1796,30 @@ public partial class GameRoot : Control
             }
             else
             {
-                _ = RateAsync(score, result.Termination, pgn);
+                _ratingTask = RateAsync(score, result.Termination, pgn);
             }
         }
 
-        return Task.CompletedTask;
+    }
+
+    private void ShowPrologueEnding()
+    {
+        _interactions?.CancelAll("prologue-complete", pumpQueue: false);
+        try { PersistPrologueLockMarker(); }
+        catch (Exception error) { GD.PushWarning($"Prologue lock marker could not be saved: {error.Message}"); }
+        _finished = true;
+        _resignButton.Disabled = true;
+        if (_nextGameButton is not null) _nextGameButton.Visible = false;
+        _status.Text = "Prologue complete.";
+        if (!DeliverPendingStoryBeat(allowPrologueEnd: true))
+            AppendZeroLine("Zero", ZeroStoryBeats.PrologueEndText);
+        UpdateZeroPhaseLabel();
+        ShowPrologueLock();
     }
 
     private async Task RateAsync(double score, string termination, string pgn)
     {
+        var generation = _generation;
         try
         {
             var snapshot = await _rating!.RecordAsync(new RatingRequest(
@@ -1413,16 +1830,17 @@ public partial class GameRoot : Control
                 termination,
                 pgn));
 
-            Callable.From(() => ShowSnapshot(snapshot)).CallDeferred();
+            Callable.From(() => { if (generation == _generation) ShowSnapshot(snapshot); }).CallDeferred();
         }
         catch (Exception error)
         {
-            Callable.From(() => _ratingLabel.Text = $"Rating unavailable: {error.Message}").CallDeferred();
+            Callable.From(() => { if (generation == _generation) _ratingLabel.Text = $"Rating unavailable: {error.Message}"; }).CallDeferred();
         }
     }
 
     private async Task RefreshRatingAsync()
     {
+        var generation = _generation;
         if (_rating is null)
         {
             _ratingLabel.Text = "Rating: unavailable";
@@ -1437,12 +1855,15 @@ public partial class GameRoot : Control
         catch (Exception error)
         {
             Callable.From(() =>
-                _ratingLabel.Text = $"Rating unavailable: {error.Message}").CallDeferred();
+            {
+                if (generation == _generation) _ratingLabel.Text = $"Rating unavailable: {error.Message}";
+            }).CallDeferred();
             return;
         }
 
         Callable.From(() =>
         {
+            if (generation != _generation) return;
             if (snapshot is null)
             {
                 _ratingLabel.Text = "Rating: unrated — this game will set your baseline.";
@@ -1466,8 +1887,9 @@ public partial class GameRoot : Control
             $"{snapshot.RatedGames} rated game(s) · {state} · in-game scale";
     }
 
-    private void RecordTrainingGame()
+    private bool RecordTrainingGame()
     {
+        var conceptRecorded = true;
         try
         {
             _conceptLedger?.RecordCompletedGame(_matchId);
@@ -1475,11 +1897,13 @@ public partial class GameRoot : Control
         catch (Exception error)
         {
             GD.PushWarning($"concept ledger write failed: {error.Message}");
+            conceptRecorded = false;
         }
 
         if (_narrative is null)
         {
-            return;
+            AppendZeroNotice("Zero's training ledger is unavailable. Retry saving before starting another game.");
+            return false;
         }
 
         try
@@ -1491,6 +1915,11 @@ public partial class GameRoot : Control
                     ? ZeroPlayerResult.Loss
                     : ZeroPlayerResult.Draw;
             var snapshot = _narrative.RecordCompletedGame(_matchId, outcome);
+            if (snapshot.Recorded && ZeroNarrativeMoments.AfterGame(snapshot) is { } moment)
+            {
+                AppendZeroLine("Zero", moment);
+            }
+            DeliverPendingStoryBeat();
             var progress = snapshot.Progress;
             var status = snapshot.Recorded ? "counted" : "not counted";
             var milestone = snapshot.PhaseAdvanced ? " · phase milestone" : string.Empty;
@@ -1517,20 +1946,46 @@ public partial class GameRoot : Control
                 $"facts={snapshot.Compilation.Canon.Facts.Count} " +
                 $"forbidden={snapshot.Compilation.Canon.ForbiddenSpoilerIds.Count}");
             UpdateZeroPhaseLabel();
+            if (!conceptRecorded) AppendZeroNotice("The lesson ledger could not be saved. Retry saving this game.");
+            return conceptRecorded;
         }
         catch (Exception error)
         {
             GD.PushWarning($"could not record Zero training game: {error.Message}");
+            AppendZeroNotice("The game was saved, but training progress could not be recorded. Retry saving this game.");
+            return false;
         }
     }
 
     private void OnZeroChatSubmitted()
     {
+        if (_prologueLock is not null || _narrative?.Progress.IsComplete == true) return;
+        _stageView?.SetCameraPov(StagePov.SeatedTrainer);
         var origin = _answerOriginOverride;
         _answerOriginOverride = ZeroAnswerOrigin.ProductionPlayer;
         if (origin == ZeroAnswerOrigin.ProductionPlayer && _educationDebugProfileActive)
         {
             origin = ZeroAnswerOrigin.DebugPlayer;
+        }
+
+        var hintRequest = ZeroHintRequest.Classify(_zeroInput.Text);
+        if (hintRequest == ZeroHintRequestKind.None && _hintOfferMatch == _matchId &&
+            _session is not null && _hintOfferFen == _session.Fen && ZeroHintRequest.IsAffirmative(_zeroInput.Text))
+            hintRequest = ZeroHintRequestKind.SpecificMove;
+        _hintOfferMatch = null;
+        _hintOfferFen = null;
+        if (hintRequest != ZeroHintRequestKind.None)
+        {
+            if (_lessonState?.Node == ZeroLessonNode.ExerciseAwaiting || LessonAwaitingAnswer)
+            {
+                AppendZeroNotice("Finish or dismiss the current lesson before asking for a board hint.");
+                return;
+            }
+            var detail = hintRequest == ZeroHintRequestKind.SpecificMove
+                ? ZeroAssistanceLevel.RecommendedMove : ZeroAssistanceLevel.DirectionalHint;
+            _ = SubmitZeroQuestionAsync(CharacterQuestionKind.Hint, _zeroInput.Text,
+                recordConversation: origin == ZeroAnswerOrigin.ProductionPlayer, assistanceOverride: detail);
+            return;
         }
 
         if (_lessonState?.Node == ZeroLessonNode.ExerciseAwaiting)
@@ -1551,7 +2006,8 @@ public partial class GameRoot : Control
             return;
         }
 
-        _ = SubmitZeroQuestionAsync(CharacterQuestionKind.Freeform, _zeroInput.Text);
+        _ = SubmitZeroQuestionAsync(CharacterQuestionKind.Freeform, _zeroInput.Text,
+            recordConversation: origin == ZeroAnswerOrigin.ProductionPlayer);
     }
 
     private void UpdateZeroPhaseLabel()
@@ -1572,14 +2028,17 @@ public partial class GameRoot : Control
 
         var progress = _narrative.Progress;
         var disclosure = _narrative.Disclosure;
+        RefreshLoreArchive();
         var assessment = _narrative.FinalAssessment;
         var prefix = _zeroBusy ? "Zero is thinking… · " : string.Empty;
         _zeroPhaseLabel.Text =
             $"{prefix}{progress.Phase} · {progress.GamesCompleted}/{progress.TotalGames} games · " +
             $"{progress.Wins}W {progress.Draws}D {progress.Losses}L · " +
-            $"{disclosure.AudibleFacts.Count} lore topics open" +
+            $"{_journal.Entries.Count} journal topics" +
             InteractionStatusSuffix();
-        _zeroTaskLabel.Text = assessment is { } final
+        _zeroTaskLabel.Text = progress.IsComplete
+            ? "Prologue complete. Please send the entire file to Coty."
+            : assessment is { } final
             ? $"Final assessment — skill {final.SkillLabel}, growth {final.GrowthLabel}. " +
                 "Report to Coty ready."
             : disclosure.Task is { } task
@@ -1595,7 +2054,12 @@ public partial class GameRoot : Control
                 disclosure.TaskAvailable
                 ? "Ask Zero for an insight…"
                 : "Ask Zero about the position or training…";
-        if (!_zeroBusy)
+        if (progress.IsComplete)
+        {
+            _zeroInput.Editable = false;
+            _zeroSend.Disabled = true;
+        }
+        else if (!_zeroBusy)
         {
             _zeroInput.Editable = _zeroChat is not null;
             _zeroSend.Disabled = _zeroChat is null;
@@ -1610,10 +2074,10 @@ public partial class GameRoot : Control
                 $"{assessment.SkillLabel}, growth {assessment.GrowthLabel}.";
         }
 
-        var task = _narrative?.Disclosure.Task;
-        return task is { } pending
-            ? $"I'm here, Uncle Rad. Before I go deeper: {pending.Instruction}"
-            : "I'm here, Uncle Rad. All training tasks are complete; ask for the final assessment.";
+        var disclosure = _narrative?.Disclosure;
+        return disclosure?.TaskAvailable == true && disclosure.Task is { } pending
+            ? $"There you are, Uncle Rad. {pending.Instruction}"
+            : "There you are, Uncle Rad. Ready when you are.";
     }
 
     private ZeroChatBoardFacts BuildZeroChatBoardFacts()
@@ -1784,7 +2248,9 @@ public partial class GameRoot : Control
     private static string SquareName(int square) =>
         $"{(char)('a' + square % 8)}{square / 8 + 1}";
 
-    private async Task RefreshStockfishAsync()
+    private Task RefreshStockfishAsync() => _stockfishRefreshTask = RunStockfishRefreshAsync();
+
+    private async Task RunStockfishRefreshAsync()
     {
         if (_stockfishUnavailable || _session is null)
         {
@@ -2012,7 +2478,7 @@ public partial class GameRoot : Control
         }
     }
 
-    private void ArchiveMatch(string pgn, GameResult result)
+    private bool ArchiveMatch(string pgn, GameResult result)
     {
         try
         {
@@ -2039,10 +2505,12 @@ public partial class GameRoot : Control
                         System.Text.Encoding.UTF8.GetBytes(pgn))).ToLowerInvariant());
 
             MatchArchive.Save(directory, _matchId, pgn, metadata);
+            return true;
         }
         catch (Exception error)
         {
             GD.PushWarning($"could not archive match: {error.Message}");
+            return false;
         }
     }
 
@@ -2116,7 +2584,7 @@ public partial class GameRoot : Control
 
             var file = square % 8;
             var rank = square / 8;
-            // a1 is dark; the file+rank sum flips on every square.
+            // a1 is dark; the sum flips on every square.
             var background = (file + rank) % 2 == 0
                 ? new Color("#8a614a")
                 : new Color("#e6d8c3");
@@ -2135,6 +2603,10 @@ public partial class GameRoot : Control
             button.AddThemeStyleboxOverride("pressed", Box(background.Darkened(0.08f), 0, 0));
             button.AddThemeStyleboxOverride("focus", Box(background, 0, 0));
         }
+
+        _stageView?.SyncBoard(board);
+        _stageView?.ShowSelection(_exerciseBoard is null ? _selected : null,
+            _exerciseBoard is null ? _targets : Array.Empty<int>());
     }
 
     private void SetBusy(bool busy, string message)
@@ -2147,7 +2619,22 @@ public partial class GameRoot : Control
     private void AppendMove(string who, MoveOutcome move)
     {
         var number = (move.Ply + 1) / 2;
-        _log.AppendText($"\n[color=#7f6f5c]{number}. {who}[/color]  [b]{move.San}[/b]");
+        var moveNumber = move.Ply % 2 == 1 ? $"{number}." : $"{number}...";
+        var color = who == "You" ? Ink : Gold;
+        var row = $"\n[color={color}]{moveNumber} {Escape(who)}[/color]  [b]{Escape(move.San)}[/b]";
+        _log.AppendText(row);
+        if (_moveLedgerView is not null)
+        {
+            if (!_moveLedgerHasMoves)
+            {
+                _moveLedgerView.Clear();
+                _moveLedgerHasMoves = true;
+            }
+
+            _moveLedgerView.AppendText(row);
+        }
+
+        TrackRecentMove(who, move);
     }
 
     private void AppendLog(string who, string text)
@@ -2159,11 +2646,14 @@ public partial class GameRoot : Control
     {
         var color = who == "Zero" ? Gold : Ink;
         _zeroLog.AppendText($"\n[color={color}]{who}[/color]  {Escape(text)}");
+        AppendJournalConversation(who, text);
+        RecordTranscript(who, text);
     }
 
     private void AppendZeroNotice(string text)
     {
         _zeroLog.AppendText($"\n[color={Muted}]{Escape(text)}[/color]");
+        AppendJournalNotice(text);
     }
 
     private static Label Text(string text, int size, string color)

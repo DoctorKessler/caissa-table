@@ -7,7 +7,7 @@ namespace Caissa.Core.Tests;
 public sealed class ZeroFinalAssessmentTests
 {
     [Fact]
-    public void The_artifact_requires_thirty_games_and_all_five_tasks()
+    public void The_artifact_requires_thirty_games_but_not_optional_conversations()
     {
         var baseline = new ZeroResultTally(1, 0, 4);
         var pressure = new ZeroResultTally(6, 2, 1);
@@ -27,11 +27,14 @@ public sealed class ZeroFinalAssessmentTests
             ReadyDisclosure(5),
             baseline,
             pressure));
-        Assert.Null(ZeroFinalAssessment.TryBuild(
+        var partialConversations = ZeroFinalAssessment.TryBuild(
             ReadyProgress(),
             ReadyDisclosure(4),
             baseline,
-            pressure));
+            pressure);
+        Assert.NotNull(partialConversations);
+        Assert.Equal(4, partialConversations.CompletedTasks);
+        Assert.Contains("4 of 5 tasks completed", partialConversations.ReportToCoty);
 
         var artifact = ZeroFinalAssessment.TryBuild(
             ReadyProgress(),
@@ -91,7 +94,7 @@ public sealed class ZeroFinalAssessmentTests
     }
 
     [Fact]
-    public void The_backend_emits_the_artifact_only_after_the_final_task()
+    public void The_backend_emits_the_artifact_at_game_thirty_before_the_final_task()
     {
         using var temp = new TempDirectory();
         var backend = Create(temp);
@@ -105,7 +108,7 @@ public sealed class ZeroFinalAssessmentTests
         RecordGames(backend, 23, 30);
 
         Assert.True(backend.Progress.IsComplete);
-        Assert.Null(backend.FinalAssessment);
+        Assert.NotNull(backend.FinalAssessment);
 
         var final = backend.RecordChatRequest(ZeroChatIntent.Insight);
 

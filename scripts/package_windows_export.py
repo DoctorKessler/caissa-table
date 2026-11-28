@@ -28,6 +28,7 @@ Outputs
     build/windows/config/rating-pools.json (generated from the lab YAML)
     build/windows/lore/zero/facts.json
     build/windows/models/qwen3.5-4b-q4_k_m.gguf
+    build/windows/models/all-MiniLM-L6-v2-ggml-model-f16.gguf
     build/windows/models/manifest.json
     build/windows/llama/llama-server.exe and DLLs
     build/windows/llama/cpu/llama-server.exe and DLLs
@@ -62,9 +63,11 @@ from pathlib import Path
 if __package__:
     from . import windows_rating_runtime as game_runtime
     from . import windows_tts_runtime as tts_runtime
+    from . import windows_semantic_memory as semantic_memory
 else:
     import windows_rating_runtime as game_runtime
     import windows_tts_runtime as tts_runtime
+    import windows_semantic_memory as semantic_memory
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BUILD = ROOT / "build" / "windows"
@@ -162,12 +165,14 @@ def main() -> int:
 
     build = _resolve(args.build_dir)
     model = _resolve(args.model)
+    embedding_model = ROOT / "models" / semantic_memory.MODEL_NAME
     runtime = _resolve(args.runtime)
     executable = build / "CaissaGame.exe"
     engine = ROOT / "engines" / "caissa" / "caissa.exe"
     config = ROOT / "config" / "game-bots.json"
     pose_config = ROOT / "config" / "zero-poses.json"
     ledger = ROOT / "lore" / "zero" / "facts.json"
+    chess_knowledge = ROOT / "lore" / "zero" / "chess-knowledge.json"
     voice_manifest = ROOT / "lore" / "zero" / "voice-manifest.json"
     gpu_server = runtime / "llama-server.exe"
     cpu_server = runtime / "cpu" / "llama-server.exe"
@@ -179,8 +184,10 @@ def main() -> int:
         "config": config,
         "Zero pose registry": pose_config,
         "Zero lore ledger": ledger,
+        "Zero chess reference": chess_knowledge,
         "Zero voice manifest": voice_manifest,
         "model": model,
+        "semantic memory model": embedding_model,
         "GPU llama-server": gpu_server,
         "CPU llama-server": cpu_server,
         "scene attribution": attribution,
@@ -200,6 +207,11 @@ def main() -> int:
             )
         return 1
 
+    if (embedding_model.stat().st_size != semantic_memory.MODEL_BYTES or
+            _sha256(embedding_model) != semantic_memory.MODEL_SHA256):
+        print("cannot package: semantic memory model does not match its pinned size and SHA-256", file=sys.stderr)
+        return 1
+
     if model.stat().st_size != MODEL_SIZE:
         print(
             f"warning: model size is {model.stat().st_size:,}, expected {MODEL_SIZE:,}",
@@ -213,6 +225,7 @@ def main() -> int:
         (pose_config, Path("config") / "zero-poses.json"),
         (engine, Path("engines") / "caissa" / "caissa.exe"),
         (ledger, Path("lore") / "zero" / "facts.json"),
+        (chess_knowledge, Path("lore") / "zero" / "chess-knowledge.json"),
         (voice_manifest, Path("lore") / "zero" / "voice-manifest.json"),
         (ROOT / "models" / "manifest.json", Path("models") / "manifest.json"),
     ):
@@ -294,6 +307,12 @@ def main() -> int:
         }
     )
 
+    embedding_target = build / "models" / semantic_memory.MODEL_NAME
+    embedding_mode = _copy(embedding_model, embedding_target, link=args.hardlink_model)
+    files.append({"path": embedding_target.relative_to(build).as_posix(),
+                  "bytes": embedding_target.stat().st_size, "sha256": _sha256(embedding_target),
+                  "mode": embedding_mode, "role": "local conversation memory embedding model"})
+
     receipt = {
         "schema": "caissa/windows-layout/v1",
         "executable": "CaissaGame.exe",
@@ -340,7 +359,9 @@ def main() -> int:
             "python/ (embedded interpreter, rating module, license)",
             "config/rating-pools.json",
             "lore/zero/facts.json",
+            "lore/zero/chess-knowledge.json",
             "models/qwen3.5-4b-q4_k_m.gguf",
+            f"models/{semantic_memory.MODEL_NAME}",
             "llama/llama-server.exe (and DLLs)",
             "llama/cpu/llama-server.exe (and DLLs)",
             "services/tts/app.py and requirements.lock.txt",

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Caissa.Core.Chess;
 using Caissa.Core.Dialogue;
+using Caissa.Core.Engines;
 using Caissa.Core.Rating;
 using Caissa.Core.Speech;
 using Caissa.Core.Zero;
@@ -42,6 +43,40 @@ public partial class GameRoot
     private MoveOutcome? _pendingPlayerCommentary;
     private readonly RuntimeReadiness _runtime = new();
     private RuntimeTelemetry? _telemetry;
+    private ZeroConversationIndex? _conversationIndex;
+    private SemanticMemoryRuntime? _semanticMemory;
+    private bool _conversationIndexUnavailable;
+    private ZeroChessKnowledgeIndex? _chessKnowledge;
+
+    private ZeroConversationIndex? ConversationIndex()
+    {
+        if (_conversationIndex is not null || _conversationIndexUnavailable) return _conversationIndex;
+        try
+        {
+            _conversationIndex = new ZeroConversationIndex(ProjectSettings.GlobalizePath("user://zero/conversation.jsonl"));
+        }
+        catch (Exception error)
+        {
+            _conversationIndexUnavailable = true;
+            GD.PushWarning($"Zero conversation memory unavailable: {error.Message}");
+        }
+        return _conversationIndex;
+    }
+
+    private void RememberPlayerText(string gameId, string text, string? reply = null, bool deferSemanticRefresh = false)
+    {
+        var trimmed = TrimTo280(text);
+        if (trimmed.Length == 0) return;
+        try
+        {
+            ConversationIndex()?.Append(new ZeroConversationTurn(gameId, trimmed, reply));
+            if (!deferSemanticRefresh) _semanticMemory?.QueueRefresh();
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"Zero could not save conversation memory: {error.Message}");
+        }
+    }
 
     /// <summary>Read-only service readiness for the UI and development diagnostics.</summary>
     public string RuntimeStatusSummary => _runtime.Summary;
@@ -73,6 +108,7 @@ public partial class GameRoot
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
         _stagePanel.AddChild(_stageView);
+        _stageView.SquarePressed += OnSquarePressed;
     }
 
     /// <summary>Add the five explicit training interactions under the chat box.</summary>
@@ -111,6 +147,12 @@ public partial class GameRoot
     /// <summary>Create providers, policy and coordinator after the UI and stage exist.</summary>
     private void BuildInteractionSystem()
     {
+        try
+        {
+            var path = System.IO.Path.Combine(EngineLocator.RepositoryRoot, "lore", "zero", "chess-knowledge.json");
+            _chessKnowledge = new ZeroChessKnowledgeIndex(path);
+        }
+        catch (Exception error) { GD.PushWarning($"chess reference unavailable: {error.Message}"); }
         _dialoguePolicy = new DialogueEventPolicy(new DialoguePolicySettings(
             PlayerMoveCooldownMs: 12_000,
             InactivityIdleMs: 30_000,
@@ -132,9 +174,10 @@ public partial class GameRoot
         _chatterboxVoice = _tts is null
             ? null
             : new ChatterboxVoiceProvider(_tts, _zeroVoiceId, cache: _voiceCache);
+        ConfigureSemanticMemory();
         _localDialogue = _zeroChat is null
             ? null
-            : new LocalLlmDialogueProvider(_zeroChat);
+            : new LocalLlmDialogueProvider(_zeroChat, _semanticMemory is null ? null : _semanticMemory.RecallAsync);
         CreateAuthoredProviders();
         LoadAuthoredContent();
         if (OS.IsDebugBuild())
@@ -167,6 +210,7 @@ public partial class GameRoot
             Presentation: presentation,
             NowMs: () => (long)Time.GetTicksMsec()));
         _interactions.ResponseReady += OnZeroResponseReady;
+        _interactions.PlaybackStarted += OnZeroPlaybackStarted;
         _interactions.InteractionFinished += OnZeroInteractionFinished;
 
         _interactionDiagnostics = new CharacterInteractionDiagnostics
@@ -311,6 +355,7 @@ public partial class GameRoot
     /// <summary>Mirror an accepted move into the stage and publish its revision.</summary>
     private void OnBoardChanged(bool playerMove, MoveOutcome move)
     {
+        SaveActiveMatch();
         _boardRevision++;
         _interactions?.UpdateBoardRevision(_boardRevision);
         _authoredReactions?.UpdateBoardRevision(_boardRevision);
@@ -482,7 +527,7 @@ public partial class GameRoot
                 return;
             }
 
-            await SubmitZeroQuestionAsync(CharacterQuestionKind.Freeform, question);
+            await SubmitZeroQuestionAsync(CharacterQuestionKind.Freeform, question, recordConversation: false);
             if (System.Environment.GetEnvironmentVariable("CAISSA_ZERO_AUTO_QUIT") == "1")
             {
                 await ToSignal(
@@ -794,7 +839,9 @@ public partial class GameRoot
     /// </summary>
     private async Task SubmitZeroQuestionAsync(
         CharacterQuestionKind kind,
-        string text)
+        string text,
+        bool recordConversation = true,
+        ZeroAssistanceLevel? assistanceOverride = null)
     {
         if (_interactions is null)
         {
@@ -832,7 +879,9 @@ public partial class GameRoot
         }
 
         var question = (text ?? string.Empty).Trim();
-        if (kind == CharacterQuestionKind.Freeform)
+        _stageView?.SetCameraPov(StagePov.SeatedTrainer);
+        var typedQuestion = kind == CharacterQuestionKind.Freeform || question.Length > 0;
+        if (typedQuestion)
         {
             if (question.Length == 0)
             {
@@ -852,23 +901,52 @@ public partial class GameRoot
             AppendZeroLine("You", QuestionLabel(kind));
         }
 
-        TrackNarrativeRequest(kind, question);
-        if (kind is CharacterQuestionKind.Hint or
-            CharacterQuestionKind.Evaluation or
-            CharacterQuestionKind.Tactics or
-            CharacterQuestionKind.LastMove)
-        {
-            _assistanceUsedThisGame = true;
-            var level = AssistanceFor(kind);
-            if (level > _assistanceLevelThisGame)
-            {
-                _assistanceLevelThisGame = level;
-            }
-        }
-
+        // Debug and automated questions must not satisfy the real player's
+        // narrative tasks or alter their persisted conversation counters.
+        if (recordConversation) TrackNarrativeRequest(kind, question);
         RecordUiEvent("chat_submitted", detail: kind.ToString());
         MarkPlayerActivity();
 
+        // This newly authored beat is text-only until the owner approves voice.
+        var nickname = kind == CharacterQuestionKind.Freeform && recordConversation && _narrative is not null
+            ? ZeroNarrativeMoments.NicknameOriginAnswer(question, _narrative.Disclosure.AudibleFacts)
+            : null;
+        if (nickname is not null)
+        {
+            RememberPlayerText(_matchId, question, nickname);
+            AppendZeroLine("Zero", nickname);
+            try { _storyBeats?.RecordDelivered("p03_nickname_origin"); }
+            catch (Exception error) { GD.PushWarning($"Zero could not save nickname beat: {error.Message}"); }
+            UpdateZeroPhaseLabel();
+            return;
+        }
+
+        SetZeroBusy(true);
+        var generation = _generation;
+        if (kind == CharacterQuestionKind.Hint)
+        {
+            if (_session.IsOver || _session.WhiteToMove != _playerIsWhite)
+            {
+                SetZeroBusy(false);
+                AppendZeroNotice("I can give a hint when it is your turn in an active game.");
+                return;
+            }
+            var waited = await WaitForHintAnalysisAsync(generation);
+            if (generation != _generation || !IsInsideTree()) return;
+            if (!waited)
+            {
+                SetZeroBusy(false);
+                AppendZeroNotice("I couldn't get a current hint. If the board changed, ask again; otherwise check that Stockfish is available.");
+                TryCommitPendingBotMove();
+                return;
+            }
+        }
+        if (kind is CharacterQuestionKind.Hint or CharacterQuestionKind.Evaluation or CharacterQuestionKind.Tactics or CharacterQuestionKind.LastMove)
+        {
+            _assistanceUsedThisGame = true;
+            var level = assistanceOverride ?? AssistanceFor(kind);
+            if (level > _assistanceLevelThisGame) _assistanceLevelThisGame = level;
+        }
         var prompt = BuildLlmPrompt(kind, question);
         var trigger = kind == CharacterQuestionKind.Freeform
             ? DialogueTrigger.DirectQuestion
@@ -879,11 +957,20 @@ public partial class GameRoot
             question,
             prompt,
             significant: false,
-            requireRevision: kind is CharacterQuestionKind.Evaluation or CharacterQuestionKind.Tactics);
+            requireRevision: kind is CharacterQuestionKind.Hint or CharacterQuestionKind.Evaluation or CharacterQuestionKind.Tactics,
+            assistanceOverride: assistanceOverride);
 
-        SetZeroBusy(true);
+        if (typedQuestion && recordConversation)
+            RememberPlayerText(request.SessionId, question, deferSemanticRefresh: true);
         var result = await _interactions.RequestAsync(request);
+        if (generation != _generation || !IsInsideTree()) return;
+        if (typedQuestion && recordConversation && result.Completed && result.Speech is not null)
+        {
+            RememberPlayerText(request.SessionId, question, result.Speech);
+        }
+        else if (typedQuestion && recordConversation) _semanticMemory?.QueueRefresh();
         SetZeroBusy(false);
+        TryCommitPendingBotMove();
         if (!result.Completed && result.Phase == InteractionPhase.Failed)
         {
             AppendZeroNotice(
@@ -924,6 +1011,12 @@ public partial class GameRoot
             UpdateZeroPhaseLabel();
             return;
         }
+
+        if (tracking.Disclosure is { } unlocked && ZeroNarrativeMoments.AfterDisclosure(unlocked) is { } beat)
+        {
+            AppendZeroLine("Zero", beat);
+        }
+        DeliverPendingStoryBeat();
 
         if (tracking.FinalAssessment is { } assessment)
         {
@@ -974,13 +1067,14 @@ public partial class GameRoot
         string playerText,
         string llmPrompt,
         bool significant,
-        bool requireRevision)
+        bool requireRevision,
+        ZeroAssistanceLevel? assistanceOverride = null)
     {
         var lengthTarget = ResponseWordTarget(trigger);
         var scriptedClaim = kind is CharacterQuestionKind.Hint or
             CharacterQuestionKind.Evaluation or CharacterQuestionKind.Tactics;
         var boundedPrompt = WithLengthTarget(llmPrompt, lengthTarget);
-        _activeAssistanceLevel = AssistanceFor(kind);
+        _activeAssistanceLevel = assistanceOverride ?? AssistanceFor(kind);
         var facts = BuildDialogueFacts(kind, boundedPrompt);
         var poses = AvailablePoseOptions();
         var allowedPoseIds = poses
@@ -1016,7 +1110,7 @@ public partial class GameRoot
             ProviderContext: _narrative is null || scriptedClaim
                 ? null
                 : BuildZeroChatRequest(
-                    boundedPrompt,
+                    kind == CharacterQuestionKind.Freeform ? playerText : boundedPrompt,
                     facts.Evidence,
                     ZeroAssistanceLevel.None),
             MaxSpeechWords: lengthTarget,
@@ -1075,7 +1169,7 @@ public partial class GameRoot
             ZeroTeachingPolicy.AllowsEvaluationNumber(_activeAssistanceLevel)
                 ? BuildEvaluationSummary()
                 : null,
-            ZeroTeachingPolicy.AllowsLegalMove(_activeAssistanceLevel)
+            kind == CharacterQuestionKind.Hint && ZeroTeachingPolicy.AllowsDirectionalHint(_activeAssistanceLevel)
                 ? BuildHintSummary()
                 : null,
             BuildPerformanceSummary(),
@@ -1104,29 +1198,41 @@ public partial class GameRoot
     /// current ply, never a model invention. The production hint interaction is
     /// scripted so the no-model-move contract is preserved.
     /// </summary>
-    private string? BuildHintSummary()
+    private string? BuildHintSummary() =>
+        ZeroPositionSpeech.Hint(_lastStockfishAnalysis, _session,
+            ZeroTeachingPolicy.AllowsLegalMove(_activeAssistanceLevel));
+
+    /// <summary>Wait for the pending current-board search, returning false on timeout, failure, or board change.</summary>
+    private async Task<bool> WaitForHintAnalysisAsync(int generation)
     {
-        if (_lastStockfishAnalysis is not { } analysis ||
-            analysis.PositionVersion != _session.Ply ||
-            analysis.Candidates.Count == 0)
+        var session = _session;
+        var fen = session.Fen;
+        var ply = session.Ply;
+        bool Current() => IsInsideTree() && generation == _generation && ReferenceEquals(_session, session) &&
+            session.Ply == ply && string.Equals(session.Fen, fen, StringComparison.Ordinal);
+        bool Ready() => ZeroPositionSpeech.Hint(_lastStockfishAnalysis, session, specificMove: false) is not null;
+        if (Current() && Ready()) return true;
+        if (_stockfishUnavailable || !Current()) return false;
+        AppendZeroNotice("Let me check the position for a moment…");
+        var pending = _stockfishRefreshTask;
+        if (pending is null || pending.IsCompleted) pending = RefreshStockfishAsync();
+        var deadline = Time.GetTicksMsec() + 20000UL;
+        while (Current() && Time.GetTicksMsec() < deadline)
         {
-            return null;
+            if (Ready()) return true;
+            if (pending.IsCompleted)
+            {
+                // The result is applied with CallDeferred; allow a few frames for delivery.
+                for (var frame = 0; frame < 3 && Current(); frame++)
+                {
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    if (Ready()) return true;
+                }
+                return false;
+            }
+            await ToSignal(GetTree().CreateTimer(0.1), SceneTreeTimer.SignalName.Timeout);
         }
-
-        var candidate = analysis.Candidates[0];
-        var move = candidate.PvSan.Count > 0
-            ? candidate.PvSan[0]
-            : candidate.PvUci.Count > 0 ? candidate.PvUci[0] : null;
-        if (string.IsNullOrWhiteSpace(move))
-        {
-            return null;
-        }
-
-        var score = candidate.Score?.Kind == ScoreKind.Mate
-            ? $"mate in {candidate.Score.MateInForPlayer}"
-            : $"{((candidate.Score?.PlayerCentipawns ?? 0) / 100.0):+0.00;-0.00;0.00} pawns";
-        return $"Stockfish's first choice is {move} at depth {analysis.Depth} " +
-            $"({analysis.Nodes} nodes, {score} for you).";
+        return false;
     }
 
     /// <summary>
@@ -1240,7 +1346,28 @@ public partial class GameRoot
             _narrative.FinalAssessment,
             observation,
             evidence,
-            assistanceLevel);
+            assistanceLevel,
+            ConversationIndex()?.Search(TrimTo280(question)),
+            ConversationIndex()?.Candidates(TrimTo280(question)),
+            _chessKnowledge?.Search(TrimTo280(question)),
+            LoadRecentDialogue(question),
+            _journal.Entries.Select(entry => entry.Title).ToArray(),
+            CurrentJournalContext());
+    }
+
+    private IReadOnlyList<ZeroDialogueEntry> LoadRecentDialogue(string currentQuestion)
+    {
+        try
+        {
+            return ZeroDialogueHistory.ReadRecent(
+                ProjectSettings.GlobalizePath("user://zero/dialogue-transcript.jsonl"),
+                _matchId, TrimTo280(currentQuestion), includePriorGames: true);
+        }
+        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"Recent dialogue unavailable: {error.Message}");
+            return Array.Empty<ZeroDialogueEntry>();
+        }
     }
 
     private static string TrimTo280(string value)
@@ -1276,7 +1403,8 @@ public partial class GameRoot
 
     private void OnZeroResponseReady(CharacterInteractionNotice notice)
     {
-        AppendZeroLine("Zero", StripTags(notice.Speech));
+        if (notice.Trigger is DialogueTrigger.DirectQuestion or DialogueTrigger.AssistanceRequest or DialogueTrigger.AuthoredSequence)
+            _stageView?.SetCameraPov(StagePov.SeatedTrainer);
         RememberLessonExposure(notice);
         if (_assistanceJournal is not null &&
             _session is not null &&
@@ -1306,6 +1434,8 @@ public partial class GameRoot
             }
         }
 
+        if (notice.AssistanceLevel != ZeroAssistanceLevel.None) SaveActiveMatch();
+
         if (notice.Trigger is DialogueTrigger.DirectQuestion or DialogueTrigger.AssistanceRequest)
         {
             SetZeroBusy(false);
@@ -1318,11 +1448,14 @@ public partial class GameRoot
             $"pose={notice.PoseId ?? "fallback"} cue={notice.Cue.Emotion}/{notice.Cue.Intent} " +
             $"speech=\"{speech}\"");
         UpdateZeroPhaseLabel();
+        TryCommitPendingBotMove();
     }
 
     private void OnZeroInteractionFinished(CharacterInteractionResult result)
     {
         CompletePendingLesson(result);
+        RecordJournalDelivery(result);
+        RecordPrologueOpeningDelivery(result);
         // The channel is idle again: a lesson that was queued behind commentary
         // must be retried here, or it stays pending until another board change.
         _ = TryPlayPendingConceptIntroductionAsync();
@@ -1352,6 +1485,7 @@ public partial class GameRoot
         }
 
         UpdateZeroPhaseLabel();
+        Callable.From(TryCommitPendingBotMove).CallDeferred();
     }
 
     private void SetZeroBusy(bool busy)
@@ -1380,6 +1514,8 @@ public partial class GameRoot
     /// <summary>Optional inactivity commentary; disabled unless explicitly enabled.</summary>
     public override void _Process(double delta)
     {
+        _ = PumpPendingStoryBeatAsync();
+        UpdateDialogueOverlay(delta);
         UpdateEducationControls();
         TickEducationDebug();
         TickLessonContinuation();

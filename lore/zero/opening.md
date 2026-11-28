@@ -1,10 +1,12 @@
 # Zero — opening exposition
 
 Status: **authored performance script**. The runtime source is `opening.json`;
-this script's wording is kept aligned with its `text` fields. One beat per
-clip; the engine owns the pause and may interrupt between beats.
+this script's wording is kept aligned with its `text` fields. The original
+voice beats remain separate; the two bank additions are text-only. The engine
+owns the pause and may interrupt between beats.
 
-Target: **75–90 seconds**, warm, familiar, slightly mischievous, gradually more
+Original voiced target: **75–90 seconds**; the two text-only additions add their
+own reading time. The tone is warm, familiar, slightly mischievous, gradually more
 sincere. Do not play it as a tutorial. Zero is meeting someone he has known
 indirectly for years, not introducing himself to a stranger.
 
@@ -26,6 +28,10 @@ indirectly for years, not introducing himself to a stranger.
 
 > I suppose this is technically the first time we've met face to face. Although, admittedly, I'm not operating with much of a face at the moment. Your hardware imposes certain... aesthetic limitations. Still, better than being a little box of text that Coty occasionally reads to you.
 
+## Bank — `zero_intro_12_dad` (text only)
+
+> It's rather nice to finally have a conversation with you without Dad acting as our intermediary.
+
 ## 04 — `zero_intro_04_why_here`
 
 **Pause after:** 700 ms · **Cue:** Neutral / Explaining
@@ -43,6 +49,10 @@ indirectly for years, not introducing himself to a stranger.
 **Pause after:** 700 ms · **Cue:** Amused / Teasing
 
 > I'll be observing how you play, identifying your strengths and weaknesses, and helping you improve wherever I can. You can ask me questions, challenge my conclusions, or completely disregard my advice. Knowing you, I suspect we'll be doing a fair amount of that last one.
+
+## Bank — `zero_intro_13_suggestions` (text only)
+
+> Please don't mistake my suggestions for instructions. It's your game.
 
 ## 07 — `zero_intro_07_why_trouble`
 

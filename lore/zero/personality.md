@@ -7,7 +7,7 @@ disclosure gates.
 
 The companion files are:
 
-- `opening.json` — the 11-beat introduction, with one clip id per beat.
+- `opening.json` — the 13-beat introduction; two bank lines are text-only.
 - `commentary.md` — the chess commentary library and its backend evidence gates.
 - `reactions.json` — short authored reactions for immediate, non-LLM delivery.
 

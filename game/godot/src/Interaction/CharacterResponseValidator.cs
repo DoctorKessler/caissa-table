@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Caissa.Core.Dialogue;
+using Caissa.Core.Chess;
 using Caissa.Core.Zero;
 using CaissaGame.Presentation.Characters;
 
@@ -80,6 +81,15 @@ public static class CharacterResponseValidator
     private static readonly Regex TacticWord = new(
         @"\b(?:fork|forked|pin|pinned|skewer|skewered|discovered\s+attack|hanging|sacrifice)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex GeneralTacticQuestion = new(
+        @"^\s*(?:what\s+(?:is|does)|define|explain)\s+(?:a\s+|an\s+|the\s+)?(?:fork|pin|skewer|discovered\s+attack|sacrifice)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex PositionReference = new(
+        @"\b(?:your|yours|you|this|here|current|position|now)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex NotationAdvice = new(
+        @"\b(?:here|in\s+(?:this|the\s+current)\s+position|you\s+should|you\s+could\s+play|(?:good|great|strong|best)\s+move)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public static CharacterResponseValidation Validate(
         CharacterDialogueResponse? response,
@@ -126,9 +136,22 @@ public static class CharacterResponseValidator
         }
 
         var disclosureLevel = request.AssistanceLevel;
+        // A player can ask what a notation token they supplied means. This does
+        // not authorize suggesting moves or introducing other squares.
+        var notationExplanation = request.QuestionKind == CharacterQuestionKind.Freeform &&
+            PlainLanguageMove.AnswerNotationQuestion(request.PlayerQuestion) is not null;
+        if (notationExplanation && NotationAdvice.IsMatch(speech)) return Rejected("notation-position-advice");
+        bool RequestedToken(string value) => notationExplanation &&
+            request.PlayerQuestion.Contains(value, StringComparison.OrdinalIgnoreCase);
+        // Permit a narrowly identified definition, while all position-specific
+        // claims and assistance checks below remain in force.
+        var generalDefinition = request.QuestionKind == CharacterQuestionKind.Freeform &&
+            GeneralTacticQuestion.IsMatch(request.PlayerQuestion) &&
+            !PositionReference.IsMatch(speech) && !SquareToken.IsMatch(speech) &&
+            !MoveNotation.IsMatch(speech) && !TacticClaim.IsMatch(speech);
         if (response.FromModel &&
             (EvaluationNumberClaim.IsMatch(speech) || MateClaim.IsMatch(speech) ||
-                TacticWord.IsMatch(speech) ||
+                (TacticWord.IsMatch(speech) && !generalDefinition) ||
                 speech.Contains("Stockfish", StringComparison.OrdinalIgnoreCase)))
         {
             return Rejected("model-position-claim");
@@ -142,7 +165,7 @@ public static class CharacterResponseValidator
 
         if (!ZeroTeachingPolicy.AllowsNamedSquare(disclosureLevel) &&
             SquareToken.Matches(speech).Any(match =>
-                !IsPlayedMove(match.Value, facts)))
+                !IsPlayedMove(match.Value, facts) && !RequestedToken(match.Value)))
         {
             return Rejected("assistance-square-disclosure");
         }
@@ -157,7 +180,7 @@ public static class CharacterResponseValidator
 
             var unplayed = MoveNotation.Matches(speech)
                 .Cast<Match>()
-                .FirstOrDefault(match => !IsPlayedMove(match.Value, facts));
+                .FirstOrDefault(match => !IsPlayedMove(match.Value, facts) && !RequestedToken(match.Value));
             if (unplayed is not null)
             {
                 return Rejected($"assistance-move-disclosure:{unplayed.Value}");
@@ -175,7 +198,7 @@ public static class CharacterResponseValidator
                 string.Equals(beat.Text, lesson.Beat.Text, StringComparison.Ordinal));
         if (!authoredLesson &&
             !ZeroTeachingPolicy.AllowsTacticName(disclosureLevel) &&
-            TacticWord.IsMatch(speech))
+            TacticWord.IsMatch(speech) && !generalDefinition)
         {
             return Rejected("assistance-tactic-disclosure");
         }
@@ -325,8 +348,16 @@ public static class CharacterResponseValidator
     private static bool IsPlayedMove(string token, CharacterDialogueFacts facts)
     {
         var normalized = NormaliseMove(token);
-        return string.Equals(normalized, NormaliseMove(facts.PlayerMove ?? string.Empty), StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(normalized, NormaliseMove(facts.LastMove ?? string.Empty), StringComparison.OrdinalIgnoreCase);
+        bool Matches(string? played)
+        {
+            var move = NormaliseMove(played ?? string.Empty);
+            if (string.Equals(normalized, move, StringComparison.OrdinalIgnoreCase)) return true;
+            // A beginner-friendly description may name the destination of a
+            // verified piece move (Nf3 -> f3), without revealing a new square.
+            var destination = Regex.Match(move, @"([a-h][1-8])(?:=[QRBN])?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            return destination.Success && string.Equals(normalized, destination.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
+        }
+        return Matches(facts.PlayerMove) || Matches(facts.LastMove);
     }
 
     private static string NormaliseMove(string move) =>

@@ -1,5 +1,11 @@
 # Zero presentation (Phase 2, mounted in Phase 3)
 
+> **Current playable renderer:** The stage uses the approved 3D morph-target
+> model rather than the PNG sprite renderer described in the historical notes
+> below. The same registry, controller and speech lifecycle select the eleven
+> pose IDs. PNG renderers remain in the development comparison scene; see
+> `docs/GAME_RUNTIME.md` for the current runtime and asset paths.
+
 Status: **implemented and verified; mounted in the playable `Main.tscn` via the
 Phase 3 `GameStageView`.** This document covers the reusable character scene, the
 semantic pose registry, the presentation lifecycle controller, the development

@@ -62,9 +62,11 @@ from pathlib import Path
 if __package__:
     from . import windows_rating_runtime as game_runtime
     from . import windows_tts_runtime as tts_runtime
+    from . import windows_semantic_memory as semantic_memory
 else:
     import windows_rating_runtime as game_runtime
     import windows_tts_runtime as tts_runtime
+    import windows_semantic_memory as semantic_memory
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BUILD = ROOT / "build" / "windows"
@@ -215,6 +217,9 @@ def _run_game(
         profile = staged / "smoke-profile"
         profile.mkdir()
         env["APPDATA"] = str(profile)
+        local_profile = staged / "smoke-local-profile"
+        local_profile.mkdir()
+        env["LOCALAPPDATA"] = str(local_profile)
         env["CAISSA_PACKAGE_SMOKE"] = "1"
         env["CAISSA_LLM_SMOKE"] = "1"
         env["CAISSA_LLM_SMOKE_PORT"] = str(smoke_port)
@@ -562,6 +567,7 @@ def main() -> int:
     engine = build / "engines" / "caissa" / "caissa.exe"
     ledger = build / "lore" / "zero" / "facts.json"
     model = build / "models" / MODEL_NAME
+    embedding_model = build / "models" / semantic_memory.MODEL_NAME
     gpu_server = build / GPU_SERVER
     cpu_server = build / CPU_SERVER
     attribution = build / ATTRIBUTION_NAME
@@ -580,7 +586,9 @@ def main() -> int:
             config,
             engine,
             ledger,
+            build / "lore" / "zero" / "chess-knowledge.json",
             model,
+            embedding_model,
             gpu_server,
             cpu_server,
             attribution,
@@ -684,6 +692,14 @@ def main() -> int:
             result["error"] = "model SHA-256 mismatch"
             print(json.dumps(result, indent=2) if args.json else result["error"], file=sys.stderr)
             return 1
+
+    if (embedding_model.stat().st_size != semantic_memory.MODEL_BYTES or
+            _sha256(embedding_model) != semantic_memory.MODEL_SHA256):
+        result["error"] = "semantic memory model size or SHA-256 mismatch"
+        print(json.dumps(result, indent=2) if args.json else result["error"], file=sys.stderr)
+        return 1
+    result["embedding_model"] = {"path": str(embedding_model), "bytes": semantic_memory.MODEL_BYTES,
+                                 "sha256": semantic_memory.MODEL_SHA256}
 
     for relative, expected in (
         (game_runtime.STOCKFISH_EXE, game_runtime.STOCKFISH_EXE_SHA256),

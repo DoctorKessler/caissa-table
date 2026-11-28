@@ -546,7 +546,7 @@ public sealed class AuthoredDialogueTests
                 facts,
                 Array.Empty<string>()),
             new ZeroChatBoardFacts(
-                "The Collector",
+                "Zero",
                 "opening",
                 4,
                 "Nf3",

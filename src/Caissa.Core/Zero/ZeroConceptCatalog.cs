@@ -1,4 +1,5 @@
 using Caissa.Core.Chess;
+using System.Text.RegularExpressions;
 
 namespace Caissa.Core.Zero;
 
@@ -49,7 +50,9 @@ public sealed record ZeroConceptBeat(
     string Text,
     string Emotion = "calm",
     string Intent = "explain",
-    string? PoseId = null);
+    string? PoseId = null,
+    bool TextOnly = false,
+    bool AnswerBearing = true);
 
 /// <summary>A rubric criterion with deterministic aliases and explicit contradictions.</summary>
 public sealed record ZeroConceptCriterion(
@@ -160,6 +163,9 @@ public static partial class ZeroConceptCatalog
                 "patient",
                 "coach",
                 "talking_3"),
+            new ZeroConceptBeat("en-passant.clarify-neutral", ZeroConceptBeatKind.Clarification,
+                "I think I see what you mean. Could you explain that last part another way?",
+                "patient", "coach", "talking_3", TextOnly: true, AnswerBearing: false),
             new ZeroConceptBeat(
                 "en-passant.application",
                 ZeroConceptBeatKind.Application,
@@ -170,8 +176,8 @@ public static partial class ZeroConceptCatalog
             new ZeroConceptBeat(
                 "en-passant.exercise.confirm",
                 ZeroConceptBeatKind.Confirmation,
-                "That's it. The pawn is taken on the square it passed over, and the " +
-                "chance is only there on your immediate next move.",
+                "That's it. Your pawn lands on the square the other pawn passed over; " +
+                "the other pawn is removed from the square where it landed. You must capture immediately.",
                 "pleased",
                 "reassure",
                 "eureka"),
@@ -179,7 +185,7 @@ public static partial class ZeroConceptCatalog
                 "en-passant.exercise.correct",
                 ZeroConceptBeatKind.Correction,
                 "Not that move. Look for the pawn that has just made a double step: " +
-                "you capture it on the passed-over square, and only now.",
+                "your pawn moves to the square it passed over, and the other pawn is removed. You must capture now.",
                 "patient",
                 "coach",
                 "talking_3"),
@@ -328,6 +334,10 @@ public static partial class ZeroConceptCatalog
             return concept.Beats.FirstOrDefault(beat =>
                 beat.Kind == ZeroConceptBeatKind.Confirmation);
         }
+
+        if (grade == ZeroConceptGradeResult.Ambiguous &&
+            concept.Beats.FirstOrDefault(beat => beat.Kind == ZeroConceptBeatKind.Clarification && !beat.AnswerBearing) is { } neutral)
+            return neutral;
 
         var kind = grade switch
         {
@@ -621,6 +631,22 @@ public sealed record ZeroConceptGrade(
 /// </summary>
 public static class ZeroConceptGrader
 {
+    private static readonly Regex Uncertain = new(
+        @"\b(?:i\s+(?:do\s+not|don't|dont)\s+(?:know|think|believe)|no\s+(?:idea|clue)|not\s+sure|unsure|uncertain|maybe|perhaps|guess(?:ing)?|whether|might\s+be|could\s+be|never|not\s+(?:necessarily|true|called|named)|isn't\s+true|is\s+false|(?:must not|mustn't|cannot|can't|can not|should not|shouldn't|does not|doesn't)\s+(?:actually\s+)?(?:capture|take|win))\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex Quoted = new(
+        "[\\\"“”]|(?<![\\p{L}\\p{N}])'[^']+'(?![\\p{L}\\p{N}])",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex CastlingCheckPermission = new(
+        @"\b(?:can|may|allowed to)\s+(?:still\s+)?(?:castle|start|begin|pass|cross|finish|end|land|move|go)\b[^.!?;]{0,60}\b(?:in|out of|through|into)\s+check\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex NegatedQuantity = new(
+        @"\b(?:not|isn't|is not|no)\s+(?:only\s+)?(?:one|two|multiple|a single|the same)\s+(?:pieces?|targets?|threats?)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex ForkBothAnswers = new(
+        @"\b(?:can|could)\s+(?:(?:always|easily|usually)\s+)?(?:answer|resolve|defend|save)\s+(?:them\s+)?both\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     public static ZeroConceptGrade Grade(
         ZeroConceptDefinition concept,
         string? answer)
@@ -639,6 +665,17 @@ public static class ZeroConceptGrader
                 "No answer was supplied.");
         }
 
+        // A matching phrase in a question, quotation, guess, or denial of a
+        // false rule does not establish what the player believes. Clarify;
+        // do not count it as either a correct answer or a definite error.
+        if (text.Contains('?') || Quoted.IsMatch(text) || Uncertain.IsMatch(text) ||
+            NegatedQuantity.IsMatch(text) ||
+            (concept.ConceptId == ZeroConceptCatalog.ForkId && ForkBothAnswers.IsMatch(text)))
+            return new ZeroConceptGrade(concept.ConceptId, concept.RubricVersion,
+                ZeroConceptGradeResult.Ambiguous, Array.Empty<string>(),
+                concept.Criteria.Select(criterion => criterion.CriterionId).ToArray(),
+                Array.Empty<string>(), "The answer's meaning is uncertain; ask for clarification.");
+
         var satisfied = new List<string>();
         var missing = new List<string>();
         var requiredMissing = new List<string>();
@@ -646,7 +683,7 @@ public static class ZeroConceptGrader
         foreach (var criterion in concept.Criteria)
         {
             var contradicted = criterion.Contradictions.Any(
-                phrase => text.Contains(Normalise(phrase), StringComparison.Ordinal));
+                phrase => MatchesPhrase(text, phrase));
             if (contradicted)
             {
                 contradictions.Add(criterion.CriterionId);
@@ -654,7 +691,7 @@ public static class ZeroConceptGrader
             }
 
             if (criterion.Aliases.Any(
-                phrase => text.Contains(Normalise(phrase), StringComparison.Ordinal)))
+                phrase => MatchesPhrase(text, phrase)))
             {
                 satisfied.Add(criterion.CriterionId);
             }
@@ -679,6 +716,12 @@ public static class ZeroConceptGrader
                 contradictions,
                 "The answer contradicts an essential rubric criterion.");
         }
+
+        if (concept.ConceptId == ZeroConceptCatalog.CastlingId && CastlingCheckPermission.IsMatch(text))
+            return new ZeroConceptGrade(concept.ConceptId, concept.RubricVersion,
+                ZeroConceptGradeResult.Ambiguous, Array.Empty<string>(),
+                concept.Criteria.Select(criterion => criterion.CriterionId).ToArray(),
+                Array.Empty<string>(), "The castling explanation needs clarification.");
 
         if (requiredMissing.Count == 0)
         {
@@ -709,6 +752,17 @@ public static class ZeroConceptGrader
             ' ',
             (text ?? string.Empty)
                 .Trim()
-                .ToLowerInvariant()
+                .ToLowerInvariant().Replace('’', '\'')
                 .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static bool MatchesPhrase(string text, string phrase)
+    {
+        var value = Normalise(phrase);
+        if (value.Length == 0) return false;
+        // The authored aliases intentionally use stems such as "two square"
+        // and "immediate". Allow only common plural/adverb endings, never an
+        // arbitrary substring ("fork" must not match "forklift").
+        return Regex.IsMatch(text, @"(?<![\p{L}\p{N}])" + Regex.Escape(value) +
+            @"(?:s|ly)?(?![\p{L}\p{N}])", RegexOptions.CultureInvariant);
+    }
 }

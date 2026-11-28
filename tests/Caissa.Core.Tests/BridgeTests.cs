@@ -105,7 +105,7 @@ public sealed class BridgeTests
             game.TryMove(Square("e7"), Square("e5"));
             game.TryMove(Square("g2"), Square("g4"));
             game.TryMove(Square("d8"), Square("h4"));
-            var pgn = game.ToPgn("Player", "The Collector");
+            var pgn = game.ToPgn("Player", "Zero");
             var result = game.Result(playerIsWhite: true);
 
             var client = new RatingClient(
@@ -150,7 +150,7 @@ public sealed class BridgeTests
         using var client = new DialogueClient(new LlmOptions(
             "http://127.0.0.1:8080", "qwen3.5-4b", MaxTokens: 80, Temperature: 0.4, TimeoutSeconds: 90));
         var facts = new DialogueFacts(
-            "The Collector", "smug and material-obsessed", "middlegame",
+            "Zero", "observant scout", "middlegame",
             "Nf3", "Qxb2", "Pawn", 1, false, false, null, null, 12);
 
         var line = await client.GenerateAsync(facts);

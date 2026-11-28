@@ -4,6 +4,16 @@ Status: **empty and ready** (2026-11-26). This is the game-owned place for
 episodic memories Zero makes during play. It is not the canon fact ledger and not
 a model scratchpad.
 
+The shipped game now separately stores player chat in
+`user://zero/conversation.jsonl`. This is an append-only conversation index,
+not the curated episodic memory log described below. Retrieval searches the
+full archive by semantic similarity after the background cache is built. If the
+embedding service is unavailable, a lexical index over the newest 5,000 entries
+and a bounded local-model selector provide fallback recall. These are untrusted
+player statements, not verified game events. Accepted responses may be stored with the
+turn but are not sent back as canon or recalled evidence. It does not unlock
+lore, establish game events, or change the protected memory nucleus.
+
 Zero does not write here directly. The narrative backend records a memory only
 after the event is observed or a validated line is accepted. A language model may
 propose a memory in fiction, but it cannot create, edit, unlock or delete an

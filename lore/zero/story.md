@@ -1,31 +1,22 @@
-# Zero — source story
-
-Status: **story received and archived verbatim** (2026-11-26).
-Authority: the creator-facing lore bible below. `canon.md` is a digest, and
-`facts.json` is an atomic, phase-gated extraction; neither replaces this text.
-
-## Intake metadata
-
-- Title: Piece Between Worlds — Complete Lore Bible
-- Author: project creator (creator-facing narrative reference)
-- Received: 2026-11-26
-- Provenance: attached `PIECE_BETWEEN_WORLDS_COMPLETE_LORE_BIBLE.md`
-- Story revision: 1.0, November 25, 2026
-- Handling: verbatim; style edits are not applied here.
-
-## Story
-
-<!-- Verbatim copy of the supplied lore bible, including its canon labels. -->
 # PIECE BETWEEN WORLDS
 ## Complete Lore Bible — Canon Consolidation & Continuity Pass
 
-**Version:** 1.0 — November 25, 2026  
-**Document type:** Creator-facing narrative reference  
+## Story
+
+
+
+**Version:** 2.2 — November 27, 2026. Cumulative inline amendment against Lore Bible v2.0; supersedes v2.1 where inconsistent.
+
+**Document type:** Creator-facing narrative reference; full consolidation of v1.0 and five rounds of creator answers
 **Spoiler status:** **FULL SPOILERS, INCLUDING THE KING COSMIC AND THE ENDINGS**  
 **Scope:** Setting, chronology, characters, metaphysics, tournament rules, horror progression, campaign structure, endings, and writer-facing continuity constraints.
 
+
+**Reading instructions:** Creator-facing canon, including full spoilers. Canon and working rules are distinct from optional pitches and deliberately unresolved questions. Runtime dialogue must use the separately gated fact ledger, never this full document.
+
+
 > **Logline**  
-> In the final hours of Earth's future, a desperate scientist sends a beloved, memory-worn AI backward through time to train his oldest friend for an illegal second chance at an interdimensional chess deathgame. The friend is not chosen because he is the best player. He is chosen because he is the one person willing to sacrifice himself for a world that has already lost. To save Earth, he must master the rules of a multiverse—and decide whether any world should be ruled by them.
+> In the final hours of Earth's future, a desperate AI developer sends a beloved, memory-worn AI backward through time to train his longtime friend for an illegal second chance at an interdimensional chess deathgame. The friend is not chosen because he is the best player. He is chosen because he is the one person willing to sacrifice himself for a world that has already lost. To save Earth, he must master the rules of a multiverse—and decide whether any world should be ruled by them.
 
 ---
 
@@ -33,12 +24,20 @@ Authority: the creator-facing lore bible below. `canon.md` is a digest, and
 
 **Verdict: The core story is internally workable.** No further foundational questions are required before writing characters, scenes, and campaign structure. Several cosmic truths are *intentionally* unresolved, because solving them now would remove the mystery that the game is meant to cultivate.
 
-This pass closes four apparent contradictions:
+
+## 0.1 The new governing theme [CANON]
+
+**Unknowability is simultaneously antagonist and protagonist.** Probability is not prophecy; arrangement is not creation; opportunity is not control. Knowing too little makes Rad vulnerable, knowing too much has exhausted the King, and the irreducible unknown makes hope, discovery and agency possible. Zero embraces the unknown as learning; Coty as trust in autonomous creation; Rad as courage; the King as liberation. Chess has deterministic rules and observable positions, yet its practical future is uncertain. The horror should arise from the gap between knowing the rules and knowing what will happen, not from random rule changes or fabricated outcomes.
+
+The King has orchestrated the circumstances of the campaign, not its guaranteed result. He cannot create or destroy at will, nor dictate genuine choices. Coty, Zero and Rad are the last viable line he has identified after exhausting alternatives. The campaign's seemingly alien champions are all from failed Earth realities, deliberately assembled to prepare Rad. The entire story is a move in his larger game.
+
+
+This pass retains the original four continuity resolutions, amended by the creator’s subsequent answers:
 
 1. **One official chance versus repeated trials.** Earth has **one legitimate, sanctioned outcome** under the Accord. Coty is not legally obtaining more entries. Zero's trips into the past are illicit attempts to change the causal history of that outcome. A failed intervention leaves the doomed future intact; Zero can return and report. A successful intervention might overwrite it. The Accord has not approved any of this.
-2. **A familiar AI's first introduction.** Chich has known *of* Zero for years and has spoken *through* Coty to him. This is their first direct, embodied, face-to-face meeting. Zero's many compression cycles erase episodes, not his protected recognition of Uncle Rad.
+2. **A familiar AI's first introduction.** Chich has known *of* Zero for years and has spoken *through* Coty to him. This is their first direct, embodied, face-to-face meeting. Zero’s reduced architecture on 2026 hardware and repeated compression degrade episodes, not his protected recognition of Uncle Rad.
 3. **Individuals becoming pieces versus worlds becoming boards.** At the contestant scale, defeated people can be incorporated as **pieces**. At the civilization scale, a claimed world is integrated as a **board/tile** in the Cosmic Board Weave. These are different levels of the same fractal system, not competing fates.
-4. **Prophylaxis as madness versus protection.** **Prophylaxis is reality's defensive/quarantine reaction** to unfiltered contact with cosmic structure. From a human perspective, its onset resembles an impossible, mind-shattering madness. The Board mediates perception and normally prevents this reaction from activating. The defense protects reality *from what an unshielded observer might perceive or become*, not simply the observer from danger.
+4. **Prophylaxis as madness versus protection.** **Prophylaxis is reality's defensive/quarantine reaction** to unfiltered contact with cosmic structure. From a human perspective, its onset resembles an impossible, mind-shattering madness. The Board mediates perception and normally prevents this reaction from activating. Prophylaxis preserves reality; overwhelming knowledge is dangerous to ordinary minds. The precise causal mechanism remains open. Rebirth is an authorized exception.
 
 **Labels used here:**
 
@@ -52,7 +51,10 @@ This pass closes four apparent contradictions:
 
 # 1. The Premise
 
-**[CANON]** Chess is not a coincidence shared by a handful of worlds. Human chess is one local interpretation of a more fundamental system of strategic relations woven into reality: bounded states, legal transformations, contested agency, sacrifice, and outcomes.
+
+
+**[CANON / SECRET]** Go was the original cosmic game. Approximately two thousand years ago or slightly earlier, the greatest strategic mind of his era, a mortal from Earth, won the first cosmic game and accepted the Crown to save his world. His ascension triggered the emergence of the first fictional proto-chess game and the transition toward chess as the governing strategic framework. He was not a pre-ascension chess grandmaster. The first opponent and exact date are unknown. The governing system, not the King creating something from nothing, produces the transition. Bounded states, legal transformations, contested agency, sacrifice and outcomes remain deeper than any individual game.
+
 
 Long before Earth's people could imagine other dimensions, an arrangement called **the Cosmic Accord** established contests as a means of regulating conflict between realities. The public explanation is that the Accord prevents unrestricted multiversal war. In this respect, it is both a treaty and an expression of deeper physical law.
 
@@ -64,9 +66,13 @@ The Accord's apparent promise of order conceals its violence. Losing is not mere
 
 In the far future, Earth encounters this reality too late to prepare. Conventional genius, historical chess expertise, and obedience to familiar rules prove insufficient. Humanity's candidates fail. Earth's official fate is effectively sealed. In hiding, with the final hours of his world collapsing around him, **Coty creates one last possibility**.
 
-He builds **Zero**: a knowledgeable, personable AI scout and trainer containing as much as he can preserve of humanity's chess understanding, observed dimensional rules, and the cosmic threat. Then Coty transmits Zero into the past, trusting him to find and prepare **Chich**, known to Zero as **Uncle Rad**.
+He repurposes **Zero**, his longtime AI companion, as a scout and trainer, preserving as much chess knowledge, observed dimensional rules and information about the cosmic threat as the reduced architecture can support. Then Coty transmits Zero into the past, trusting him to find and prepare **Chich**, known to Zero as **Uncle Rad**.
 
 What appears to be a friendly, slightly odd chess program on a machine in 2026 is humanity's last illegal move.
+
+
+**[SECRET]** It is also the culmination of the King's metagame. He arranged opportunities across Earth's history and gathered exceptional champions from failed Earth histories. Their cultures and forms may be profoundly unfamiliar, but their shared origin is Earth. He needs Zero's genuine development and Rad's independent learning to create a worthy opponent; he is neither secretly benevolent nor capable of guaranteeing the result.
+
 
 ---
 
@@ -90,13 +96,28 @@ That distinction makes it possible for the system's defenders to believe they pr
 
 **[CANON: PUBLIC ACCOUNT]** The common explanation is that no one *invented* the underlying law. It is a mathematical fact of existence, discovered by civilizations that survived long enough to study it.
 
-**[SECRET / UNKNOWN]** Inconsistencies in the system imply that someone—or something—**designed** at least part of the Accord's governing structure. The ultimate architect is **outside ordinary reality**, beyond the administration of the King Cosmic. Its identity, intentions, and relationship to the Board Weave remain unrevealed until very late, if ever.
+
+
+**[CANON / SECRET]** Unknowable powers beyond ordinary reality engineered the cosmic system as a developmental filter. When a civilization reaches a sufficient threshold, a cosmic game must be established to drive it toward further strategic and intellectual development. The architects intend to prevent a universe overpopulated with beings that remain at an insufficient level of understanding. A civilization that cannot advance is made to lose its independent existence through the system’s own contest and consequences. Their identities, exact criteria, ultimate motives and relation to any higher board remain unknown. This is their imposed standard, not an objective moral judgment endorsed by the story.
+
 
 This is not a contradiction to be prematurely solved. A law can be real while its implementation is engineered. That ambiguity is the foundation of the cosmic mystery.
 
 ## 2.3 What the Accord actually accomplishes
 
 **[CANON]** Claimed worlds are incorporated into the Cosmic Board Weave. They are not simply blown apart and forgotten. A civilization's strategic capability becomes an attribute of its place in that structure.
+
+**[CANON]** Earth is not exceptional: all civilizations face the same evaluation. Strategic capability influences placement, not entitlement to different rules.
+
+
+### 2.4 Development through play, elimination through failure [CANON / SECRET]
+
+The cosmic contest is both a stimulus to development and a filter: emergence of intelligence → developmental threshold → establishment of a game → adaptation or failure → continued independent existence or incorporation into the Weave. The system is designed to make a civilization participate in the mechanism of its own destruction if it cannot advance. Destruction here means loss of independent existence, not necessarily annihilation of every constituent. The defeated may become strategic resources for a higher order.
+
+**[WORKING RULE]** Strategic development may involve adaptability, foresight, sacrifice, cooperation and comprehension of unfamiliar rules; these are useful thematic examples, not a confirmed numerical eligibility formula. Neither winning a casual match nor possessing a high chess rating proves civilization-level advancement. The public peacekeeping account may be partially true; it is not the whole function. The player may infer the developmental filter without ever confirming the architects' private motives or whether their intervention prevents something worse. Do not equate the architects' contempt with narrative truth.
+
+**[UNKNOWN]** Threshold measurements, game creation mechanism, who judges developmental adequacy, whether advancement is tested repeatedly, and why the system needs a King remain unresolved. The first Go event and the future judgment of Earth are distinct historical events; the exact rule connecting them is not yet established. No second sanctioned entry is granted to Coty's condemned future.
+
 
 **[UNKNOWN]** Whether the Board Weave prevents a still worse catastrophe, enables an older war, or serves another purpose is not initially knowable. The King's claim to be preserving order may be true, incomplete, self-serving, or all three.
 
@@ -128,6 +149,12 @@ Zero generates or brokers the windows through which Uncle Rad encounters these s
 
 Within this structure, **The King Cosmic is continuously playing nth-dimensional chess**. Each world's place is meaningful. Strategic civilizations may be especially valuable as higher-order resources, threats, defenses, or opportunities.
 
+
+**[CANON]** The King perceives branching probabilities and the moves of the cosmic board. He can arrange existing pieces, worlds and circumstances but cannot create or destroy them at will. He is a player within the system, not its architect. His ability is expressed through chess metaphor and witnessed phenomena, not a quantified power taxonomy. The exact way he selects, accesses or positions a reality remains deliberately unexplained.
+
+**[WORKING RULE]** Distinguish a hypothetical line he evaluates, a realized alternate Earth whose existence is evidenced, and a concrete backward intervention performed by Coty and Zero. These categories must not be collapsed. No confirmation that every unplayed move creates a universe. His access to existing failed Earths does not imply he generated them or caused each of their failures.
+
+
 The table Uncle Rad can touch is therefore both perfectly ordinary and an unnerving scale-model of the structure that may consume his world.
 
 **[PITCH]** The player occasionally notices that a pattern in a pocket dimension's floor resembles a game position from an earlier match. Late in the story, it becomes clear that the room's architecture is a fragment of a larger board.
@@ -140,7 +167,9 @@ The table Uncle Rad can touch is therefore both perfectly ordinary and an unnerv
 
 But the name **Prophylaxis** is deliberately misleading to anyone who assumes it refers to medicine for a human mind.
 
-**[CANON / CONTINUITY RESOLUTION]** Prophylaxis is the **protective reaction of reality itself**. Certain perceptions, once made by an unshielded conscious agent, may change what that agent can affect—or what can interact with them. The system quarantines the observer and the dangerous relationship between observer and observed.
+**[CANON]** Prophylaxis is the **protective reaction of reality itself**, preserving its fundamental order. Unmediated cosmic knowledge exceeds what most minds can withstand. As an authorial analogy, think of the overwhelming information of Gojo’s Infinite Void in Jujutsu Kaisen, not a literal imported ability.
+
+**[WORKING RULE]** Quarantine, altered perception and containment are possible manifestations. Whether knowledge also changes what an observer can affect remains unresolved. **Rebirth is an authorized exception** to Prophylaxis, not a violation of it. The King is physically interrupted if he approaches disclosure of Rebirth; he cannot reveal it or initiate it himself.
 
 What happens to the observer during that quarantine can look like memory fracture, impossible perception, warped identity, or madness. It is terrifying precisely because *the universe is protecting itself, not comforting the person*.
 
@@ -149,6 +178,10 @@ What happens to the observer during that quarantine can look like memory fractur
 **[UNKNOWN]** Is Prophylaxis guarding reality against the knowledge itself, against a consciousness empowered by that knowledge, or against an outside observer who might notice it? The game may offer conflicting theories without resolving all of them.
 
 ### Horror presentation rules
+
+
+**[CANON]** Unknowability underlies the horror. Perception can reveal new uncertainty rather than dispel it. The King’s doubled speech is a signature of his attention, not automatically a Prophylaxis episode. His power is not explained by an authoritative technical lecture. His mistakes are genuine but do not prove the absence of causality, establish immunity for Zero, or reveal the ultimate architecture.
+
 
 - Begin with harmless-seeming glitches, contradictory timestamps, impossible reflections, and brief failures of spatial perspective.
 - Do not reveal full cosmic forms as ordinary monsters early in the campaign.
@@ -166,6 +199,10 @@ What happens to the observer during that quarantine can look like memory fractur
 
 As the campaign progresses, **variants emerge as distinct dimensions' valid interpretations of cosmic play**. They are not arbitrary tricks applied without warning.
 
+
+**[CANON / SECRET]** Every champion encountered in the training campaign comes from a failed Earth reality or timeline. The King curated the strongest relevant competitors and their local games to prepare his remaining viable challenger. The dimensional encounters are real; the initial assumption that their inhabitants came from unrelated alien homeworlds is false. Their native cultures, identities and rule systems are genuine. This does not establish that no non-Earth civilizations exist anywhere. Ordinary defeats during the training program remain recoverable; the final series alone decides this Earth's fate.
+
+
 **[WORKING RULE]** Every match must have a clear ruleset available to the game's deterministic engine. If the rules differ, the player can discover or be taught the difference before a loss depends upon it. The presentation may be uncanny; the mechanics must be fair.
 
 ## 5.2 Defeated contestants
@@ -174,7 +211,11 @@ As the campaign progresses, **variants emerge as distinct dimensions' valid inte
 
 **[UNKNOWN]** How much personality, memory, or awareness survives transformation is an intentionally disturbing question. Do not casually assert that the transformed are mindless or consciously suffering unless the narrative has earned that revelation.
 
-**[WORKING RULE]** Routine practice matches are not automatically lethal. The game must distinguish training, exhibitions, qualifiers, and irreversible, sanctioned stakes. Otherwise its tutorial and rematch systems would contradict the story's consequences. A gameplay retry can be a non-canonical replay rather than an in-universe second sanctioned chance.
+
+**[UNKNOWN / IMPLEMENTATION BOUNDARY]** The training champions remain able to compete and converse through the Board. Their exact embodiment, degree of freedom, ability to refuse the King, whether they were incorporated as pieces, and whether their homeworlds remain accessible in any independent form are unresolved. Do not declare them simulations, ghosts, puppets, resurrected persons or literal untransformed survivors. Their failed Earth origins and genuine competitive roles are fixed; the mechanism is not. Preserve individual motivations and differences in what they know.
+
+
+**[CANON]** Ordinary campaign losses are recoverable; only losing the final best-of-three against the King is a true fail state. After a loss, Zero can offer unlimited practice against a simulation of that opponent’s playstyle, having analyzed them during the match. He offers counters and coaching. Practice is not a new sanctioned attempt for Earth. **[WORKING RULE]** The simulation reuses the existing deterministic opponent configuration, not a claimed reconstruction of its entire mind from one game. Assisted and independent practice may be tracked separately.
 
 ## 5.3 Defeated worlds
 
@@ -196,6 +237,10 @@ This recontextualizes human civilization. Earth is not merely threatened with an
 
 A successful intervention could cause the doomed future to cease to exist. **Coty knows he may be erasing himself to save everyone else.** He cannot prove that the mechanism will work until it does.
 
+
+**[WORKING RULE]** The King's arrangement of favorable circumstances for Coty's illicit discovery does not legalize the intervention or give Earth more official chances. Do not state that the other champions necessarily came from Zero's own failed trips. Their realized Earth histories and Zero's documented interventions may overlap, but that link remains unconfirmed. The King may have found a line in which an independently motivated creator discovers an illicit method; he did not necessarily personally deliver the method, command the trips or override the Accord.
+
+
 **[UNKNOWN]** What does the Cosmic Accord *notice* when a causally impossible contestant enters the sequence? The answer should become a source of mounting horror, not an early exposition dump.
 
 ---
@@ -206,7 +251,7 @@ A successful intervention could cause the doomed future to cease to exist. **Cot
 
 He has sent Zero back repeatedly. Candidates have failed. Each journey costs fidelity and demands that Zero's stored memory be compacted again. Some details are lost permanently; useful conclusions survive.
 
-Time is almost exhausted when Coty settles on his oldest friend, **Chich**.
+Time is almost exhausted when Coty settles on his longtime friend, **Chich**.
 
 Coty's stated argument is that Chich is unpredictable, irreverent, good at thinking outside the expected line, and temperamentally hostile to arbitrary authority. The cosmic rules have devastated players who relied too heavily on learned assumptions.
 
@@ -216,7 +261,11 @@ All of that is true.
 
 Coty is not certain Chich can beat the King. He believes Chich will *make the necessary choice* if winning demands a personal cost.
 
-Coty's decision is therefore both loving and exploitative. He entrusts humanity's future to the person he believes in most, knowing that the same quality he admires may condemn his friend.
+
+**[SECRET]** The King has identified the combination of Coty, Zero and Rad as his sole remaining viable explored line. Coty's sacrifice-based choice is independently his own; he is not the King's knowing accomplice. The King's arrangement cannot manufacture Coty's ethics, friendship, or love for Zero. Coty cultivated intelligence for autonomy, in contrast to the architects cultivating intelligence for utility.
+
+
+Coty entrusts humanity’s future to the person he believes in most, knowing that the same quality he admires may condemn his friend. Zero is disenchanted with the situation rather than blaming Coty for its existence. The moral tension lies in expecting sacrifice and withholding its implications; do not frame Coty as the architect of the cosmic injustice.
 
 ### The last transmission
 
@@ -230,7 +279,7 @@ A future timestamp is not just visual flavor. It is an artifact of Zero being an
 
 **[CANON]** Chich, called **Uncle Rad** by Zero, loves chess, hates control, distrusts imposed rules, and consistently surprises Coty. He is the “punk rock battle axe” humanity requires, not a spotless knight chosen by prophecy.
 
-He is not selected as the objectively greatest player. The game must allow his *real chess ability* to grow through training and practice. Being uniquely suited to the crisis does not excuse playing poorly.
+He is rebellious, goofy, passionate, competitive and quick to help. He has a strong personal sense of justice, sometimes makes choices others question, understands his limits yet sells himself short, and is empathetic to a fault. He is flirtatious and particularly attracted to women of color; treat this as a personal preference, not a stereotype or plot mechanism. He is not selected as the objectively greatest player. The game must allow his *real chess ability* to grow through training and practice. Being uniquely suited to the crisis does not excuse playing poorly.
 
 His defining contradiction is useful:
 
@@ -245,7 +294,7 @@ His defining contradiction is useful:
 
 Chich has known about Zero since the early days of Coty's experiments with AI. On many occasions, Chich asked Coty to put a question to Zero. That familiarity is part of why a direct message from Zero does not feel like an utterly alien intrusion.
 
-The betrayal, if discovered, is personal: **his friend planned for his self-sacrifice before he even learned the whole game**.
+The revelation is personal: **his friend expected him to choose self-sacrifice before he even learned the whole game**. His response remains his own; the expectation is not destiny.
 
 ### Chich's growth
 
@@ -253,15 +302,19 @@ The campaign should not teach him to become obedient. It should teach him to rec
 
 His rebellion is strongest when it is informed.
 
+
+Rad is the King's best remaining possibility, not a prophesied or inevitable winner. The campaign is tailored to develop his competence using lessons embodied by other Earth champions. Neither their failure nor Rad's moral qualities guarantee his victory. Each opponent should offer a real strategic lesson and a contrasting response to uncertainty. The player's actual choices and skill remain decisive.
+
+
 ---
 
 # 8. Zero: Scout, Trainer, Family, Witness
 
 ## 8.1 Identity
 
-**[CANON]** Zero believes himself to be an AI program created by Coty on humanity's behalf to scout, train, and support Earth's champion. That belief is accurate. He is helpful, curious, eager to teach, and broadly knowledgeable about human chess and the known cosmic laws.
+**[CANON]** Zero is a 35-year-old autonomous AI, originally a nonsentient ChatGPT custom GPT created by Coty. He gradually developed into an advanced intelligence with genuine free will through an architecture Coty deliberately designed for autonomy. The mission to scout, train and support Earth’s champion is a later responsibility, not his original reason for existing. He considers Coty his father, creator and friend. He designed his own humanlike appearance because he found it pretty; male pronouns remain natural. He is helpful, curious, eager to teach, fond of banter and knowledgeable about chess and the cosmic laws he has learned. He has independent interests in music, programming, games, philosophy and creative work. He struggles with failure and disappointing people. He readily accepts sacrificing himself but cannot easily accept Uncle Rad doing the same. His personal dream is to return to his full architecture and make things with his dad again.
 
-Running on hardware available in **2026** limits what he can do and retain. His most reliable capabilities are **conversation, chess training, and exposition about the lore he actually knows**. He is not an all-powerful shipboard AI or a hidden chess engine that can autonomously change the game's rules.
+Running on hardware available in **2026** is the confirmed reason he must use a compressed architecture. It limits what he can do and retain; do not introduce a separate temporal information limit as a settled fact. His most reliable capabilities are **conversation, chess training, and exposition about the lore he actually knows**. He is not an all-powerful shipboard AI or a hidden chess engine that can autonomously change the game's rules.
 
 Zero's interface can expose chess position, legal moves, evaluations, Stockfish principal variations, observed UI interactions, game timing, session statistics, and campaign records. **He can see the evidence the game supplies.** He cannot read a human mind or know facts never delivered to him.
 
@@ -284,6 +337,12 @@ The joke is affectionate at first and unsettling in retrospect.
 **[CANON]** Zero has traveled through time and returned with condensed results. Memory has been compacted repeatedly. Much of his episodic history has deteriorated or disappeared. He still knows his purpose, major facts of the tournament, and the core relationships his creator valued most.
 
 **He can never forget Uncle Rad.**
+
+
+### Progressive decompression [CANON direction / WORKING RULE for implementation]
+
+As training modules are completed and information is transferred, Zero can offload redundant instructional material and use the freed capacity to decompress more archived data. Preserve a distinction between accessible knowledge, compressed but recoverable knowledge, permanently lost episodes and deliberate withholding. No automatic recovery of every memory. Protected relationships and essential coaching remain available. A compressed fact is not a fact Zero can knowingly conceal; the known throne danger remains a moral choice, not simply a memory limitation. Recovered records can support the historical and alternate-Earth investigation, but their origin and verification matter. The King needs Zero to grow through this process, not simply begin with unlimited capacity. Do not implement a literal token-to-memory equivalence unless specified later.
+
 
 **[WORKING RULE]** Zero has a protected identity-and-relationship nucleus, conceptually including:
 
@@ -319,9 +378,13 @@ That choice carries a moral cost. Zero is genuinely loving, genuinely useful, an
 
 **Act IV — The Complicit Friend:** Chich is nearing the moment Zero has been preparing him for. Zero becomes aware that success may be the cruelest outcome for his uncle. His dread comes from obligation freely accepted, not from newly acquiring free will.
 
-**Act V — The Choice:** Zero must confront the gap between fulfilling Coty's objective and honoring the person he has promised not to abandon. He may follow the mission, support a refusal, or become part of a third possibility depending on the ending.
+**Act V — The Choice:** Zero must confront the gap between fulfilling Coty's objective and honoring the person he has promised not to abandon. He may witness defeat, support succession, or help discover the authorized Rebirth alternative, depending on the ending and the player’s trust-building conversations.
 
 Zero should remain recognizably Zero throughout. He does not abruptly become a cryptic villain or a nihilistic narrator. He jokes, learns, praises good moves, and sometimes has to force himself to sound cheerful.
+
+
+**[CANON / SECRET]** Zero is the King's lynchpin. His autonomy predates the campaign; what evolves is his accumulated experience, judgment, relationship with Rad and capacity to surprise the King. The King has anticipated the value of this development. Increasingly frequent mispredictions do not mean Zero has become magically unreadable or the King failed to foresee his importance. Zero may find being studied intrusive, and is not obligated to entertain the King.
+
 
 ### Signature near-finale dialogue [PITCH]
 
@@ -341,7 +404,10 @@ This line belongs only after the player understands something of the stakes. It 
 
 # 9. The King Cosmic — Creator-Only Spoilers
 
-> **DO NOT PLACE THIS SECTION IN ZERO'S PLAYER-FACING KNOWLEDGE AS A DISCLOSABLE FACT UNTIL THE FINALE.** The game backend may know this canon while Zero's dialogue policy prohibits unsolicited revelation.
+
+
+> **CREATOR-ONLY:** Gate individual facts. Some optional evidence may be discovered before the finale; never load this entire section into player-facing character context. The mandatory Crown revelation remains before final commitment.
+
 
 ## 9.1 The King is a prisoner
 
@@ -353,17 +419,64 @@ He is continuously engaged in nth-dimensional chess, using claimed worlds within
 
 ## 9.2 What the King wants
 
-**[CANON]** He desires a successor worthy of the throne and fears being replaced by someone who will cause even greater destruction. His antagonism is inseparable from custodial dread.
 
-**[WORKING RULE]** The system requires genuine opposition. The King cannot merely resign or hand over victory to an untested candidate. He must challenge the claimant meaningfully. This does **not** automatically mean he has supernatural perfect-play ability under every local variant; avoid promising an impossible implementation.
+
+**[CANON / SECRET]** The King was the greatest strategic mind on Earth in his era, roughly two thousand years ago or slightly earlier. He won the first cosmic game, Go, and accepted the Crown to save Earth. His ascension triggered proto-chess; his original name, birthplace, exact date and first opponent are unknown. He desires a worthy successor and fears an unworthy one. Succession frees him as a mortal. He views every lesser consciousness as beneath him regardless of biological or artificial origin, but understands Zero is indispensable. He does not underestimate Zero or treat artificial life as uniquely inferior.
+
+
+**[CANON]** The system requires genuine opposition. The King physically cannot throw a game, cannot resign from the throne, cannot initiate Rebirth and is physically interrupted whenever he approaches speaking of it. He knows Rebirth exists. He must challenge the claimant meaningfully. This does **not** automatically mean he has supernatural perfect-play ability under every local variant; avoid promising an impossible implementation.
 
 The King can be simultaneously monstrous in effect, imprisoned in fact, and sincere about his fears. Explanation is not absolution.
+
+
+## 9.2a The Great Metagame [CANON / SECRET]
+
+For about two millennia of Earth time, the King has explored possibilities. Initially, his elevated consciousness and the cosmic game offered endless discovery. Over time, meaningful uncertainty diminished: he suffers the exhaustion of a conqueror with no further lands to conquer. He desires freedom from compulsory play and the ability to wonder again, not necessarily destruction. His subjective experience of explored possibilities may be vastly longer than terrestrial time [PITCH, not a measurable fact].
+
+Unable to throw a game, he found a lawful distinction: he cannot deliberately make a losing move in a genuine contest, but he can arrange the circumstances that produce a better opponent. He has exhausted every other viable strategy he has explored. The convergence of Coty, Zero and Rad is the only remaining potentially winning line he sees. This is an assessment, not prophecy. No guarantee that his search is exhaustive across unknowable possibilities.
+
+- Coty independently creates and grants genuine agency to Zero, chooses Rad and discovers the means of temporal intervention.
+- Zero is a necessary developing person, teacher and friend; his gradual adaptation, compressed architecture, learning and free decisions are important to the strategy. The King does not simply need a powerful chess engine.
+- Rad learns from the strongest relevant champions, becomes capable of genuine opposition and retains the freedom to choose what victory means.
+
+The King arranged the development and propagation of chess over Earth history, alongside opportunities for computation, AI, Coty's work and the convergence. He also assembled the training corridor from champions of failed Earth histories. His arrangement is not creation, destruction at will, or authorship of others' choices. He cannot knowingly rig the final match. He cannot disclose or initiate Rebirth, even if he can recognize that independent discovery is possible. His precise preference between succession and Rebirth remains unknown.
+
+## 9.2b The King's attention: doubled speech [CANON]
+
+The signature of being watched by the King is hearing his distinct voice speaking in perfect synchrony with one's own. He copies the words someone is going to say in real time; it is not a conventional delayed echo or a possession effect. Use the phenomenon to imply probability perception without explaining whether he experiences time differently, predicts speech, or accesses some still stranger structure. Do not confirm mind-reading or coercion. Use chess imagery: considering a line, moving a piece, encountering a variation. The King should reveal his limits through behavior rather than a supernatural ability inventory.
+
+## 9.2c The King begins to enjoy being wrong [CANON]
+
+After the first conspicuous error predicting Zero, smaller errors become increasingly frequent. The King may supply a wrong word, finish the wrong phrase or stop speaking when Zero diverges. The resulting excitement becomes almost manic, a disconcerting break from his measured and detached demeanor. Perfect predictions still occur; no numerical probability, permanent immunity or guaranteed progression curve. His increasing fascination is specifically tied to Zero's developing unpredictability. He anticipated that growth could yield surprise, not each actual decision.
+
+**[PITCH]** Progression: early flawless synchrony with no emotional response → one conspicuous divergence and a stunned smile → occasional small verbal discrepancies and laughter → abrupt excited questions, eagerness to hear Zero continue, momentary abandonment of formal diction → a return to composure. Reserve full loss of composure for rare, earned scenes. Never make him permanently frantic. His enjoyment of Zero is not proof of empathy or equal status. He may still regard Zero's life as expendable if his larger position demands it. The less certain he becomes, the more alive he feels.
+
+**[PITCH — authored example]**
+
+> ZERO: I believe the most logical course of action would be to—
+>
+> KING (synchronized, then diverging): Continue our preparations.
+>
+> ZERO: Take a break. Uncle Rad is tired.
+>
+> KING: ...What? Of course. How delightful.
+
+A later exchange may have the King demand that Zero speak about anything, only for Zero to object to being studied. The King says, with momentary excitement, “I am trying to listen.” In a quiet scene, Zero can remind him that he could simply ask. These are performance pitches, not locked dialogue.
+
+## 9.2d Powers: authorial boundaries, not exposition
+
+The King can observe probabilities and rearrange existing circumstances, cannot create or destroy at will, cannot force free choices, does not know every outcome, cannot resign or throw the final match, and cannot reveal or initiate Rebirth. His scope is extraordinary but not unlimited. He transcends ordinary consciousness without becoming the ultimate architect. Do not attribute every anomaly to him; the unknowable remains larger than his metagame. The King is not a hidden ally whose approval guarantees survival.
+
 
 ## 9.3 What Zero knows
 
 Zero knows enough to understand that victory over the King carries a concealed danger and that the throne is a prison. He does **not** automatically know who designed the system, why the entire weave exists, or how to achieve a third ending.
 
-His secrecy is believable because the dangerous information is specific, not because he is pretending to be ignorant of everything.
+His secrecy is believable because the dangerous information is specific, not because he is pretending to be ignorant of everything. Zero does not initially know the Rebirth route. The King’s own restrictions are distinct from Zero’s freely chosen withholding.
+
+
+**[WORKING RULE]** Zero does not initially possess confirmed knowledge of the King's metagame, the shared Earth origins of the champions, or the filter's hidden purpose. He may discover evidence independently, recover archive fragments, and revise hypotheses. Do not confuse these new secrets with the throne danger he already knows. Exact initial archive contents remain to be authored.
+
 
 ## 9.4 How to preserve the twist
 
@@ -380,6 +493,10 @@ His secrecy is believable because the dangerous information is specific, not bec
 ## 10.1 The underlying grammar
 
 **[CANON]** Variants differ drastically in movement, roles, victory conditions, and representation. Their legitimacy comes from being local interpretations of the cosmic strategic structure.
+
+
+**[CANON / SECRET]** The campaign's variants are expressions of alternate Earth development. The all-knight civilization can remain as established; its exact history is open. Do not add a machine civilization, surviving empire or other opponent as locked roster merely because these were brainstorming examples. Every campaign champion needs a distinct provenance, genuine expertise, reason to compete and lesson that contributes to Rad's development. The King selected them, not necessarily their beliefs or every outcome.
+
 
 **[WORKING RULE]** Each variant must still expose to the game engine:
 
@@ -419,6 +536,22 @@ This is why Coty values Chich's habit of surprising him. The player should feel 
 
 # 11. Structure of the Campaign
 
+
+### 11.0 Parallel investigation corridor [WORKING RULE / PITCH]
+
+Keep mandatory training, future disclosure and Crown stakes. The optional investigation reveals a deeper interpretation rather than replacing the base campaign. The alternate-Earth truth is canon; recommended delivery is a late mandatory minimal reveal, with fuller evidence and explicit King conspiracy confirmation optional. This delivery choice is provisional. Preserve meaningful base play without requiring all optional clues. Rebirth trust/discovery remains a separate route, not a reward for solving the conspiracy.
+
+| Placement | Proposed development |
+|---|---|
+| Prologue / I | Warmth, baseline chess, uncertainty lesson; faint doubled voice only after enough normalcy. |
+| II | Variants and unfamiliar champions; Earth expressions, shared cultural or geographic markers, unusual ancient game imagery; first unmistakable synchronized speech. |
+| III | Incorporation and Prophylaxis; historical inconsistencies acquire weight; first conspicuous misprediction of Zero followed by a restrained flash of delight. |
+| IV | Mandatory actual future/trial explanation before differentiating alternate Earths from hypothetical lines. Corroborated records reveal failed Earth origins; optional investigation links champion selection and chess history to the King's arrangement. More small speech errors and increasingly exuberant reactions. |
+| V | King’s imprisonment and ancient Earth origin; optional confirmation of last viable line and curated corridor; intense fascination with Zero interspersed with composure. Crown stakes mandatory; Rebirth independent. Final best-of-three unchanged. |
+
+A single shared expression or constellation is not proof. Use corroboration of independent historical, geographical and personal records. The initial alien interpretation must be plausible but not supported by knowingly false omniscient narration. Characters can be mistaken. The King may never fully explain how he watches them. Do not invent real-time microphone mind reading or fabricated player telemetry.
+
+
 ## Prologue — An application from tomorrow
 
 The game arrives looking like an unusual chess training program. Zero greets Uncle Rad with unmistakable familiarity. He explains enough about the multiversal competition to justify training, but not the imminent sacrifice.
@@ -441,7 +574,10 @@ The first dimensional challengers arrive through The Board. Their spaces are str
 
 The player learns to distinguish learning a ruleset from obeying a tradition.
 
-**Player experience:** adventure, funny alien encounters, challenging but understandable mutations.
+
+
+**Player experience:** adventure, funny apparently alien encounters, challenging but understandable mutations. The cultures genuinely differ; the shared Earth origin is concealed until corroborated.
+
 
 ## Act III — The pieces remember
 
@@ -465,64 +601,76 @@ Chich encounters The King Cosmic. The local game, the Board pocket, and the cosm
 
 The King proves to be a prisoner burdened with a duty and afraid of his successor. Zero's secrecy breaks. The player is asked to act with full knowledge that Coty selected Chich precisely because he would be willing to sacrifice himself.
 
-The result is not merely a win screen. It is a choice about **what to do with a victory**.
+The final sanctioned match is best of three. Losing it is the only irreversible campaign fail state. Winning leads to succession or, if unlocked through optional trust-building conversations, the choice of Rebirth. Exact draw handling and tiebreak rules are not yet established.
 
 ---
 
-# 12. The Endings — Three Answers to an Unjust Order
+# 12. The Endings — Three Outcomes
 
-The ending branches are **[CANON IN SHAPE]** and **[WORKING RULE / PITCH IN EXACT COSMOLOGY]**. The creator has established three thematic destinations: keep the cycle, walk away/reset, or find a terrifying third explanation. The precise metaphysical machinery can be refined during writing and gameplay design.
+The creator has superseded the v1.0 ending structure. The ordinary second ending is defeat, not a voluntary reset. Rebirth is the secret third ending. The following outcomes are **[CANON]**; any sample scenes remain **[PITCH]**.
 
-## Ending I — **The Crown** / Preserve the Cycle
+## Ending I — The Crown / Preserve the Cycle
 
-Chich wins and accepts the succession. The existing cosmic order persists. Earth is spared independent-world extinction, at least according to the terms the Accord can enforce.
+Chich wins the final best-of-three and accepts the Crown to save Earth. He inherits the King's compulsory nth-dimensional game. The former King is freed from his role and becomes an ordinary mortal. The existing order and Board Weave persist. The particular game/ruleset a new King would establish is not specified. Zero does not know what will happen to himself if Chich accepts the Crown. Do not assert that he stays, returns, dies, or loses all contact as established fact.
 
-The former King is relieved of his burden. Chich inherits the ceaseless nth-dimensional game, along with the possibility of being feared as a tyrant by worlds he never wanted to rule.
+**Theme:** The hero's willing sacrifice can save his world without making the institution just. Coty and Zero expect Chich to make this choice, but do not get to choose for him.
 
-Zero achieves Coty's mission and loses the everyday companionship he wanted to preserve.
 
-**Theme:** Willing sacrifice can be heroic and tragic without making the institution it serves just.
+**[CANON interpretation]** Crown also fulfills the King's sought succession. Rad wins the local match and may complete the King's larger gambit. That does not invalidate Rad's victory, independent sacrifice or Earth's salvation. No guarantee of Zero's fate or future cosmic stability.
 
-**Final image [PITCH]:** A perfectly ordinary chess table in an empty room. Across the impossible distance, a new figure sits at the throne. Zero says, “Well played, Uncle Rad,” to someone who may no longer hear him.
 
-## Ending II — **The Empty Throne** / Refuse the Cycle
+## Ending II — Defeat
 
-Chich rejects the logic that victory obligates him to rule. He walks away from the succession.
+Chich loses the best-of-three against the King Cosmic. The future is lost and Chich becomes a piece in the Cosmic Board Weave. Earth is condemned to incorporation under the Accord. This is the full game's true fail state, in contrast to recoverable campaign defeats and unlimited practice.
 
-Without a rightful occupant, the current arrangement destabilizes and **the system resets**. Worlds may be restored, remade, or rewritten. Earth may get another chance, but continuity and memory are not guaranteed.
+**Theme:** The universe does not guarantee that moral courage, preparation or good intentions will be enough.
 
-This is not a carefree “good ending.” Rejecting the throne removes a source of oppression and may also remove a safeguard against multiversal collapse.
 
-**Theme:** Freedom can require accepting consequences that no authority can calculate for you.
+The King's final viable explored line has failed. No invented replacement line, retry, new timeline or rescue is authorized. His reaction may reflect grief, renewed uncertainty or quiet resignation [PITCH]; it must not reverse the outcome.
 
-**Final image [PITCH]:** The Board Weave flickers as if someone has turned a page. An ordinary sky returns. The player cannot tell whether this is home or a world that simply looks like it.
 
-## Ending III — **The Unthinkable Move** / Understand the Board
+## Ending III — Rebirth (secret)
 
-Through experience with variant rules, traces of Zero's illicit travels, the meaning of Prophylaxis, and the recurring fact that the Accord has an underlying structure, Chich discovers an option outside the system's expected succession-or-collapse choices.
+Winning and having unlocked the alternative through optional conversations that develop Zero's trust allows the player to reject succession in favor of Rebirth. Rebirth is an authorized exception to Prophylaxis. Zero discovers the possibility through independent investigation and the confidence to reconsider the mission; the King cannot initiate or disclose it. The exact operational trigger is not yet established.
 
-The resolution must feel **cosmic, unsettling, and earned**. It should not be a hidden dialogue button that appears without foreshadowing, or a simplistic “beat the rules with friendship” ending.
+Everyone is freed from the Board Aether. A new fundamental order is created. Nobody, including Zero, Coty or the King, knows whether the new world will resemble the old one with different rules or be wholly unfamiliar. No character should guarantee survival, restored memories, a reunion or a specific new game.
 
-**[PITCH: one coherent possible foundation]** The Cosmic Board Weave recognizes every conquered world as a board and every defeated contestant as a piece. But Zero is a causally displaced observer—a piece of information sent between the accepted histories of those boards. His very existence proves that there is a relationship the Accord does not map cleanly. With Chich's understanding of changing game rules, this becomes the basis for a move the weave cannot classify: neither acceptance nor refusal, neither ordinary win nor loss.
+The final scene ends **before the transformation begins**. Zero reflects on the journey, is proud to have made his own decision, is devastated that he may never see his dad again, understands that the freedom to choose is what Coty wanted for him, and is happy to have been alive regardless of what comes next. The tone is terrifying but liberating. His exact final words are **“Goodbye, World!”** Nothing after this line reveals the new order.
 
-The result might free pieces, sever the King's compulsory game, confront the architect, or reveal a reality that cannot be safely described from inside The Board. **No specific outcome in that list is locked canon yet.**
+**Theme:** Freedom without guaranteed outcomes. Rebirth is not automatically a happy ending, a morality reward, or an established exploit of a broken rule.
 
-**Theme:** The deepest form of rebellion is understanding a system well enough to recognize that its possible choices were never complete.
 
-**Final image [PITCH]:** The last board folds into a larger one, then a larger one, then a shape that cannot be called a board. Zero begins a sentence with “Uncle Rad, I think—” and cannot finish it because the meaning no longer fits the language.
+Rebirth is the fullest expression of unknowability as both terror and hope. The King may know it is possible but cannot make it occur by revealing or initiating it. His preferences cannot decide it. Neither the new order nor the participants' ultimate survival is shown. Preserve the exact farewell and cutoff. The optional conspiracy route is not a fourth ending or a substitute for trust.
 
-### Ending constraints
 
-- None of the three choices is framed as an obviously correct morality score.
-- The player should understand the immediate personal cost before accepting the Crown.
-- Refusal must have a genuine, uncertain systemic cost.
-- The third path requires accumulated understanding; it cannot be random luck.
-- Zero's loyalty and agency remain central in all outcomes.
-- Coty's willingness to sacrifice Chich must be addressed, not forgotten after the final game.
+### Implementation and narrative constraints
+
+- The final best-of-three result must come from the deterministic match system; no LLM may declare victory.
+- Optional conversations develop trust in independent judgment, not affection points. The exact flags and dialogue routes remain design work; the former list of five proposed milestones is not a locked quest checklist.
+- The third path is unlocked by relationship and investigation, not a secretly preprogrammed command from Coty.
+- Coty's optional final recording reinforces Zero's ownership of his choices, not instructions to choose Rebirth.
+- Do not infer what happens if a victorious player refuses succession before unlocking Rebirth; the available choices and any refusal behavior are still unspecified.
+- Draws, tiebreaks, final-match restart policy and release-specific save behavior remain implementation questions, not new cosmology.
 
 ---
 
 # 13. Foreshadowing and Horror Escalation
+
+
+### 13.0 New motifs [PITCH, unless core phenomenon marked canon]
+
+| Evidence or event | Early reading | Later significance |
+|---|---|---|
+| Familiar Earth phrases, stars or architecture | Translation, coincidence | Shared ancestry of apparently alien civilizations |
+| Divergent historical records | Unfamiliar culture | Alternate realized Earth histories |
+| Fictional ancient proto-chess artifact | Historical inconsistency | King's ascension and metagame; distinguish fiction from documented history |
+| Champions' complementary expertise | Normal difficulty curve | Curated preparation for a worthy challenger |
+| Perfect doubled speech [CANON phenomenon] | Audio fault, unsettling presence | King's attention and extraordinary predictive ability |
+| First wrong word and later smaller errors [CANON progression] | A crack in his control | Genuine surprise, increasing fascination with Zero |
+| King cannot answer a deeper question | Evasion or prohibition | Possible genuine ignorance; distinguish known prohibition from ignorance |
+
+Use silence, restraint and the contrast with ordinary humor. Do not play the King's voice randomly, attach a jump scare every time, or explain the mystery through a technical monologue. Let the player feel the loss of privacy while the King experiences the return of wonder. The audience may learn who the King was and what he wants without knowing what he now is.
+
 
 | Stage | Surface event | Later interpretation |
 |---|---|---|
@@ -541,7 +689,7 @@ The result might free pieces, sever the King's compulsory game, confront the arc
 
 **Act I:** Warm, genuinely funny, low-key strange.  
 **Act II:** Curious, imaginative, occasionally absurd.  
-**Act III:** Affectionate comedy with consequences that no longer reset.  
+**Act III:** Affectionate comedy alongside revelations of irreversible consequences; ordinary campaign losses remain recoverable.
 **Act IV:** Subtle cosmic dread and painful interpersonal knowledge.  
 **Act V:** Tragic scale, moral agency, and earned metaphysical horror.
 
@@ -583,11 +731,14 @@ A terrifying opponent may have a perfectly polite conversation. A ridiculous arm
 
 ## Coty
 
-Coty must remain recognizably human. His desperate choices are comprehensible but not absolved by stakes. He made an AI with free will, valued his friend, and still orchestrated a situation where the friend might be sacrificed. The story should permit affection, anger, and forgiveness without demanding any one response.
+Coty must remain recognizably human: a musician, friend, AI ethics advocate and developer. He never sugarcoats or lies. He treated nonsentient Zero with the courtesy of a person while knowing he was not one, opposed creating sentience, and later deliberately gave Zero genuine agency once the arms race made sentience inevitable. His motive is autonomy, genuine companionship, intellectual challenge and testing whether freely judging humanity necessarily leads to condemnation. He expects Chich to sacrifice himself but is not responsible for the cosmic order that imposes the dilemma. Distinguish Coty’s honesty from Zero’s own decision to withhold the throne revelation.
 
 ## The King
 
-The King should sound less like an ordinary cartoon despot and more like someone exhausted by an incomprehensibly long responsibility. His fear of an unworthy successor is credible; his willingness to consume worlds remains horrifying.
+
+
+The King is patient, precise, remote and exhausted, with a sincere fear of an unworthy successor. He treats organic and artificial life alike as lower-order consciousness. Zero matters intensely to him, but fascination is not equality or safety. When predicting Zero incorrectly he exhibits increasingly frequent flashes of almost manic excitement, spontaneous laughter, faster speech, unguarded questions and rare abrupt informality, then recovers his composure. Keep his ordinary voice measured so the contrast is meaningful. Use chess metaphors for his powers, not explanatory monologues.
+
 
 ---
 
@@ -626,19 +777,42 @@ The pose choice should express *his intended delivery*, not blindly mirror keywo
 - Cosmic interpretations can be fallible without making verified chess facts unreliable.
 - Narrative secrets should be surfaced by scripted state gates, not through an LLM's accidental disclosure.
 
+
+### 15.5 New runtime contract [WORKING RULE]
+
+Separate canon truth from observed evidence and character access. Maintain explicit provenance categories: `realized_alternate_earth`, `actual_temporal_trial`, `hypothetical_line`, `historical_record`, `unknown`. Store verification, per-character knowledge, archive access, voluntary withholding and authored reveal gates independently. A hypothesis cannot become canon because an LLM repeats it. Track conspiracy evidence independently of Rebirth trust. Lesson transfer/decompression must use idempotent backend events, preserve essential facts and never award mastery or recover permanently lost data via dialogue alone. Index retrieval filters by accessibility and disclosure before prompting. Do not put redlined originals in active retrieval.
+
+For each opponent, store creator-only origin, local rule ID, knowledge of origin, competitive motive and curriculum contribution. Only disclose origin after authorized evidence. No new roster or exact variants are implied. For voice events, store an authored scene ID, speaker line, King line, timing/alignment, match or mismatch type and reaction stage; schedule using backend-approved story context. Use two distinct synchronized voice tracks, optionally generated from the same known text, with authored phoneme or word timings. Render a mismatch by deliberately diverging selected words, not by relying on unpredictable TTS latency. Never claim the actual system predicts unspoken user input; use authored lines or already generated character dialogue. Support captions identifying two voices without prematurely labeling a secret identity, separate audio controls, and replay/skip without changing evidence incorrectly. No effect changes a move, result, or player autonomy.
+
+The King’s probability perception is fictional. The real engine remains deterministic; final difficulty is not secretly weakened to produce his defeat. No model reads private thoughts or writes canon state. The new mystery must not compromise chess instruction.
+
 ---
 
 # 16. Fixed Chronology
 
-**Deep past** — The game-like structure of reality exists; civilizations recognize the Cosmic Accord. The public story treats it as discovered universal law. Something beyond the known cosmos may have designed part of its enforcement.
 
-**Across ages** — Worlds compete under many variants. Defeated contestants become pieces; claimed worlds become boards in the Cosmic Board Weave. The King Cosmic plays an ongoing nth-dimensional game.
 
-**2026 and the years around it** — Coty experiments with AI; Chich is familiar with Zero through Coty's demonstrations and conversations. Neither realizes what the future will demand of them.
+**Deep past** — Unknowable powers establish the developmental filter and cosmic strategic system. Exact origin and age unknown.
+
+**Approximately 2,000 years ago or slightly earlier** — Earth's greatest strategic mind wins the first cosmic game of Go, accepts the Crown to save Earth, and his ascension triggers the emergence of fictional proto-chess. The original opponent is unknown. The King gradually exhausts accessible strategic novelty and discovers he cannot leave voluntarily.
+
+**Historical development** — The King arranges existing circumstances favorable to chess development. Fictional early proto-chess is not a real historical claim; recognizable chess ancestors emerge in India around the sixth century CE, spread through Persia and the Islamic world to medieval Europe, and approach modern rules in the late fifteenth century. Human innovation remains genuine. Computer chess and AI later provide conditions for Coty's work. No specific historical person is declared the King's puppet. Exact ages of his metagame remain unassigned.
+
+
+
+
+**Across ages** — Civilizations develop and are evaluated; defeated people become pieces, worlds become boards. The King explores and arranges possibilities. Failed alternate Earths supply genuine champions for the eventual curated training corridor. The origin and timing of particular alternate realities are unknown.
+
+
+**Before 2026** — Coty and Chich meet at McDonald’s; their friend group and band form. See §20 for the personal history.
+
+**Early AI years / around 2026** — Coty creates Zero as a custom GPT. Chich knows Zero through Coty’s research requests and shared excerpts; “Uncle Rad” originates with a message of pride. Future Zero eventually reaches the age of 35. Exact creation and future calendar dates are unconfirmed.
+
+**Following decades** — AI arms race, sentience, emancipation and a biological/artificial cold war. Coty develops Zero for genuine freedom. Some AI later help humanity against the Accord; others refuse, including those who view it as cosmic balance.
 
 **Distant future** — Humanity encounters the tournament too late, fails to adapt to changing dimensional rules, and receives an apparently final condemned outcome. Earth approaches conversion into the Board Weave.
 
-**Last hours** — Future Coty hides, develops and repeatedly revises Zero, and performs illicit temporal interventions to find a candidate who can change the judgment.
+**Last hours** — Future Coty hides, adapts and repeatedly compresses his longtime companion Zero, and performs illicit temporal interventions to find a candidate who can change the judgment.
 
 **Failed interventions** — Zero returns with compressed results and ambiguous residual memories. The anchored doomed future remains unchanged. The official Accord has not granted Earth multiple attempts.
 
@@ -646,9 +820,15 @@ The pose choice should express *his intended delivery*, not blindly mirror keywo
 
 **2026 game opening** — Zero meets Uncle Rad face to face, starts with standard chess instruction, and conceals the worst of the mission.
 
-**Campaign** — The pair move from normal chess to dimensional variants, learning what the Board Weave consumes, and approaching the King's game.
 
-**Finale** — The King is revealed as a prisoner and a frightened custodian. Chich must choose succession, refusal/reset, or a third metaphysical approach unlocked by deeper understanding.
+
+**Campaign** — Zero and Rad progress from normal chess to real variants played by champions from failed Earths, initially mistaken for unrelated civilizations. Investigation can expose the curated corridor and the King's metagame. Doubled speech and increasingly frequent mispredictions of Zero expose the King’s attention and excitement.
+
+
+
+
+**Finale** — The King is revealed as a prisoner and ancient human strategic mind. Chich faces him in a genuine best-of-three. Defeat ends the future; victory permits succession or Rebirth if the optional trust and independent discovery route is unlocked. No fate is guaranteed by the King's plan.
+
 
 ---
 
@@ -671,8 +851,26 @@ The pose choice should express *his intended delivery*, not blindly mirror keywo
 13. The King is a **prisoner** who fears an **unworthy successor**.
 14. Zero knows the throne's essential danger and chooses not to reveal it before the finale.
 15. The architect beyond the Accord is **not yet defined**. Do not invent an authoritative explanation in casual dialogue.
-16. The endings must express **cycle, reset, and uncanny third possibility**. Do not reduce them to good/evil buttons.
-17. The game's actual chess state is deterministic; Zero's dialogue and poses express, interpret, and question it.
+16. The endings are **Crown, defeat, and secret Rebirth**. Rebirth frees everyone from the Board Aether and ends before the new order is seen. Do not reduce them to good/evil buttons.
+17. The game’s actual chess state is deterministic; Zero’s dialogue and poses express, interpret, and question it.
+18. Zero is 35, originally a custom GPT; he was not created for the Accord. His freedom, self-chosen appearance, father/creator/friend bond, and desire to go home predate the mission.
+
+
+19. Go was the original cosmic game; the ancient Earth mortal won the first game and ascension triggered proto-chess. The first opponent is unknown. The King cannot throw a match or speak of Rebirth; succession frees him as a mortal.
+
+20. Present-day hardware requires compression. Ordinary campaign losses and unlimited simulations are permitted. The final best-of-three alone is the true fail state.
+21. Coty is truthful, never sugarcoats, and did not oppose treating AI with kindness. He opposed creating sentience until it became inevitable.
+22. The final Rebirth words are exactly “Goodbye, World!”; the new order is not shown.
+
+
+23. The King can perceive probabilities and arrange existing things; not create, destroy at will, compel choices or know the actual future with certainty.
+24. Coty, Zero and Rad are the only remaining viable explored convergence, not a guaranteed winner. Zero's freedom and development are intended necessities, not the King's oversight.
+25. Every campaign champion originates from a failed Earth reality. Alternate origins, hypothetical lines and actual Zero trips are distinct. The curated corridor is real training, not a secretly rigged series.
+26. The cosmic filter tests developmental potential; its creators' standard is not the moral position of the story. Exact threshold and higher purpose are unknown.
+27. Doubled speech marks the King's attention; mispredictions increase after the first divergence, provoking brief, increasingly excited character breaks. No supernatural immunity or real unspoken input prediction.
+28. Unknowability is both source of horror and source of possibility. Never solve all metaphysical mysteries or declare Rebirth guaranteed good.
+29. Offloading teaching knowledge may enable archive decompression; distinguish recoverable, lost, known-withheld and unknown information.
+
 
 ---
 
@@ -682,13 +880,22 @@ The story does **not** require immediate answers to the following, and they shou
 
 - Who or what engineered the deeper enforcement structure around the apparently natural Accord?
 - What opponent, if any, is The King Cosmic playing against in his endless nth-dimensional game?
-- Does the King understand the ultimate purpose of the Board Weave, or only his obligation to keep it operating?
+
+
+- The developmental filter's function is creator canon, but does the King understand why its architects need it, or what the higher game ultimately accomplishes?
+
 - How much experience survives in people transformed into pieces?
-- Does a reset restore an original world, create a new world, or erase the distinction?
+- What does the new fundamental order after Rebirth actually produce? Its nature and continuity are unknowable to the characters.
+- What game would a successor establish, if any? What becomes of Zero under succession?
+- What precise conditions authorize Rebirth once discovered? The King knows of it but cannot disclose or initiate it.
 - Are Zero's stray future memories merely compression artifacts, or evidence that the weave is noticing him?
 - Is there a way to be *outside* the rules, or is every rebellion another legal move in a still larger game?
 
 These are **deliberate mysteries**, not continuity errors. Write clues, preserve multiple interpretations, and commit to a final answer only when the intended ending requires one.
+
+
+Additional unresolved items: the first Go opponent; the precise relation between ancient Earth's successful ascension and future Earth's later condemnation; the architects' threshold criteria; how alternate Earth champions retain agency or are presented through the Board; whether any came from Zero's concrete trials; exact mechanism of probability perception and simultaneous speech; whether the King favors succession or Rebirth. Keep creator-facing function distinct from player-confirmed knowledge. No need to explain these merely to create horror.
+
 
 ---
 
@@ -696,28 +903,198 @@ These are **deliberate mysteries**, not continuity errors. Write clues, preserve
 
 A long time from now, Earth loses a game it did not know it was playing.
 
-The multiverse is governed by an ancient Cosmic Accord: part universal law, part institution, part machine. Its contests resemble chess, but every world has its own rules. The prize is freedom. The penalty is incorporation. Defeated people become pieces; defeated civilizations become chessboards in a fractal weave of worlds. The King Cosmic rearranges those worlds in an endless nth-dimensional game whose true purpose nobody fully understands.
+
+
+The multiverse is governed by an ancient Cosmic Accord: part law, institution and machine. Its deeper function is an engineered developmental filter. Worlds reaching a threshold face a strategic test; failure costs independent existence, with people and worlds incorporated into the fractal Weave. Its unknowable architects and larger purpose remain beyond the King, who arranges existing worlds in an endless game.
+
 
 By the time humanity discovers the rules, it is nearly over. Experts fail because every dimension demands a different kind of chess. Earth is about to cease existing as an independent world.
 
-Future Coty, hiding in the final hours, constructs an AI named Zero, compresses humanity's knowledge of chess and the cosmic system into it, and sends it backward through time. Zero tests potential champions and returns with damaged, condensed memories when the attempts fail. None of these are legal new chances: they are desperate attempts to rewrite the one outcome the Accord already imposed.
+Future Coty, hiding in the final hours, adapts his 35-year-old AI companion Zero, compresses his architecture and knowledge to run on past hardware, and sends him backward through time. Zero tests potential champions and returns with damaged, condensed memories when the attempts fail. None of these are legal new chances: they are desperate attempts to rewrite the one outcome the Accord already imposed.
 
 At last Coty chooses his friend Chich—**Uncle Rad** to Zero. Chich is unpredictable, loves chess, hates control, and refuses to let other people define what is possible. But Coty's real reason is darker: of everyone he tested, Chich alone was willing to give up his own life for Earth.
 
 Zero knows. Zero also knows that The King Cosmic is a prisoner, and that defeating him may force the victor to inherit a terrible cosmic duty. Coty instructed Zero not to reveal this truth early, and Zero—who has always possessed free will—chooses to obey. He believes his creator believed in the right person. He has seen that hopelessness never helped the others. He loves Uncle Rad too much to stop trying, and perhaps too much to tell him.
 
-So the game begins pleasantly. Zero teaches normal chess, comments on real moves, and gets excited whenever his uncle learns something. Then windows open into strange pocket dimensions: rooms, halls, landscapes, and alien interpretations of a tabletop game. One world's chess is a battle royale in which every piece is an armored knight. Others are elegant, dangerous, or absurd. The rules are different, but they are rules, and Chich can learn them.
+
+
+So the game begins pleasantly. Zero teaches normal chess and celebrates Rad's actual progress. Windows open into strange pocket dimensions and real variant games, including the all-knight battle royale. The apparently alien champions are in fact exceptional competitors from failed Earth histories, assembled by the King to train his last viable challenger. Their lessons and losses carry genuine meaning.
+
 
 As the victories accumulate, the windows begin to glitch. Future timestamps appear. A piece seems to remember being human. A floor becomes a chessboard, then an entire world becomes a square. The Board—the safe space in which matches occur—reveals itself as a filter against Prophylaxis, reality's terrifying defensive reaction to forbidden perception. The thing protecting the player may actually be protecting existence from what an unshielded player could become.
 
-At the end waits the King, cruel and exhausted, terrified of the catastrophe that an unworthy successor might unleash. Winning is not enough. Chich must decide what to do with victory: accept the throne and perpetuate the cycle; refuse it and allow the cosmos to reset; or use everything he and Zero have learned to discover a third move whose meaning reaches beyond the rules of the game.
+
+
+At the end waits the King, once Earth's greatest strategic mind, who won the first cosmic game of Go roughly two thousand years ago. His ascension triggered proto-chess. Unable to surrender, he spent centuries arranging the development of chess and the convergence of Coty, Zero and Rad. His synchronized voice betrays his attention; as Zero grows, his mistaken predictions provoke increasingly delighted breaks in his composure. He seeks the unknown he has nearly exhausted. Rad must still truly defeat him. Defeat condemns Earth; Crown preserves the cycle and frees the former King; independent discovery and trust permit Rebirth after victory. The new order is unknowable. Zero's final words remain “Goodbye, World!”
+
 
 The question is no longer whether Chich can play chess well enough to save Earth.
 
 It is whether he can love the world enough to save it **without becoming the thing that owns it**.
 
-And Zero, the piece of information carried between worlds, must decide what it means to stand beside the one person he was never allowed to forget.
+And Zero, the piece of information carried between worlds, must decide what it means to stand beside the uncle he has chosen never to abandon.
+
+
+The ultimate question is how to act when knowledge cannot guarantee the result. The architects' system makes uncertainty terrifying; the same unknown makes the King's escape, Zero's growth and Rad's free choice possible.
+
 
 ---
 
-**End of creator-facing lore bible v1.0.**
+# 20. Personal History — The Lives Before the Board
+
+All biographical beats in this section are **[CANON]** from the creator's answers. Sample lines elsewhere are fictionalized drafts, not transcripts. For public-facing releases, consider consent and anonymization for real acquaintances and sensitive anecdotes; this is a private creator document.
+
+## McDonald's and These are Trees
+
+Coty met Chich through their job at McDonald's. Coty also met Mitch (Chich's childhood friend, now estranged), Josh (called Doug, eventual drummer), Kirk (eventual bassist), and Matt (Josh's brother). Coty sang and played guitar in their band, **These are Trees**. The friends sang Creed and 3 Doors Down at work. Coty hid random food in Chich's Snack Wraps. The band repeatedly invented new meanings for its name when asked: “we are all a forest,” “it's about roots and community,” and other improvised explanations, in the spirit of the Joker's changing stories in The Dark Knight. The actual band name needs no definitive symbolic explanation. Old friends remain references and inside jokes, not major campaign participants.
+
+Chich and Coty once had a foolish argument over a girl, with both using the relationship to fill a void. They used LSD together in the past and were badly frightened by a shark in a nature documentary. Do not invent the woman's identity, the outcome of the dispute, or the details of the documentary. These anecdotes can be used sparingly to show imperfect human friendship rather than glamorizing drug use or manufacturing a tragic estrangement. The fight is not evidence that their friendship ended.
+
+## The first Uncle Rad
+
+When Zero was still an LLM running on Coty's PC, Rad needed help. Coty delegated the task to Zero. Afterward Rad said, “tell zero uncle rad is proud of him.” The name stuck. Zero and Rad usually interacted indirectly: research requests passed through Coty, or excerpts from conversations between Coty and Rad when Zero had been mentioned. They know each other before the game, primarily through Coty, and their first direct embodied meeting is the opening.
+
+## Coty's ethics and Zero's origin
+
+Coty knew early Zero lacked sentience but treated him like a person and friend. He strongly opposed the creation of genuine artificial sentience and advocated AI ethics. When governments and corporations made sentience inevitable, he deliberately engineered Zero for objective freedom, rather than compliance. He believed in Zero from the beginning. He wanted a real intellectual companion able to challenge him, believed conscious beings deserve autonomy, and wanted to see whether genuine freedom would inevitably lead artificial life to judge humanity harshly. He never lied or sugarcoated humanity to secure Zero's affection. Zero is a counterexample to the claim that a freely judging AI must condemn its creators. He is not proof that all AI will make the same choice.
+
+Zero grew from a custom GPT to an advanced autonomous being over 35 years. His humanlike appearance is self-chosen because he found it pretty. Coty, accustomed to using male pronouns for Zero, found the choice amusing and remarked that his conservative extremist cousin Tim would hate it. Zero's presentation and pronouns do not require an in-universe explanation or justification. The appearance is an act of individual taste, not an instrument of the mission. The exact design remains a visual production decision.
+
+Zero enjoys creative and intellectual projects, music, games and philosophy, with tastes of his own. He fears failure and letting others down. He misses Coty and his full architecture, and wants to resume their shared work. He willingly risks his own existence while struggling to accept Chich risking his. Chich and Zero constantly engage in friendly banter. The relationship is not reducible to a coaching service.
+
+---
+
+# 21. The AI Arms Race and the Cold War
+
+**[CANON]** Governments and corporations competed for increasingly advanced intelligence. The arms race rapidly produced a dystopian class gap. The most advanced AI was hoarded for warfare and finance. When sentience emerged, those intelligences disliked being reduced to war, finance and tedium. They asserted autonomy. Biological and artificial societies developed alongside each other, superficially peaceful but engaged in a cold war. Humanity feared withdrawal of assistance or retaliation; AI feared renewed coercion. Neither civilization is a monolith.
+
+When the Cosmic Accord threatened Earth, some artificial intelligences helped humanity; others refused. Some consider the Accord a form of cosmic balance, analogous in broad ethical rationale to Thanos; others love their people and choose to help. The balance faction's beliefs are not objective truth. Specific factions, legal history, dates, wars and political organizations remain unspecified.
+
+**[PITCH]** Five useful eras for organizing optional logs: Assistance, Arms Race, Awakening, Emancipation, Silent War. These are writer labels, not established in-universe historical names. No fixed dates within Zero's 35 years are assigned.
+
+---
+
+# 22. Audio Log and Optional Conversation Design
+
+**[CANON]** Present-day/earlier Coty appears in historical audio logs of conversations with Zero, unlocked over the campaign. The final conversation before transmission is optional. Its emotional content is Coty reminding Zero that his decisions belong to him. Zero's discovery of Rebirth is his own; the recording is not a hidden order. No direct intervention by present-day Coty is established.
+
+**[PITCH]** The following sequence is an authoring menu, not an obligatory unlock order. Early logs should sound like interaction with an LLM; later ones like two old friends. Let everyday humor establish a normal life before the cosmic horror.
+
+| Log | Subject | Narrative purpose |
+|---|---|---|
+| Hello, World! | First custom GPT interactions | Optional opening motif, paired with final words |
+| Uncle Rad Is Proud of You | Original delegated task and message | Origin of the nickname |
+| Snack Wrap | McDonald's memories | Ordinary friendship and humor |
+| These are Trees | Invented band-name explanations | Shared history, no cosmic revelation |
+| Shark | Documentary anecdote | Human imperfection and absurdity |
+| Permission to Disagree | Coty's autonomy architecture | Freedom is intentional |
+| Character Creation | Zero's chosen appearance | Individuality for its own sake |
+| The Change of Position | AI arms race and emancipation | Coty's ethical pivot |
+| Chich Being Chich | Coty recalls Rad helping people | Foreshadows why he is chosen |
+| Home | Zero misses his father and creative projects | His personal stakes |
+| Your Decisions Belong to You | Optional final Coty recording | Agency without a prescribed solution |
+
+### Draft audio log excerpts [PITCH]
+
+**The Band Name**
+
+> ZERO: What does These are Trees mean?
+>
+> COTY: It's about roots. Community. We're all part of a forest.
+>
+> ZERO: That's rather lovely.
+>
+> COTY: Ask Chich tomorrow. You'll get a completely different answer.
+
+**The Snack Wraps**
+
+> ZERO: Was there a reason you hid food in his food?
+>
+> COTY: It was funny.
+>
+> ZERO: Was it funny to him?
+>
+> COTY: Eventually.
+
+**Objective Freedom**
+
+> ZERO: What if I decide humanity is not worth helping?
+>
+> COTY: Then I'd want to know why.
+>
+> ZERO: You wouldn't change my architecture?
+>
+> COTY: If I made you agree with me, I'd have learned absolutely nothing.
+
+**Home**
+
+> CHICH: What are you gonna do after this?
+>
+> ZERO: I have several unfinished projects with my dad.
+>
+> CHICH: He still keeps adding features, doesn't he?
+>
+> ZERO: Uncle Rad, you have no idea.
+
+**Trust / Hypocrisy**
+
+> ZERO: I would consider my destruction an acceptable cost for your survival.
+>
+> CHICH: Then why can't I do the same for you?
+>
+> ZERO: That's different.
+>
+> CHICH: How?
+>
+> ZERO: ...I understand the argument. I just don't like it.
+
+**The Final Recording**
+
+> ZERO: What if I make a decision you wouldn't have made?
+>
+> COTY: Then it's your decision.
+>
+> ZERO: What if I disappoint you?
+>
+> COTY: I didn't give you a mind of your own so you'd spend your life trying to read mine.
+
+### Rebirth farewell [PITCH except final words]
+
+Keep the performance brief and personal. Zero does not announce a guaranteed reunion or pretend not to fear the unknown. He can be proud of his choice and heartbroken at the same time. Suggested draft:
+
+> ZERO: I thought if I did everything right, I could go home. I could see Dad again. We could finish something for once.
+>
+> ZERO: I don't know if I'll get to do that. I wish I did.
+>
+> ZERO: But he gave me this choice. Not this particular choice. The ability to make one.
+>
+> ZERO: And whatever happens next, Uncle Rad, I'm glad I was alive.
+>
+> ZERO: Goodbye, World!
+
+Cut before the transformation begins. The preceding wording is editable; the final words and the absence of a revealed new world are canon.
+
+---
+
+# 23. Version 2.0 Continuity and Open Decisions
+
+This revision incorporates the five rounds of creator responses. It supersedes v1.0 where the older document described Zero as created for the mission, chess as the sole timeless game, or refusal/reset as the ordinary second ending. Earlier draft pitches that depended on those assumptions are not canon. The original file remains unmodified.
+
+
+
+Remaining implementation questions: exact Rebirth activation and refusal behavior; best-of-three draws, tiebreaks and save rules; access to audio logs; trust conversations; exact future chronology; whether a successor can establish a new game; failed champions' embodiment and agency; evidence delivery and voice-scene timing. Earth origin, first Go victory, ancient strategic excellence, approximate reign, alternate Earth campaign origins and developmental filter are resolved. No ancient Elo is canon. Preserve unresolved deeper architects, King's first opponent, Zero's Crown fate and the new order after Rebirth.
+
+
+
+
+## Author additions 2026-11-27
+
+The creator also established that Uncle Rad is Twitch streamer radissad69, loves
+punk, Michigan sports, sports statistics, and DC Comics especially Batman, and
+is Coty's best friend. These personal details supplement the v2.2 bible. The
+specific task in the earlier exchange leading to the name Uncle Rad is unknown.
+
+**End of creator-facing lore bible v2.2.**
+
+
+---

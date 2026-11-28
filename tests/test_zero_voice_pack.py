@@ -23,9 +23,11 @@ EXPECTED_OPENING_POSES = [
     "eureka",
     "talking_2",
     "talking_5",
+    "talking_2",
     "talking_1",
     "talking_1",
     "talking_5",
+    "talking_1",
     "arms_folded",
     "hands_clasped",
     "neutral_1",
@@ -52,15 +54,15 @@ def _resolved(emotion: str, intent: str) -> list[str]:
     ]
 
 
-def test_opening_is_eleven_separable_beats() -> None:
+def test_opening_is_thirteen_separable_beats() -> None:
     opening = _load(LORE / "opening.json")
 
     assert opening["schema"] == "caissa/zero-opening/v1"
     assert opening["character"] == "zero"
     assert opening["target_duration_seconds"] == [75, 90]
-    assert len(opening["beats"]) == 11
-    assert len({beat["beat_id"] for beat in opening["beats"]}) == 11
-    assert len({beat["clip_id"] for beat in opening["beats"]}) == 11
+    assert len(opening["beats"]) == 13
+    assert len({beat["beat_id"] for beat in opening["beats"]}) == 13
+    assert len({beat["clip_id"] for beat in opening["beats"]}) == 13
     assert all(CLIP_ID.fullmatch(beat["clip_id"]) for beat in opening["beats"])
     assert all(beat["text"].strip() for beat in opening["beats"])
     assert all(beat["replay_note"].strip() for beat in opening["beats"])
@@ -74,7 +76,7 @@ def test_opening_is_eleven_separable_beats() -> None:
     # The read is deliberately brisk enough to fit the 75-90 second target once
     # the authored pauses and per-beat synthesis overhead are included.
     words = sum(len(beat["text"].split()) for beat in beats)
-    assert 240 <= words <= 270, words
+    assert 260 <= words <= 300, words
 
 
 def test_opening_script_matches_the_runtime_beats() -> None:
@@ -84,6 +86,15 @@ def test_opening_script_matches_the_runtime_beats() -> None:
     for beat in opening["beats"]:
         assert beat["text"] in script, beat["beat_id"]
         assert beat["clip_id"] in script, beat["beat_id"]
+
+
+def test_text_only_opening_beats_are_not_voice_generation_candidates() -> None:
+    from scripts.generate_zero_voice_pack import clips
+
+    selected = {item["asset_id"] for item in clips("intro")}
+    assert "EP-INTRO-02" not in selected
+    assert "EP-ASSESS-07" not in selected
+    assert "intro-01" in selected
 
 
 def test_opening_semantic_cues_resolve_to_one_approved_speaking_pose() -> None:
@@ -170,12 +181,13 @@ def test_runtime_authored_data_is_generated_from_lore() -> None:
     runtime_opening = _load(RUNTIME / "opening.json")
     assert runtime_opening["schema"] == "caissa/zero-sequence/v1"
     assert runtime_opening["sequence_id"] == lore_opening["introduction_id"]
-    assert len(runtime_opening["beats"]) == 11
+    assert len(runtime_opening["beats"]) == 13
     assert [beat["pose_id"] for beat in runtime_opening["beats"]] == EXPECTED_OPENING_POSES
     for authored, runtime in zip(lore_opening["beats"], runtime_opening["beats"]):
         assert runtime["text"] == authored["text"]
         assert runtime["clip_id"] == authored["clip_id"]
         assert runtime["pause_after_ms"] == authored["pause_after_ms"]
+        assert runtime.get("text_only", False) == authored.get("text_only", False)
 
     lore_scripted = _load(LORE / "scripted-lines.json")
     runtime_scripted = _load(RUNTIME / "scripted-lines.json")

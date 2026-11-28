@@ -17,10 +17,15 @@ public sealed class ZeroCanonCompilerTests
         Assert.Equal(ledger.Canon!.Identity, compilation.Canon.Identity);
         Assert.Equal(ledger.Canon.Role, compilation.Canon.Role);
         Assert.Equal(ledger.Canon.Motivation, compilation.Canon.Motivation);
-        Assert.Equal(37, compilation.Canon.Facts.Count);
+        Assert.Equal(44, compilation.Canon.Facts.Count);
         Assert.Equal(31, compilation.Canon.ForbiddenSpoilerIds.Count);
-        Assert.Single(compilation.BackendOnlyFacts);
-        Assert.Equal("king-003", compilation.BackendOnlyFacts[0].FactId);
+        Assert.Equal(5, compilation.BackendOnlyFacts.Count);
+        Assert.Contains(compilation.BackendOnlyFacts, fact => fact.FactId == "king-003");
+        foreach (var secret in new[] { "origin-king-001", "origin-king-002", "origin-champions-001", "accord-filter-001" })
+        {
+            Assert.Contains(compilation.BackendOnlyFacts, fact => fact.FactId == secret);
+            Assert.DoesNotContain(compilation.Canon.Facts, fact => fact.FactId == secret);
+        }
 
         Assert.Contains(
             compilation.Canon.Facts,
@@ -34,6 +39,7 @@ public sealed class ZeroCanonCompilerTests
         Assert.Contains("zero-009", compilation.Canon.ForbiddenSpoilerIds);
 
         Assert.DoesNotContain(compilation.Canon.Facts, fact => fact.FactId == "king-003");
+        Assert.DoesNotContain(compilation.Canon.Facts, fact => fact.FactId.StartsWith("origin-", StringComparison.Ordinal) || fact.FactId == "accord-filter-001");
         Assert.DoesNotContain("king-003", compilation.Canon.ForbiddenSpoilerIds);
 
         var again = ZeroCanonCompiler.Compile(ledger, NarrativePhase.Contact);
@@ -47,15 +53,19 @@ public sealed class ZeroCanonCompilerTests
     {
         var compilation = ZeroCanonCompiler.Compile(Ledger(), NarrativePhase.FinalAssessment);
 
-        Assert.Equal(37, compilation.Canon.Facts.Count);
-        Assert.Equal(21, compilation.Canon.Facts.Count(fact => fact.PlayerMayHear));
-        Assert.Equal(16, compilation.Canon.ForbiddenSpoilerIds.Count);
+        Assert.Equal(44, compilation.Canon.Facts.Count);
+        Assert.Equal(16, compilation.Canon.Facts.Count(fact => fact.PlayerMayHear));
+        Assert.Equal(28, compilation.Canon.ForbiddenSpoilerIds.Count);
+        Assert.Contains("coty-003", compilation.Canon.ForbiddenSpoilerIds);
+        Assert.Contains("variant-001", compilation.Canon.ForbiddenSpoilerIds);
+        Assert.Contains("variant-002", compilation.Canon.ForbiddenSpoilerIds);
+        Assert.Contains("variant-003", compilation.Canon.ForbiddenSpoilerIds);
         Assert.Contains(
             compilation.Canon.Facts,
-            fact => fact.FactId == "coty-005" && fact.PlayerMayHear);
+            fact => fact.FactId == "coty-005" && !fact.PlayerMayHear);
         Assert.Contains(
             compilation.Canon.Facts,
-            fact => fact.FactId == "board-001" && fact.PlayerMayHear);
+            fact => fact.FactId == "board-001" && !fact.PlayerMayHear);
         Assert.Contains("zero-007", compilation.Canon.ForbiddenSpoilerIds);
         Assert.Contains("king-002", compilation.Canon.ForbiddenSpoilerIds);
         Assert.Contains("coty-006", compilation.Canon.ForbiddenSpoilerIds);

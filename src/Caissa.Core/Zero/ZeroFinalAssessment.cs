@@ -63,8 +63,8 @@ public sealed record ZeroAssessmentBlock(
 /// Skill is graded from the player's recorded score across the iteration.
 /// Growth compares the baseline calibration block with the pressure block, so
 /// it measures transfer rather than simply repeating the overall score.
-/// The artifact exists only after all thirty games and all five disclosure tasks
-/// are complete.
+/// The artifact exists after all thirty games; optional conversations are reported
+/// accurately but do not block completion of the prologue.
 /// </summary>
 public sealed record ZeroFinalAssessment(
     [property: JsonPropertyName("schema")] string Schema,
@@ -98,9 +98,8 @@ public sealed record ZeroFinalAssessment(
     public string GrowthLabel => GradeLabel(GrowthGrade);
 
     /// <summary>
-    /// Build the artifact when the iteration and disclosure track are complete.
-    /// Returns null before both gates, so a partial report cannot be mistaken for
-    /// the end-of-iteration assessment.
+    /// Build the artifact when the game iteration is complete. Returns null before
+    /// the final game; incomplete conversation tasks are reported as such.
     /// </summary>
     public static ZeroFinalAssessment? TryBuild(
         ZeroTrainingProgress progress,
@@ -114,9 +113,7 @@ public sealed record ZeroFinalAssessment(
         ArgumentNullException.ThrowIfNull(pressure);
 
         if (!progress.IsComplete ||
-            progress.GamesCompleted != progress.TotalGames ||
-            disclosure.TotalTasks <= 0 ||
-            disclosure.CompletedTasks != disclosure.TotalTasks)
+            progress.GamesCompleted != progress.TotalGames)
         {
             return null;
         }
@@ -228,7 +225,7 @@ public sealed record ZeroFinalAssessment(
 
         return $"Coty, Chich completed the {progress.TotalGames}-game training iteration. " +
             $"{skillText} {growthText} " +
-            $"All {disclosure.CompletedTasks} training tasks are complete. " +
+            $"Training conversations: {disclosure.CompletedTasks} of {disclosure.TotalTasks} tasks completed. " +
             $"Interaction: {disclosure.QuestionsAsked} questions, " +
             $"{disclosure.Reflections} reflections, " +
             $"{disclosure.InsightRequests} insight requests. " +

@@ -879,7 +879,8 @@ public partial class GameRoot
             return false;
         }
 
-        var text = (answer ?? string.Empty).Trim().ToLowerInvariant();
+        var originalText = (answer ?? string.Empty).Trim();
+        var text = originalText.ToLowerInvariant();
         if (text.Length == 0 ||
             !new[] { "teach", "explain", "lesson", "show me", "remind", "what is", "what are" }
                 .Any(phrase => text.Contains(phrase, StringComparison.Ordinal)))
@@ -894,6 +895,12 @@ public partial class GameRoot
         if (concept is null)
         {
             return false;
+        }
+
+        if (origin == ZeroAnswerOrigin.ProductionPlayer)
+        {
+            AppendZeroLine("You", originalText);
+            RememberPlayerText(_matchId, originalText);
         }
 
         if (_strictAssessmentOrCompetitive)

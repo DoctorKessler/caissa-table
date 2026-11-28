@@ -1,4 +1,4 @@
-"""Chatterbox Turbo speech service for Caissa's Table.
+"""Chatterbox Turbo speech service for A Piece Between Worlds.
 
 The game calls this over loopback HTTP and receives 16-bit PCM WAV. The model is
 loaded lazily in a background thread so ``/health`` answers while weights load.
@@ -247,7 +247,7 @@ def _check() -> int:
         return 1
 
     wav_bytes, rate = _synthesize(
-        "Caissa's Table is ready. [chuckle] Try not to lose anything valuable.",
+        "Zero is ready. I have been watching the board. Let's begin.",
         _voice_path(None),
     )
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

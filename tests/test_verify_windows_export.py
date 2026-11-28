@@ -188,6 +188,22 @@ def test_timeout_preserves_smoke_log_for_child_cleanup(tmp_path, monkeypatch) ->
     assert llm["child_pids"] == [4242]
 
 
+def test_smoke_run_isolates_both_roaming_and_local_profiles(tmp_path, monkeypatch) -> None:
+    captured = {}
+
+    def fake_run(*args, **kwargs):
+        captured.update(kwargs["env"])
+        return subprocess.CompletedProcess(args[0], 0, stdout="", stderr="")
+
+    monkeypatch.setattr(verify_windows_export.subprocess, "run", fake_run)
+    returncode, _, _ = verify_windows_export._run_game(
+        tmp_path / "CaissaGame.exe", tmp_path, smoke_port=1234
+    )
+    assert returncode == 0
+    assert captured["APPDATA"] == str(tmp_path / "smoke-profile")
+    assert captured["LOCALAPPDATA"] == str(tmp_path / "smoke-local-profile")
+
+
 @pytest.mark.parametrize(
     ("initial_backend", "replacement_backend", "expected"),
     (

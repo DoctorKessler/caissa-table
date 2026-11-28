@@ -101,6 +101,28 @@ public sealed class GameSession
     }
 
     /// <summary>
+    /// Preview legal destinations for either side on the current board without
+    /// changing the game. For the side not to move, this is a hypothetical turn:
+    /// the existing en-passant opportunity is cleared because it would expire.
+    /// Returns an empty list for an empty square. Invalid squares throw.
+    /// </summary>
+    public IReadOnlyList<int> PreviewTargetsFrom(int square)
+    {
+        var piece = PieceAt(square);
+        if (piece is null) return Array.Empty<int>();
+        if (piece.Value.IsWhite == WhiteToMove) return LegalTargetsFrom(square);
+        var fields = Fen.Split(' ');
+        fields[1] = piece.Value.IsWhite ? "w" : "b";
+        fields[3] = "-";
+        // The hypothetical position can leave the other king already in check.
+        // The referee assumes a legal turn order and may otherwise include a
+        // capture of that king, which chess never permits.
+        return new GameSession(string.Join(' ', fields)).LegalTargetsFrom(square)
+            .Where(target => char.ToUpperInvariant(PieceAt(target)?.Symbol ?? '\0') != 'K')
+            .ToArray();
+    }
+
+    /// <summary>
     /// Play a move from one square to another for the side to move. Promotions default
     /// to a queen; pass <paramref name="promotion"/> ('q','r','b','n') to choose another.
     /// Returns null when the referee has no such legal move.
@@ -255,7 +277,7 @@ public sealed class GameSession
         if (!_headersAdded)
         {
             _board.RemoveHeader("Result");
-            _board.AddHeader("Event", "Caissa's Table");
+            _board.AddHeader("Event", "A Piece Between Worlds");
             _board.AddHeader("Site", "local");
             _board.AddHeader("Date", DateTime.UtcNow.ToString("yyyy.MM.dd"));
             _board.AddHeader("Round", "-");

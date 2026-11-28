@@ -1,6 +1,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Caissa.Core.Zero;
+using Caissa.Core.Chess;
 
 namespace CaissaGame.Interaction;
 
@@ -45,8 +47,13 @@ public sealed class ScriptedDialogueProvider : ICharacterDialogueProvider
                 "scripted:inactivity",
                 null),
             DialogueTrigger.DirectQuestion => new CharacterDialogueResponse(
-                "I can see the board, but I can't answer that from the facts I have. " +
-                "Ask me for an evaluation, a hint, your last move, or your progress.",
+                PlainLanguageMove.AnswerNotationQuestion(request.PlayerQuestion) is { } notation
+                    ? notation
+                    : request.ProviderContext is ZeroChatRequest zero &&
+                    ZeroNarrativeMoments.AnswerLoreQuestion(request.PlayerQuestion, zero.AudibleFacts) is { } lore
+                    ? lore
+                    : "I can see the board, but I can't answer that from the facts I have. " +
+                      "Ask me for an evaluation, a hint, your last move, or your progress.",
                 "neutral",
                 "explain",
                 Pose("talking_1", request),
@@ -72,12 +79,15 @@ public sealed class ScriptedDialogueProvider : ICharacterDialogueProvider
         var move = facts.PlayerMove ?? facts.LastMove ?? "your move";
         var material = facts.MaterialBalancePlayerPawns switch
         {
-            > 0 => " You are ahead on material.",
-            < 0 => " You are behind on material.",
+            > 0 => " Your pieces and pawns are worth more by the usual point values.",
+            < 0 => " Your pieces and pawns are worth less by the usual point values.",
             _ => string.Empty,
         };
         var check = facts.PlayerInCheck ? " Your king is in check." : string.Empty;
-        var text = $"You played {move}.{material}{check} Keep the position honest.";
+        var description = move == "your move" ? move : PlainLanguageMove.Describe(move);
+        var text = move == "your move"
+            ? $"Your move is recorded.{material}{check} Look for threats before moving again."
+            : $"You played {move}: {description}.{material}{check} Look for threats before moving again.";
         return new CharacterDialogueResponse(
             text,
             facts.PlayerInCheck ? "concerned" : "confident",
@@ -124,7 +134,7 @@ public sealed class ScriptedDialogueProvider : ICharacterDialogueProvider
                 "scripted:evaluation",
                 null),
             CharacterQuestionKind.Tactics => new CharacterDialogueResponse(
-                facts.Tactics ?? "I have no verified knight fork or absolute pin to describe here.",
+                facts.Tactics ?? "I don't have enough verified information to describe a tactic here.",
                 "measured",
                 "explain",
                 Pose("talking_3", request),
@@ -141,7 +151,7 @@ public sealed class ScriptedDialogueProvider : ICharacterDialogueProvider
                 null),
             CharacterQuestionKind.LastMove => new CharacterDialogueResponse(
                 facts.LastMove is { } last
-                    ? $"Your last move was {last}. Use the facts on the board rather than my memory of it."
+                    ? $"Your last move was {last}: {PlainLanguageMove.Describe(last)}."
                     : "You have not made a move in this game yet.",
                 "neutral",
                 "explain",

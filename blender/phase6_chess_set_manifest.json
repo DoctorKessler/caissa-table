@@ -1,0 +1,253 @@
+{
+  "schema": "caissa/chess-set-asset/v1",
+  "source_asset": {
+    "file": "blender/phase6_chess_set.blend",
+    "authorship": "user-created for this project",
+    "sha256": "53ac49f4757fbe6afde966ed2a5826870d6166828fb38c1b0b4cf7b3cb204a8a"
+  },
+  "godot_asset": {
+    "file": "game/godot/assets/models/phase6_chess_set.glb",
+    "source_scale_m_per_blender_unit": 0.022357,
+    "sha256": "02074b4168f7bf78315506bc4e9f4541c9a5609353d4b1227e876511d2709dc3"
+  },
+  "board": {
+    "playable_surface_width_m": 0.44,
+    "square_pitch_m": 0.055,
+    "surface_origin": "a1 center at local x=-0.1925 m, y=0 m, z=+0.1925 m",
+    "a1_surface_color": "light",
+    "frame_width_m": 0.44
+  },
+  "orientation": {
+    "transform": "180-degree in-plane rotation, uniform meter scale, centered at playing surface",
+    "maps": {
+      "a1": "left near",
+      "h8": "right far"
+    }
+  },
+  "pieces": [
+    {
+      "node_name": "Piece_b_P_a7",
+      "symbol": "P",
+      "side": "black",
+      "start_square": "a7",
+      "source_object": "A(textures)"
+    },
+    {
+      "node_name": "Piece_b_R_a8",
+      "symbol": "R",
+      "side": "black",
+      "start_square": "a8",
+      "source_object": "Black rook"
+    },
+    {
+      "node_name": "Piece_b_P_b7",
+      "symbol": "P",
+      "side": "black",
+      "start_square": "b7",
+      "source_object": "B.001"
+    },
+    {
+      "node_name": "Piece_b_N_b8",
+      "symbol": "N",
+      "side": "black",
+      "start_square": "b8",
+      "source_object": "Black knight"
+    },
+    {
+      "node_name": "Piece_b_P_c7",
+      "symbol": "P",
+      "side": "black",
+      "start_square": "c7",
+      "source_object": "C.001"
+    },
+    {
+      "node_name": "Piece_b_B_c8",
+      "symbol": "B",
+      "side": "black",
+      "start_square": "c8",
+      "source_object": "Black bitshop"
+    },
+    {
+      "node_name": "Piece_b_P_d7",
+      "symbol": "P",
+      "side": "black",
+      "start_square": "d7",
+      "source_object": "D.001"
+    },
+    {
+      "node_name": "Piece_b_Q_d8",
+      "symbol": "Q",
+      "side": "black",
+      "start_square": "d8",
+      "source_object": "Black queen"
+    },
+    {
+      "node_name": "Piece_b_P_e7",
+      "symbol": "P",
+      "side": "black",
+      "start_square": "e7",
+      "source_object": "E.001"
+    },
+    {
+      "node_name": "Piece_b_K_e8",
+      "symbol": "K",
+      "side": "black",
+      "start_square": "e8",
+      "source_object": "Black king"
+    },
+    {
+      "node_name": "Piece_b_P_f7",
+      "symbol": "P",
+      "side": "black",
+      "start_square": "f7",
+      "source_object": "F.001"
+    },
+    {
+      "node_name": "Piece_b_B_f8",
+      "symbol": "B",
+      "side": "black",
+      "start_square": "f8",
+      "source_object": "Black bitshop.001"
+    },
+    {
+      "node_name": "Piece_b_P_g7",
+      "symbol": "P",
+      "side": "black",
+      "start_square": "g7",
+      "source_object": "G.001"
+    },
+    {
+      "node_name": "Piece_b_N_g8",
+      "symbol": "N",
+      "side": "black",
+      "start_square": "g8",
+      "source_object": "Black knight.001"
+    },
+    {
+      "node_name": "Piece_b_P_h7",
+      "symbol": "P",
+      "side": "black",
+      "start_square": "h7",
+      "source_object": "H.001"
+    },
+    {
+      "node_name": "Piece_b_R_h8",
+      "symbol": "R",
+      "side": "black",
+      "start_square": "h8",
+      "source_object": "Black rook.001"
+    },
+    {
+      "node_name": "Piece_w_R_a1",
+      "symbol": "R",
+      "side": "white",
+      "start_square": "a1",
+      "source_object": "White rook"
+    },
+    {
+      "node_name": "Piece_w_P_a2",
+      "symbol": "P",
+      "side": "white",
+      "start_square": "a2",
+      "source_object": "A(texture)"
+    },
+    {
+      "node_name": "Piece_w_N_b1",
+      "symbol": "N",
+      "side": "white",
+      "start_square": "b1",
+      "source_object": "White knight"
+    },
+    {
+      "node_name": "Piece_w_P_b2",
+      "symbol": "P",
+      "side": "white",
+      "start_square": "b2",
+      "source_object": "B"
+    },
+    {
+      "node_name": "Piece_w_B_c1",
+      "symbol": "B",
+      "side": "white",
+      "start_square": "c1",
+      "source_object": "White bitshop"
+    },
+    {
+      "node_name": "Piece_w_P_c2",
+      "symbol": "P",
+      "side": "white",
+      "start_square": "c2",
+      "source_object": "C"
+    },
+    {
+      "node_name": "Piece_w_Q_d1",
+      "symbol": "Q",
+      "side": "white",
+      "start_square": "d1",
+      "source_object": "White queen"
+    },
+    {
+      "node_name": "Piece_w_P_d2",
+      "symbol": "P",
+      "side": "white",
+      "start_square": "d2",
+      "source_object": "D"
+    },
+    {
+      "node_name": "Piece_w_K_e1",
+      "symbol": "K",
+      "side": "white",
+      "start_square": "e1",
+      "source_object": "White king"
+    },
+    {
+      "node_name": "Piece_w_P_e2",
+      "symbol": "P",
+      "side": "white",
+      "start_square": "e2",
+      "source_object": "E"
+    },
+    {
+      "node_name": "Piece_w_B_f1",
+      "symbol": "B",
+      "side": "white",
+      "start_square": "f1",
+      "source_object": "White bitshop.001"
+    },
+    {
+      "node_name": "Piece_w_P_f2",
+      "symbol": "P",
+      "side": "white",
+      "start_square": "f2",
+      "source_object": "F"
+    },
+    {
+      "node_name": "Piece_w_N_g1",
+      "symbol": "N",
+      "side": "white",
+      "start_square": "g1",
+      "source_object": "White knight.001"
+    },
+    {
+      "node_name": "Piece_w_P_g2",
+      "symbol": "P",
+      "side": "white",
+      "start_square": "g2",
+      "source_object": "G"
+    },
+    {
+      "node_name": "Piece_w_R_h1",
+      "symbol": "R",
+      "side": "white",
+      "start_square": "h1",
+      "source_object": "White rook.001"
+    },
+    {
+      "node_name": "Piece_w_P_h2",
+      "symbol": "P",
+      "side": "white",
+      "start_square": "h2",
+      "source_object": "H"
+    }
+  ]
+}
